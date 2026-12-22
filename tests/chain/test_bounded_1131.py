@@ -520,3 +520,110 @@ def test_k0_flagged_collapses_starts_on_free_runs() -> None:
     assert k0_res
     assert flagged_states <= k0_states
 
+
+# --- 9. Deterministic tie-break keeps collect_windows slicing exact and linear (1.13.1-ties)
+
+
+def test_collect_windows_ties_keep_slicing_and_pass() -> None:
+    struck_blob = "<s>x</s> " * 600
+    html = f"<p>{'z ' * 500}{struck_blob}{'z ' * 500}<s>x</s>ab cd ef gh ij kl {'z ' * 500}</p>"
+    spec = {
+        "id": "o_ties",
+        "test_type": "order",
+        "output_type": "html",
+        "derivation": "publisher_markup",
+        "tags": [],
+        "args": {
+            "before": {"text": "ab cd ef", "max_diffs": 1},
+            "after": {"text": "gh ij kl", "max_diffs": 0},
+        },
+        "settings": {},
+    }
+    [t] = gold_tests.parse("p", {"tests": [spec]})
+    work.reset()
+    [v] = compare.score({"html": html}, [t], enforce_work=False)
+    states = work.snapshot().get("search_states", 0)
+    assert v.result == "pass", v.why
+    assert states < 1000, f"expected linear sliced search, got {states} states"
+
+
+@given(
+    claim_parts=st.lists(st.sampled_from(["a", "ab", "b", "aa"]), min_size=2, max_size=4),
+    leading_marker=st.booleans(),
+    body_parts=st.lists(
+        st.sampled_from(["a", "aa", "ab", "b", "<s>x</s>", "<s>a</s>", "<sup>1</sup>", "1.", "2."]),
+        min_size=4,
+        max_size=12,
+    ),
+    glued=st.lists(st.booleans(), min_size=12, max_size=12),
+    k=st.sampled_from([0, 1, 2]),
+)
+@settings(max_examples=200, deadline=None)
+def test_collect_windows_sliced_equals_whole_property(
+    claim_parts: list[str],
+    leading_marker: bool,
+    body_parts: list[str],
+    glued: list[bool],
+    k: int,
+) -> None:
+    claim = ("1. " if leading_marker else "") + " ".join(claim_parts)
+    body = "".join(p + ("" if g else " ") for p, g in zip(body_parts, glued, strict=False))
+    html = f"<p>{body}</p>"
+    a = chain.align.cells(chain.tokens_of_gold(claim), WORDS, gold=True)
+    out = chain.tokens_of_output(html)
+    b = chain.align.cells(out, WORDS, gold=False)
+    saved = (search._SLICE_MIN_CELLS, search._SLICE_MAX_SHARE)
+    try:
+        search._SLICE_MIN_CELLS, search._SLICE_MAX_SHARE = 10**9, 0.0
+        whole = list(search.collect_windows(a, b, out, k, whole=False, early_stop=False).items())
+        search._SLICE_MIN_CELLS, search._SLICE_MAX_SHARE = 0, 1.0
+        sliced = list(search.collect_windows(a, b, out, k, whole=False, early_stop=False).items())
+    finally:
+        search._SLICE_MIN_CELLS, search._SLICE_MAX_SHARE = saved
+    assert sliced == whole
+
+
+def test_collect_windows_ties_metamorphic_keep_and_flip() -> None:
+    def _order_test(before_text: str, after_text: str, before_k: int = 1, after_k: int = 0):
+        spec = {
+            "id": "o_mr",
+            "test_type": "order",
+            "output_type": "html",
+            "derivation": "publisher_markup",
+            "tags": [],
+            "args": {
+                "before": {"text": before_text, "max_diffs": before_k},
+                "after": {"text": after_text, "max_diffs": after_k},
+            },
+            "settings": {},
+        }
+        return gold_tests.parse("p", {"tests": [spec]})[0]
+
+    core = "<s>x</s>ab cd ef gh ij kl"
+    lo_html = f"<p>{'z ' * 50}{core} {'z ' * 50}</p>"
+    hi_html = f"<p>{'z ' * 1050}{core} {'z ' * 1050}</p>"
+    t_fwd = _order_test("ab cd ef", "gh ij kl", 1, 0)
+    t_rev = _order_test("gh ij kl", "ab cd ef", 0, 1)
+
+    # Keep across _SLICE_MIN_CELLS boundary (verdict and windows agree).
+    [v_lo] = compare.score({"html": lo_html}, [t_fwd], enforce_work=False)
+    [v_hi] = compare.score({"html": hi_html}, [t_fwd], enforce_work=False)
+    assert v_lo.result == v_hi.result == "pass"
+
+    # Flip when swapping before/after on the >2000-cell tie page (not bounded:).
+    [v_flip] = compare.score({"html": hi_html}, [t_rev], enforce_work=False)
+    assert v_flip.result == "fail"
+    assert not v_flip.why.startswith(f"{compare.BOUNDED}: ")
+
+    # Keep across numeral scripts on the >2000-cell tie page.
+    base_before, base_after = "ab 12 cd", "ef 34 gh"
+    t_num = _order_test(base_before, base_after, 1, 0)
+    for name, digits in DIGIT_SCRIPTS.items():
+        tr = str.maketrans("0123456789", digits)
+        num_html = f"<p>{'z ' * 1050}<s>x</s>{base_before.translate(tr)} {base_after.translate(tr)} {'z ' * 1050}</p>"
+        t_scr = _order_test(base_before.translate(tr), base_after.translate(tr), 1, 0)
+        [v_scr] = compare.score({"html": num_html}, [t_scr], enforce_work=False)
+        assert v_scr.result == "pass", f"{name}: {v_scr.why}"
+        assert t_num.test_type == t_scr.test_type
+
+

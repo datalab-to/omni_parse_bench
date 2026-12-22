@@ -1370,16 +1370,14 @@ def collect_windows(
 ) -> dict[tuple, Window]:
     """The cheapest window of each identity (the content tokens it covers; inside a word, also where its first
     and last letters sit), searched in each cell group of `b` alone. A long group may be read in slices
-    (`_anchor_slices`), which finds the same windows; where the order they come in could then pick another
-    of two equal windows (`_ties`), the group is searched whole instead, so the result is the same.
+    (`_anchor_slices`), which finds the same windows. Ties within an identity are broken deterministically by
+    `(w.cost, w.lo, w.hi)` (earliest start, then earliest end) and the returned mapping is ordered by
+    `(w.first, -w.last, w.cost, w.lo, w.hi)`, so slicing never needs to fall back to a whole-group search.
 
     With `ok` (a caller that needs to know only whether a window passes it) the search stops at the first
     window of a group read whole that costs nothing (no window is cheaper) and passes `ok`: the dict then
     holds that window, and the windows found before it."""
     found: dict[tuple[int, int], Window] = {}
-    # (of two windows of one cost over the same text, the one that opens on the marker the claim writes: a
-    # window that left the marker out is the dearer reading where the page has one there)
-    marked = any(c.kind == "j" for c in a)
     osa = True
     b = open_edges(b, edges)  # the claim's reading of the page's number edges (`align.claim_number_edges`)
     b = numbered_markers(a, b)
@@ -1399,23 +1397,21 @@ def collect_windows(
                 if not ok(w):
                     continue
                 old = found.get(key)
-                if old is None or w.cost < old.cost or (w.cost == old.cost and marked and w.lo < old.lo):
+                if old is None or (w.cost, w.lo, w.hi) < (old.cost, old.lo, old.hi):
                     found[key] = w
                     if w.cost == 0:
                         return found
             continue
         placed = _place(triples, lo, b, out, a)
-        if sliced and _ties(placed):
-            placed = _place(
-                search(a, group, k, whole=False, osa=osa, space_charged=space_charged), lo, b, out, a
-            )
         for key, w in placed:
             if ok is not None and not ok(w):
                 continue
             old = found.get(key)
-            if old is None or w.cost < old.cost or (w.cost == old.cost and marked and w.lo < old.lo):
+            if old is None or (w.cost, w.lo, w.hi) < (old.cost, old.lo, old.hi):
                 found[key] = w
-    return found
+    return dict(
+        sorted(found.items(), key=lambda kv: (kv[1].first, -kv[1].last, kv[1].cost, kv[1].lo, kv[1].hi))
+    )
 
 
 def _no_window_possible(
