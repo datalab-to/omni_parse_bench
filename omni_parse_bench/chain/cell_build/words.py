@@ -815,8 +815,8 @@ def dash_and_code_flags(
                 and ucd.isdigit(c.sym)
                 and c.tok >= PAIR_SPAN
                 and tokens[c.tok].cls == QTY
-                and ucd.isdigit(tokens[c.tok].text)
                 and len(tokens[c.tok].text) <= caps.MARK_CHARS
+                and ucd.isdigit(tokens[c.tok].text)
                 and tokens[c.tok - 1].cls == SPACE
                 and _standalone_word(tokens, c.tok - 2)
                 and not _blank_is_free(out, x, c.tok - 1)
