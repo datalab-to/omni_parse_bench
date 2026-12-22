@@ -11,6 +11,18 @@ regrade of saved predictions. Each PR used its own set of systems, so the counts
 
 ## [Unreleased]
 
+## [1.13.2] - 2026-12-22
+
+### Score impact
+- None: no verdict changes.
+
+### Changed
+- Per-page scoring cache (`page_run`) now retains transformed page cell streams (`numbered_markers`, `open_edges`, `lead_cells` + `apply_site_forks`), per-group lower-bound summaries, inverted character-position tables for anchor runs, and symbol-indexed `anchor_equal` match tables keyed on owning object identity.
+- Anchor-equality scans in `_anchor_slices` and `_no_window_possible` partition plain character signatures by symbol for O(1) lookup, eliminating O(|gold| × |page|) signature scans on large multilingual pages.
+- Bracketed number-list alternative readings (`split_brackets=False`) are built on local break-delimited context slices around bracket units instead of rebuilding the full page cell stream; currency and sign break-joins are skipped on non-whole claims that contain no quantity or digit.
+- Eliminated O(n²) scans and redundant list copies in `droppable_mark`, `_droppable_mark_toks`, and `apply_site_forks`, and reduced per-cell allocation overhead in `cost_key`, `cost.sub`, `Flags.__init__`, `bullets.transparent`, `quantities._sign_blanks`, `symbol_cells`, and `claim_cost_exceeds`.
+- Added ASCII fast paths in `reading/ucd.py` predicates, `reading/classes.py` (`is_base_letter`, `is_letter_cluster`, `script_digit_plain`), `reading/reader/tags.py` (`Scan.__getitem__`), and `reading/reader/linescan.py` (`_word_run`).
+
 ## [1.13.1] - 2026-12-22
 
 ### Score impact

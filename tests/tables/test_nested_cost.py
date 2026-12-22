@@ -7,6 +7,7 @@ from support.work_lines import lines_run
 
 from omni_parse_bench import tables
 from omni_parse_bench.reading import views
+from omni_parse_bench.tables import reads as tablereads
 
 MIN_NESTING_DEPTH = 1
 READ_CHECK_EXAMPLE_DEPTH = 40
@@ -35,8 +36,10 @@ def nested(depth: int) -> str:
 
 def lines(depth: int) -> int:
     """The lines run reading `depth` nested tables, the read cache emptied first."""
+    views.html.cache_clear()
     page = nested(depth)
-    return lines_run(lambda: tables.of(views.html(page)))[0]
+    with tablereads.page_run():
+        return lines_run(lambda: tables.of(views.html(page)))[0]
 
 
 @settings(max_examples=READ_CHECK_EXAMPLES)

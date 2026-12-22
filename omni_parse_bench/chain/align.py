@@ -152,6 +152,25 @@ def word_letters(text: str) -> int:
     return sum(1 for cluster in ucd.clusters(text) if any(letter(ch) for ch in cluster))
 
 
+_PLAIN_CLAIM_SPECIAL = frozenset("<$\\[]^_~&")
+
+
+def claim_cost_exceeds(text: str, d: int) -> bool:
+    """Fast sound check whether `claim_cost(text)` is guaranteed to be `None` or strictly greater than `d`
+    (and non-zero) without building the full cell stream. Returns False whenever unsure."""
+    if d < 0 or not text or not text.isascii() or not _PLAIN_CLAIM_SPECIAL.isdisjoint(text):
+        return False
+    letters = 0
+    for ch in text:
+        if ch < " " or ch > "~":
+            return False
+        if "0" <= ch <= "9":
+            return True
+        if ("a" <= ch <= "z") or ("A" <= ch <= "Z"):
+            letters += 1
+    return letters > d
+
+
 def claim_cost(text: str) -> int | None:
     """What deleting the whole of a gold claim costs in the chain's edit units (a free blank costs nothing);
     None when a cell no edit touches (a quantity, a digit of a word, a glued or protected cell) keeps it from

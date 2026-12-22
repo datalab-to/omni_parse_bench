@@ -58,28 +58,40 @@ _space1 = functools.cache(
 
 
 def isalpha(s: str) -> bool:
+    if s.isascii():
+        return s.isalpha()
     return _alpha1(s) if len(s) == 1 else _all(s, _alpha1)
 
 
 def isdecimal(s: str) -> bool:
+    if s.isascii():
+        return s.isdecimal()
     return bool(_ND.fullmatch(s))
 
 
 def isdigit(s: str) -> bool:
+    if s.isascii():
+        return s.isdigit()
     return bool(s) and (_digit1(s) if len(s) == 1 else all(_digit1(c) for c in s))
 
 
 def isnumeric(s: str) -> bool:
+    if s.isascii():
+        return s.isnumeric()
     return _all(s, _numeric1)
 
 
 def isalnum(s: str) -> bool:
+    if s.isascii():
+        return s.isalnum()
     return _all(s, lambda c: _alpha1(c) or _numeric1(c))
 
 
 def isspace(s: str) -> bool:
     if not s:
         return False
+    if s.isascii():
+        return s.isspace()
     return _space1(s) if len(s) == 1 else all(_space1(c) for c in s)
 
 
@@ -102,6 +114,8 @@ GREEK_FINAL_SIGMA = chr(0x03C2)
 
 def lower(s: str) -> str:
     """Full lowercase mapping (UnicodeData + unconditional SpecialCasing, and Final_Sigma), as `str.lower`."""
+    if s.isascii():
+        return s.lower()
     if _GREEK_CAPITAL_SIGMA in s:
         s = _FINAL_SIGMA.sub(GREEK_FINAL_SIGMA, s)
     return s.translate(_LOWER_TABLE)

@@ -5,7 +5,7 @@ Public facade re-exporting the chain vocabulary (`core`), token readings (`readi
 """
 
 from ..reading.reader import BREAK, CONTENT, MARK, QTY, SPACE, SYM, WORD, WRAP, Token
-from .align import cells, claim_cost, fold_text, word_letters
+from .align import cells, claim_cost, claim_cost_exceeds, fold_text, word_letters
 from .align import join_sites
 from .cell_build.sites import site_readings
 from .cell_build.roles import is_code_text, norm_read, roles_differ
@@ -70,6 +70,7 @@ __all__ = [
     "cells",
     "fold_text",
     "claim_cost",
+    "claim_cost_exceeds",
     "equal",
     "is_code_text",
     "is_struck_or_blank",

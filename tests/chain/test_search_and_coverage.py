@@ -1378,3 +1378,37 @@ def test_tied_free_runs_preserve_order_across_slicing_and_digit_scripts_and_flip
         [v_scr] = compare.score({"html": num_html}, [t_scr], enforce_work=False)
         assert v_scr.result == "pass", f"{name}: {v_scr.why}"
         assert t_num.test_type == t_scr.test_type
+
+
+def test_anchor_slices_empty_nonfree_sigs_do_not_collide_in_page_run():
+    """Two groups whose `nonfree_sigs` are both the empty-tuple singleton `()` but whose `free_sigs`
+    differ must never collide in the `PAGE_RUN` anchor-signature match cache."""
+    from omni_parse_bench.chain import search as chain_search
+    from omni_parse_bench.chain.cell_build.cell import Cell, CellKind
+
+    gold_cells = [
+        Cell("a", CellKind.CHAR, 0, True, False, False, 0),
+        Cell("b", CellKind.CHAR, 0, False, True, False, 0),
+        Cell(" ", CellKind.SPACE, 1, True, True, False, 0),
+        Cell("c", CellKind.CHAR, 2, True, False, False, 0),
+        Cell("d", CellKind.CHAR, 2, False, True, False, 0),
+    ]
+    # Group 1: all-free cells that do NOT match `a..d` -> `nonfree_sigs == ()`
+    g1 = [Cell("z", CellKind.CHAR, i, True, True, True, 0) for i in range(6)]
+    # Group 2: all-free cells that DO match `a b c d` -> `nonfree_sigs == ()`
+    g2 = [
+        Cell("a", CellKind.CHAR, 0, True, False, True, 0),
+        Cell("b", CellKind.CHAR, 0, False, True, True, 0),
+        Cell("c", CellKind.CHAR, 1, True, False, True, 0),
+        Cell("d", CellKind.CHAR, 1, False, True, True, 0),
+    ]
+    idx1 = chain_search._build_anchor_index(g1)
+    idx2 = chain_search._build_anchor_index(g2)
+    assert idx1 is not None and idx2 is not None
+    assert idx1[3] == () and idx2[3] == () and id(idx1[3]) == id(idx2[3])
+
+    with chain.page_run():
+        s1 = chain_search._anchor_slices(gold_cells, g1, k=0, index=idx1)
+        s2 = chain_search._anchor_slices(gold_cells, g2, k=0, index=idx2)
+    assert s1 == []
+    assert s2 is None or len(s2) > 0

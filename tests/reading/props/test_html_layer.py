@@ -10,7 +10,7 @@ from __future__ import annotations
 import time
 
 import unicodedata2 as unicodedata
-from hypothesis import assume, given
+from hypothesis import assume, example, given
 from hypothesis import strategies as st
 
 from omni_parse_bench.reading import classes, fold, reader
@@ -72,6 +72,21 @@ def cell_text(events) -> list[str]:
 PAGES = st.tuples(g.page(), g.STYLES)
 
 
+@example(
+    (
+        (g.E("p", (), (g.T("A"), g.E("canvas", (), ()), g.T("A"))),),
+        g.Style(
+            entity="literal",
+            upper_tags=False,
+            single_quotes=False,
+            self_close=False,
+            drop_end_tags=False,
+            wide_space=False,
+            tbody=False,
+            seed=0,
+        ),
+    )
+)
 @given(PAGES)
 def test_the_walk_hands_over_every_drawn_character_once_in_order(pair):
     """(D2) The characters the walk gives the token layer are the characters html5lib's tree draws, once

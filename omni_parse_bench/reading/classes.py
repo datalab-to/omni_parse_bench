@@ -119,18 +119,31 @@ def script_form_base(sym: str) -> str:
     return sym[1:]
 
 
+_SUP_DIGIT_MAP: dict[str, str] | None = None
+_SUB_DIGIT_MAP: dict[str, str] | None = None
+_ALL_SCRIPT_DIGIT_MAP: dict[str, str] | None = None
+
+
 def script_digit_plain(sym: str, *, lowered: bool | None = None) -> str | None:
     """Plain decimal digit underlying a raised/lowered digit cell symbol from `script_digit_sym`, or None."""
-    if len(sym) == 1:
-        if lowered is not True and sym in SUPERSCRIPT_DIGITS:
-            return str(SUPERSCRIPT_DIGITS.index(sym))
-        if lowered is not False and sym in SUBSCRIPT_DIGITS:
-            return str(SUBSCRIPT_DIGITS.index(sym))
-    elif len(sym) == 2 and is_decimal(sym[1]):
-        if lowered is not True and sym[0] == "\u207a":
-            return sym[1]
-        if lowered is not False and sym[0] == "\u208b":
-            return sym[1]
+    n = len(sym)
+    if n == 1:
+        global _SUP_DIGIT_MAP, _SUB_DIGIT_MAP, _ALL_SCRIPT_DIGIT_MAP
+        if _ALL_SCRIPT_DIGIT_MAP is None:
+            _SUP_DIGIT_MAP = {ch: str(i) for i, ch in enumerate(SUPERSCRIPT_DIGITS)}
+            _SUB_DIGIT_MAP = {ch: str(i) for i, ch in enumerate(SUBSCRIPT_DIGITS)}
+            _ALL_SCRIPT_DIGIT_MAP = {**_SUP_DIGIT_MAP, **_SUB_DIGIT_MAP}
+        if lowered is None:
+            return _ALL_SCRIPT_DIGIT_MAP.get(sym)
+        return _SUB_DIGIT_MAP.get(sym) if lowered else _SUP_DIGIT_MAP.get(sym)
+    if n == 2:
+        c0 = sym[0]
+        if c0 == "\u207a":
+            if lowered is not True and is_decimal(sym[1]):
+                return sym[1]
+        elif c0 == "\u208b":
+            if lowered is not False and is_decimal(sym[1]):
+                return sym[1]
     return None
 
 
@@ -2966,16 +2979,31 @@ def code_cluster(ch: str) -> bool:
 
 
 def is_base_letter(ch: str) -> bool:
+    if ch.isascii():
+        return ucd.isalpha(ch)
     return ucd.category(ch)[0] == "L" and ch not in SPACE_MARK_NFKC
 
 
 def is_letter_cluster(sym: str) -> bool:
     """Whether a grapheme cluster is one letter with any combining marks (`é` written as e + U+0301)."""
-    return (
-        bool(sym)
-        and all(is_base_letter(ch) or is_mark(ch) for ch in sym)
-        and any(is_base_letter(ch) for ch in sym)
-    )
+    n = len(sym)
+    if n == 1:
+        if sym.isascii():
+            return ucd.isalpha(sym)
+        return ucd.category(sym)[0] == "L" and sym not in SPACE_MARK_NFKC
+    if n == 0:
+        return False
+    has_base = False
+    for ch in sym:
+        if ch.isascii():
+            if not ucd.isalpha(ch):
+                return False
+            has_base = True
+        elif ucd.category(ch)[0] == "L" and ch not in SPACE_MARK_NFKC:
+            has_base = True
+        elif not is_mark(ch):
+            return False
+    return has_base
 
 
 def is_decimal_digit(ch: str) -> bool:

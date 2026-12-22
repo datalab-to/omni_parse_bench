@@ -299,7 +299,7 @@ def _emit_symbol_cluster(
         out.append(Cell(nfc, CellKind.CHAR, i, first, last, False, group, caps=nfc_caps))
         return after_raised
     out_sym = c
-    out_kind = CellKind.DIGIT if digit else CellKind(kind)
+    out_kind = CellKind.DIGIT if digit else (kind if type(kind) is CellKind else CellKind(kind))
     caps_val = written if written != c else EMPTY_SYM
     cell = Cell(
         out_sym,
@@ -358,16 +358,18 @@ def _fold_cluster_case(
     r: int,
 ) -> tuple[str, str, str]:
     """Fold cluster `c` at Words when not unit-case-protected; return `(c, written, folded_to)`."""
-    written, folded_to = "", ""
     if r >= RANK[WORDS] and word and not keep_unit_case:
+        if len(c) == 1 and c.isascii():
+            return ucd.lower(c), c, ""
         written = c
         c = "".join(ucd.lower(ch) for ch in c) if len(c) > 1 else ucd.lower(c)
         if c == ucd.GREEK_FINAL_SIGMA:
             c = GREEK_SIGMA
         full = fold.fold_case(c) if word and len(c) == 1 and c != GREEK_BETA_SYMBOL else c
         if full != c and not ucd.isspace(c) and ucd.lower(c) == c:
-            written, folded_to = c, full
-    return c, written, folded_to
+            return c, c, full
+        return c, written, ""
+    return c, "", ""
 
 
 def _cluster_fold_and_digit(
@@ -639,6 +641,10 @@ def _is_code_word(t: Token, code: bool) -> bool:
     )
 
 
+_SUP_SUB = frozenset(("sup", "sub"))
+_EMPTY_SET = frozenset()
+
+
 def symbol_cells(
     out: list[Cell],
     ctx: CellContext,
@@ -661,19 +667,67 @@ def symbol_cells(
     distinct = fold.DISTINCT_CURRENT.get()
     body = fold.fold_gap(t.text) if (distinct and t.text and not distinct.isdisjoint(t.text)) else t.canon
     # A raised or lowered letter keeps its form at Cased (cost 1) and may drop as an optional mark.
-    raised_letters = r == RANK[CASED] and bool(t.markup & {"sup", "sub"})
-    parts = ucd.clusters(body)
-    kind = "m" if t.cls == MARK else "c"
+    tok_sup_sub = t.markup & _SUP_SUB
+    tok_struck = bool(t.markup & STRIKE_MARKUP)
+    if (
+        word
+        and eq is None
+        and not tok_sup_sub
+        and not tok_struck
+        and not t.marks
+        and body.isascii()
+        and ucd.isalpha(body)
+        and (len(body) > 1 or body not in CODE_LOOKALIKES)
+        and not _unit_case(tokens, i, ctx.comb_case)
+    ):
+        n_body = len(body)
+        no_prev_wrap = not (i > 0 and tokens[i - 1].cls == WRAP)
+        no_next_wrap = not (i + 1 < len(tokens) and tokens[i + 1].cls == WRAP)
+        last_j = n_body - 1
+        append = out.append
+        if r >= RANK[WORDS]:
+            for j, ch in enumerate(body):
+                lo = ucd.lower(ch)
+                append(
+                    Cell(
+                        lo,
+                        CellKind.CHAR,
+                        i,
+                        j == 0 and no_prev_wrap,
+                        j == last_j and no_next_wrap,
+                        False,
+                        group,
+                        caps=ch if ch != lo else EMPTY_SYM,
+                        capital_i=ch == "I",
+                    )
+                )
+        else:
+            for j, ch in enumerate(body):
+                append(
+                    Cell(
+                        ch,
+                        CellKind.CHAR,
+                        i,
+                        j == 0 and no_prev_wrap,
+                        j == last_j and no_next_wrap,
+                        False,
+                        group,
+                    )
+                )
+        return
+    raised_letters = r == RANK[CASED] and bool(tok_sup_sub)
+    parts = list(body) if (body.isascii() and "\r" not in body) else ucd.clusters(body)
+    kind = CellKind.MARK if t.cls == MARK else CellKind.CHAR
     if inside is not None and t.cls == SYM and body == "," and (inside[i] or in_math_bracket(inside, i, t)):
-        kind = "l"
+        kind = CellKind.LIST
     unit_tok = word and _unit_case(tokens, i, ctx.comb_case)
     code = in_hyphen_code(tokens, i, parts)
     glued_u, glued_lead = _cluster_unit_bounds(t, parts, word, unit_tok)
     after_raised = False
     is_code = _is_code_word(t, code)
     cell_cache: dict[tuple, Cell] = {}
-    tok_struck = bool(t.markup & STRIKE_MARKUP)
     has_strike = tok_struck or (bool(t.marks) and any(m & STRIKE_MARKUP for m in t.marks))
+    mixed = word and len(t.marks) == len(parts) and not tok_sup_sub
     char_pos = 0
     for j, c in enumerate(parts):
         struck_here = False
@@ -686,10 +740,9 @@ def symbol_cells(
                 struck_here = True
         char_pos += len(c)
         first, last = _cluster_edges(tokens, parts, t, i, j, word, space_charged=ctx.space_charged)
-        mixed = word and len(t.marks) == len(parts) and not t.markup & {"sup", "sub"}
-        form = t.marks[j] & {"sup", "sub"} if mixed else frozenset()
-        if word and not text_digits and t.markup & {"sup", "sub"} and ucd.isdecimal(c):
-            form = t.markup & {"sup", "sub"}
+        form = t.marks[j] & _SUP_SUB if mixed else _EMPTY_SET
+        if word and not text_digits and tok_sup_sub and ucd.isdecimal(c):
+            form = tok_sup_sub
         if t.cls == SYM and c == OBJECT_REPLACEMENT_CHAR:
             out.append(
                 Cell(c, CellKind.CHAR, i, start=False, end=False, free=True, group=group, optional=True)

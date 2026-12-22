@@ -836,6 +836,8 @@ def _diffs(where: str, role: str, a: Mapping[str, Any]) -> None:
         raise ValueError(
             f"{where}: {role}'s text must be a string with something left after folding, not {text!r:.80}"
         )
+    if _int(d) and d >= 0 and chain.claim_cost_exceeds(text, d):
+        return
     cost = chain.claim_cost(text)
     if cost == 0:
         raise ValueError(

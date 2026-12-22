@@ -205,43 +205,64 @@ def _numeral(sym: str) -> tuple[str, str, str] | None:
 
 
 def _sub_words_prep(g: Cell, o: Cell, space_charged: bool) -> tuple[Cell, Cell, int | None]:
-    if g.kind == "j" or o.kind == "j":
+    gk, ok = g.kind, o.kind
+    if gk == "j" or ok == "j":
         return g, o, _marker_sub(g, o)
-    if {g.kind, o.kind} == {"c", "q"} and g.sym == o.sym and len(g.sym) == 1 and g.sym in CJK_MAGNITUDES:
-        return g, o, 0
     if (
-        {g.kind, o.kind} == {"d", "m"}
-        and space_charged
-        and (g if g.kind == "d" else o).up
-        and (o if g.kind == "d" else g).sym.removesuffix(_APART)
-        in (script_digit_sym((g if g.kind == "d" else o).sym), (g if g.kind == "d" else o).sym)
+        ((gk == "c" and ok == "q") or (gk == "q" and ok == "c"))
+        and g.sym == o.sym
+        and len(g.sym) == 1
+        and g.sym in CJK_MAGNITUDES
     ):
         return g, o, 0
-    if {g.kind, o.kind} <= {"g", "d", "n"} and "g" in (g.kind, o.kind):
-        gl, dg_ = (g, o) if g.kind == "g" else (o, g)
-        if dg_.kind != "g" and dg_.up != dg_.low and len(gl.sym) in (1, 2):
+    if (
+        ((gk == "d" and ok == "m") or (gk == "m" and ok == "d"))
+        and space_charged
+        and (g if gk == "d" else o).up
+        and (o if gk == "d" else g).sym.removesuffix(_APART)
+        in (script_digit_sym((g if gk == "d" else o).sym), (g if gk == "d" else o).sym)
+    ):
+        return g, o, 0
+    if (gk == "g" and ok in ("d", "n")) or (ok == "g" and gk in ("d", "n")):
+        gl, dg_ = (g, o) if gk == "g" else (o, g)
+        if dg_.up != dg_.low and len(gl.sym) in (1, 2):
             form_digit = script_digit_plain(gl.sym, lowered=dg_.low)
             if form_digit is not None and form_digit == dg_.sym:
                 return g, o, 0
     if (
-        {g.kind, o.kind} in ({"g", "c"}, {"z", "c"})
+        ((gk == "c" and ok in ("g", "z")) or (ok == "c" and gk in ("g", "z")))
         and g.sym == o.sym
         and len(g.sym) == 1
         and script_glyph(g.sym)
         and space_charged
     ):
         return g, o, 0
-    if RANK[WORDS] in (g.point, o.point):
-        if g.kind == "g" and g.sym in SCRIPT_SIGN_MAP and not g.sgn:
+    words_rank = RANK[WORDS]
+    if g.point == words_rank or o.point == words_rank:
+        if gk == "g" and g.sym in SCRIPT_SIGN_MAP and not g.sgn:
             g = g._replace(sym=SCRIPT_SIGN_MAP[g.sym], kind="n")
-        if o.kind == "g" and o.sym in SCRIPT_SIGN_MAP and not o.sgn:
+            gk = "n"
+        if ok == "g" and o.sym in SCRIPT_SIGN_MAP and not o.sgn:
             o = o._replace(sym=SCRIPT_SIGN_MAP[o.sym], kind="n")
-        dg, do = _form_digit(g, True), _form_digit(o, False)
+            ok = "n"
+        dg = (
+            None
+            if (gk == "c" and type(g.sym) is str and g.sym.isascii())
+            or gk not in ("d", "n", "z", "g", "c", "m")
+            else _form_digit(g, True)
+        )
+        do = (
+            None
+            if (ok == "c" and type(o.sym) is str and o.sym.isascii())
+            or ok not in ("d", "n", "z", "g", "c", "m")
+            else _form_digit(o, False)
+        )
         if dg is not None or do is not None:
             g, o = _plain_form(g, dg, o, do), _plain_form(o, do, g, dg)
-    gk, ok = g.kind, o.kind
+            gk, ok = g.kind, o.kind
     if (
-        RANK[WORDS] not in (g.point, o.point)
+        g.point != words_rank
+        and o.point != words_rank
         and gk in _DIGIT_KINDS
         and ok in _DIGIT_KINDS
         and (g.up != o.up or (gk == "z" or g.low) != (ok == "z" or o.low))
@@ -251,7 +272,7 @@ def _sub_words_prep(g: Cell, o: Cell, space_charged: bool) -> tuple[Cell, Cell, 
         # #a-format-attribute-is-not-part-of-a-cells-identity,
         # #atomic-quantities-never-change-under-an-edit; A4/A6).
         return g, o, INF
-    if gk == ok == "n" and g.sym == " " and g.glue and o.seam:
+    if gk == "n" and ok == "n" and g.sym == " " and g.glue and o.seam:
         return g, o, INF
     return g, o, None
 
@@ -568,6 +589,57 @@ def _sub_tail(g: Cell, o: Cell, space_charged: bool) -> int:
 
 
 def sub(g: Cell, o: Cell, space_charged: bool = True) -> int:
+    gk, ok = g.kind, o.kind
+    if gk == "c":
+        if ok == "c":
+            if not (g.caps or o.caps or g.apart or o.apart or g.glue or o.glue):
+                gs, os_ = g.sym, o.sym
+                if type(gs) is str and type(os_) is str:
+                    if gs == os_:
+                        return 0
+                    if gs.isascii() and os_.isascii():
+                        return 1
+        elif ok == "n":
+            gs, os_ = g.sym, o.sym
+            if (
+                type(gs) is str
+                and type(os_) is str
+                and gs != os_
+                and gs != "-"
+                and os_ != "-"
+                and gs.isascii()
+                and os_.isascii()
+            ):
+                return INF
+        elif ok == "j":
+            return _marker_sub(g, o)
+    elif gk == "n":
+        if ok == "c":
+            gs, os_ = g.sym, o.sym
+            if (
+                type(gs) is str
+                and type(os_) is str
+                and gs != os_
+                and gs != "-"
+                and os_ != "-"
+                and gs.isascii()
+                and os_.isascii()
+            ):
+                return INF
+        elif ok == "n":
+            if not (
+                g.up or o.up or g.low or o.low or g.apart or o.apart
+                or g.glue or o.glue or g.seam or o.seam
+            ):
+                gs, os_ = g.sym, o.sym
+                if type(gs) is str and type(os_) is str and gs.isascii() and os_.isascii():
+                    return 0 if gs == os_ else INF
+        elif ok == "j":
+            return INF
+    elif gk == "s" and ok == "s":
+        return o.role if o.role else (0 if g.sym == o.sym else 1)
+    elif gk == "j" or ok == "j":
+        return _marker_sub(g, o)
     g, o, early = _sub_words_prep(g, o, space_charged)
     if early is not None:
         return early
@@ -615,10 +687,24 @@ def sub(g: Cell, o: Cell, space_charged: bool = True) -> int:
     return _sub_tail(g, o, space_charged)
 
 
+_ZERO_BUNDLE = (0, 0)
+_tuple_new = tuple.__new__
+assert (
+    len(Cell._fields) == 35
+    and Cell._fields[2] == "tok"
+    and Cell._fields[6] == "group"
+    and Cell._fields[14] == "bundle"
+    and Cell._fields[15] == "block"
+    and Cell._fields[21] == "num_edge"
+    and Cell._fields[24] == "tail"
+)
+
+
 def cost_key(c: Cell) -> Cell:
     """`c` with the positional fields `sub` never reads zeroed out: two cells with the same `cost_key`
     have the same `sub` against every cell and rule set."""
-    return c._replace(tok=0, group=0, bundle=(0, 0), block=False, num_edge=0, tail=False)
+    z, f = _ZERO_BUNDLE, False
+    return _tuple_new(Cell, (*c[:2], 0, *c[3:6], 0, *c[7:14], z, f, *c[16:21], 0, *c[22:24], f, *c[25:]))
 
 
 def anchor_equal(g: Cell, o: Cell, space_charged: bool = True) -> bool:
@@ -634,15 +720,32 @@ def open_edges(b: list[Cell], level: int) -> list[Cell]:
     Same cells in the same places; only these flags differ."""
     if not level:
         return b
-    out = [
-        c._replace(
-            start=c.start or bool(level & EDGE_START and c.num_edge & 1),
-            end=c.end or bool(level & EDGE_END and c.num_edge & 2),
-            free=c.free or bool(level & EDGE_LEAD and c.num_edge & EDGE_LEAD_CELL),
-            optional=c.optional or bool(level & EDGE_LEAD and c.num_edge & EDGE_LEAD_CELL and c.kind == "s"),
-        )
-        if c.num_edge
-        else c
-        for c in b
-    ]
-    return Cells(out, getattr(b, "forks", ()))
+    from .readings import PAGE_RUN
+
+    page = PAGE_RUN.get()
+    if page is not None:
+        key = ("open_edges", id(b), level)
+        cached = page.get(key)
+        if cached is not None:
+            return cached
+    has_edge = any(c.num_edge for c in b)
+    if not has_edge:
+        res = b
+    else:
+        out = [
+            c._replace(
+                start=c.start or bool(level & EDGE_START and c.num_edge & 1),
+                end=c.end or bool(level & EDGE_END and c.num_edge & 2),
+                free=c.free or bool(level & EDGE_LEAD and c.num_edge & EDGE_LEAD_CELL),
+                optional=c.optional
+                or bool(level & EDGE_LEAD and c.num_edge & EDGE_LEAD_CELL and c.kind == "s"),
+            )
+            if c.num_edge
+            else c
+            for c in b
+        ]
+        res = Cells(out, getattr(b, "forks", ()))
+    if page is not None:
+        page.setdefault("_refs", {})[id(b)] = b
+        page[key] = res
+    return res
