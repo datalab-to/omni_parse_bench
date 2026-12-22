@@ -1,0 +1,18 @@
+US federal government statistical publications: public domain
+
+Sources: statistical reports and releases of US federal agencies. Round 1: USDA NASS, ERS and WAOB; Census Bureau; Federal Reserve Board; Energy Information Administration; Treasury (Bureau of the Fiscal Service); BEA; FDIC; IRS; USGS; DOJ BJS; NSF NCSES; FHWA; EPA; NOAA. Round 2 adds: USDA FAS and Forest Service; BLS (Internet Archive copies of bls.gov PDFs); OMB; NCI SEER; OPM; VA; the Council of Economic Advisers and Joint Economic Committee (Economic Indicators, via GPO); FEC; FAA; the US Sentencing Commission; the US Courts. Suites covered: numbers_gov. Each page's agency, series, title, year, source URL and page number are in `numbers_gov_pages.csv` (round 1) and `numbers_gov_2_pages.csv` (round 2).
+
+These are works of the United States government, prepared by federal employees as part of their duties, so no copyright is claimed in them in the United States (17 U.S.C. 105). Agency statements checked on 2026-11-17:
+- Federal Reserve Board: https://www.federalreserve.gov/disclaimer.htm
+- Energy Information Administration: https://www.eia.gov/about/copyrights_reuse.php
+- National Center for Education Statistics: https://nces.ed.gov/help/disclaimer.asp
+- EPA: https://www.epa.gov/web-policies-and-procedures/epa-disclaimers
+- Census Bureau: https://www.census.gov/about/policies/open-gov/open-data.html
+- USGS: https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits
+- BLS: https://www.bls.gov/opub/copyright-information.htm
+- NCI: https://www.cancer.gov/policies/copyright-reuse
+For the other agencies the policy page was not reachable or states nothing explicit; the claim rests on the agency's authorship, shown on the document, and 17 U.S.C. 105. A text scan of every PDF found no copyright notice of a non-government party. Compendia that carry third-party tables (Statistical Abstract 2012, State and Metropolitan Area Data Book 2010, County and City Data Book 2007) were dropped. The USGS Mineral Commodity Summaries ask for permission for any copyrighted material they contain; none was found. MedPAC and MACPAC (advisory bodies) were left out.
+
+The tests and the degraded, tilted and rotated copies (the same page and the same gold) are Datalab's, under CC BY 4.0. The gold is each page's own PDF text layer.
+
+Credit: the agency named for each page in the provenance files.

@@ -14,7 +14,7 @@ This test asks whether the layout block that covers a line's place has the state
 
 **Asks:** the layout block that holds this line's place has this label. The dataset's labels are `text`, `table` and `heading`; the code accepts 11: `text`, `heading`, `page_furniture`, `list`, `caption`, `footnote`, `equation`, `code`, `table`, `form` and `figure`.
 
-Family: layout. Reads: `blocks`. Tests in the dataset: <!-- count:type.layout_kind -->2,403<!-- /count -->.
+Family: layout. Reads: `blocks`. Tests in the dataset: <!-- count:type.layout_kind -->6,189<!-- /count -->.
 
 The container propositions that govern it, in [laws.md section 7b](laws.md#7b-containers-tables-format-and-layout): [The holder of a place does not depend on block order](laws.md#the-holder-of-a-place-does-not-depend-on-block-order); [A looser kind never loses a layout pass, and blocks elsewhere never move the holder](laws.md#a-looser-kind-never-loses-a-layout-pass-and-blocks-elsewhere-never-move-the-holder); [Layout absence is the dual of presence and reads no text](laws.md#layout-absence-is-the-dual-of-presence-and-reads-no-text).
 

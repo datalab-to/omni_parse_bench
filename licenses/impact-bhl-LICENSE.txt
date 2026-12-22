@@ -1,0 +1,115 @@
+IMPACT-BHL ground truth — Creative Commons Attribution 3.0 Unported (CC BY 3.0)
+
+Suite: books_bhl (six books, 63 pages).
+
+The page transcriptions used as test answers come from the IMPACT-BHL ground truth, produced in the
+2011-2012 collaboration between the EU IMPACT digitisation project and BHL-Europe, and released under
+CC BY 3.0. Required credit: IMPACT / BHL-Europe.
+
+- Repository: https://github.com/impactcentre/groundtruth-bhl
+- As packaged: https://huggingface.co/datasets/finebooks/bhl-impact-gt (CC BY 3.0), which links each
+  PAGE XML file to its BHL page image.
+- Changes by us: lines are cut from the transcription as printed. Eight lines of Piscium querelae et
+  vindiciae (Scheuchzer, 1708) had broken ligature characters in the ground truth and were retyped from
+  the printed page (derivation `human_review`).
+
+Page images: the BHL web rendition of each scan, as shipped in finebooks/bhl-impact-gt.
+
+| book | BHL item | BHL copyright status |
+|---|---|---|
+| Birds of Great Britain and Ireland, vol. 2 (Butler, 1907) | 35947 | NOT_IN_COPYRIGHT |
+| Conchologia iconica, vol. 5 (Reeve, 1849) | 35904 | NOT_IN_COPYRIGHT |
+| Das Chitinskelett von Eosentomon (Prell, 1913) | 37582 | NOT_IN_COPYRIGHT |
+| Histoire naturelle des poissons, t. 10 (Cuvier and Valenciennes, 1835) | 25923 | Public domain ("The BHL considers that this work is no longer under copyright protection") |
+| Piscium querelae et vindiciae (Scheuchzer, 1708) | 37459 | NOT_IN_COPYRIGHT |
+| Horae Societatis Entomologicae Rossicae, t. 16 (1881) | 44806 | NOT_IN_COPYRIGHT |
+
+Status read from the `item` table of https://huggingface.co/datasets/finebooks/bhl-metadata (BHL's open
+data export, CC0), and confirmed on each item's BHL page (below). The scans are of works
+that are not in copyright and are treated as public domain with them.
+
+Licence text: https://creativecommons.org/licenses/by/3.0/ . No endorsement by IMPACT, BHL-Europe or BHL is
+implied. Each item's BHL record is https://www.biodiversitylibrary.org/item/<BHL item> (item numbers above).
+Image URL pattern: .../web/{ia_id}/{ia_id}_{access_index:04d}_full.webp on BHL Open Data. The Scheuchzer lines
+marked `human_review` are our edits of the ground truth.
+
+Checks, 16 November 2026 (US time):
+- BHL open-data export, `item` table (finebooks/bhl-metadata): the statuses in the table above.
+- Internet Archive record of each scan (archive.org/metadata/<ia_id>): `possible-copyright-status`
+  NOT_IN_COPYRIGHT for all six; no licenseurl or rights statement. Sponsor and contributor are the Biodiversity
+  Heritage Library, the Smithsonian Libraries, the American Museum of Natural History Library, or Harvard MCZ
+  (Ernst Mayr Library), as the item's own record says. This is a status flag, not a licence.
+- BHL Open Data README (https://github.com/gbhl/bhl-open-data): "most content on BHL is either public domain or
+  licensed through Creative Commons"; content in copyright with no conditions for reuse is suppressed from the
+  export. It does not describe the `web/` path the images come from.
+- BHL's item pages (https://www.biodiversitylibrary.org/item/<BHL item>) could not be read by script (the site
+  returns a Cloudflare challenge). A person opened each page and recorded its rights statement here:
+  * 35947 (Butler): checked on 16 November 2026 on the item's BHL page. Copyright & Usage: "Copyright Status:
+    NOT_IN_COPYRIGHT". Holding institution American Museum of Natural History Library; sponsor Biodiversity
+    Heritage Library; BHL title DOI 10.5962/bhl.title.8651; publication "Hull, Brumby & Clarke, [1907?-1908?]".
+    The page gives a status only.
+  * The other five, checked on 16 November 2026 on each item's BHL page, each with "Copyright & Usage":
+    - 35904 (Reeve, Conchologia iconica; item year 1849, title 1843-1878; holding institution and sponsor
+      Smithsonian; DOI 10.5962/bhl.title.8129): NOT_IN_COPYRIGHT.
+    - 37582 (Prell, Das Chitinskelett von Eosentomon, Stuttgart, Schweizerbart, 1913; Smithsonian; DOI
+      10.5962/bhl.title.9188): NOT_IN_COPYRIGHT.
+    - 25923 (Cuvier and Valenciennes, Histoire naturelle des poissons; item year 1835, title 1828-49; Harvard
+      MCZ Ernst Mayr Library; DOI 10.5962/bhl.title.12283): "Public domain. The BHL considers that this work is
+      no longer under copyright protection."
+    - 37459 (Scheuchzer, Piscium querelae et vindiciae, Tiguri, 1708; Harvard MCZ Ernst Mayr Library; DOI
+      10.5962/bhl.title.9145): NOT_IN_COPYRIGHT.
+    - 44806 (Horae Societatis Entomologicae Rossicae; item year 1881, journal 1861-1932; Smithsonian):
+      NOT_IN_COPYRIGHT. The 1861 on the Internet Archive record is the journal's first year, not this volume's.
+  Each page gives the copyright status above; none states further terms.
+
+Pages: licenses/bhl_books-pages.csv.
+
+Tests read from the page, not from the ground truth: the table_cell tests on the labelled table pages (the
+ground truth has no text for table cells) and the layout_kind boxes were drafted from the page image and
+confirmed one by one, 16-17 November 2026 (derivation `human_review`). The order tests on
+Horae page 12342032 name entries ("3. Sorbiana Hb.", "5. Defessana Mn.") that the ground truth text lacks; they
+were confirmed on the scan.
+
+The tests are Datalab's, under CC BY 4.0.
+
+
+Additional pages (IMPACT-BHL random set, CC BY 3.0 transcriptions; page images from the Biodiversity Heritage Library, rights per item as recorded):
+- {"ok": true, "why": "Public domain: \"Public domain. The BHL considers that this work is no longer under copyright protection.\"", "year": "1821", "cs": "Public domain.  The BHL considers that this work is no longer under copyright protection.", "lt": "", "rs": "", "holder": "", "bhl_page_id": 68539
+- {"ok": true, "why": "Public domain: \"Public domain. The BHL considers that this work is no longer under copyright protection.\"", "year": "1546", "cs": "Public domain.  The BHL considers that this work is no longer under copyright protection.", "lt": "", "rs": "", "holder": "", "bhl_page_id": 81074
+- {"ok": true, "why": "Public domain: \"Public domain. The BHL considers that this work is no longer under copyright protection.\"", "year": "1887", "cs": "Public domain. The BHL considers that this work is no longer under copyright protection.", "lt": "", "rs": "", "holder": "", "bhl_page_id": 319840
+- {"ok": true, "why": "Public domain: \"Public domain. The BHL considers that this work is no longer under copyright protection.\"", "year": "1857", "cs": "Public domain. The BHL considers that this work is no longer under copyright protection.", "lt": "", "rs": "", "holder": "", "bhl_page_id": 50919,
+- {"ok": true, "why": "Public domain: \"Public domain. The BHL considers that this work is no longer under copyright protection.\"", "year": "1841", "cs": "Public domain.  The BHL considers that this work is no longer under copyright protection.", "lt": "", "rs": "", "holder": "", "bhl_page_id": 29808
+- {"ok": true, "why": "NOT_IN_COPYRIGHT (BHL status flag, treated as public domain)", "year": "1901", "cs": "NOT_IN_COPYRIGHT", "lt": "", "rs": "", "holder": "", "bhl_page_id": 9955548, "bhl_item_id": 38113, "barcode": "annalsofcarnegie01carn", "seq": 209, "image_url": "https:
+- {"ok": true, "why": "Public domain: \"Public domain. The BHL considers that this work is no longer under copyright protection.\"", "year": "1902", "cs": "Public domain. The BHL considers that this work is no longer under copyright protection.", "lt": "", "rs": "", "holder": "", "bhl_page_id": 147829
+- {"ok": true, "why": "Public domain: \"Public domain. The BHL considers that this work is no longer under copyright protection.\"", "year": "1858", "cs": "Public domain.  The BHL considers that this work is no longer under copyright protection.", "lt": "", "rs": "", "holder": "", "bhl_page_id": 26982
+- {"ok": true, "why": "Public domain: \"Public domain. The BHL considers that this work is no longer under copyright protection.\"", "year": "1891", "cs": "Public domain. The BHL considers that this work is no longer under copyright protection.", "lt": "", "rs": "", "holder": "", "bhl_page_id": 456379
+- {"ok": true, "why": "Public domain: \"Public domain. The BHL considers that this work is no longer under copyright protection.\"", "year": "1903", "cs": "Public domain. The BHL considers that this work is no longer under copyright protection.", "lt": "", "rs": "", "holder": "", "bhl_page_id": 383851
+- {"ok": true, "why": "NOT_IN_COPYRIGHT (BHL status flag, treated as public domain)", "year": "1913", "cs": "NOT_IN_COPYRIGHT", "lt": "", "rs": "", "holder": "", "bhl_page_id": 5146706, "bhl_item_id": 27444, "barcode": "botanischejahrbc48engl", "seq": 794, "image_url": "https:
+- {"ok": true, "why": "Public domain: \"Public domain. The BHL considers that this work is no longer under copyright protection.\"", "year": "1867", "cs": "Public domain. The BHL considers that this work is no longer under copyright protection.", "lt": "", "rs": "", "holder": "", "bhl_page_id": 163633
+- {"ok": true, "why": "Public domain: \"Public domain. The BHL considers that this work is no longer under copyright protection.\"", "year": "1852", "cs": "Public domain. The BHL considers that this work is no longer under copyright protection.", "lt": "", "rs": "", "holder": "", "bhl_page_id": 805024
+- {"ok": true, "why": "NOT_IN_COPYRIGHT (BHL status flag, treated as public domain)", "year": "1831", "cs": "NOT_IN_COPYRIGHT", "lt": "", "rs": "", "holder": "", "bhl_page_id": 3855967, "bhl_item_id": 24155, "barcode": "coursdentomologi01latr", "seq": 410, "image_url": "https:
+- {"ok": true, "why": "Public domain: \"Public domain. The BHL considers that this work is no longer under copyright protection.\"", "year": "1782", "cs": "Public domain. The BHL considers that this work is no longer under copyright protection.", "lt": "", "rs": "", "holder": "", "bhl_page_id": 283432
+- {"ok": true, "why": "NOT_IN_COPYRIGHT (BHL status flag, treated as public domain)", "year": "1836", "cs": "NOT_IN_COPYRIGHT", "lt": "", "rs": "", "holder": "", "bhl_page_id": 9442970, "bhl_item_id": 36937, "barcode": "generaetspeciesc03schoe", "seq": 622, "image_url": "https
+- {"ok": true, "why": "Public domain: \"Public domain. The BHL considers that this work is no longer under copyright protection.\"", "year": "1896", "cs": "Public domain. The BHL considers that this work is no longer under copyright protection.", "lt": "", "rs": "", "holder": "", "bhl_page_id": 386174
+- {"ok": true, "why": "NOT_IN_COPYRIGHT (BHL status flag, treated as public domain)", "year": "1835", "cs": "NOT_IN_COPYRIGHT", "lt": "", "rs": "", "holder": "", "bhl_page_id": 2757004, "bhl_item_id": 20795, "barcode": "histoirenaturell00lama", "seq": 479, "image_url": "https:
+- {"ok": true, "why": "NOT_IN_COPYRIGHT (BHL status flag, treated as public domain)", "year": "1899", "cs": "NOT_IN_COPYRIGHT", "lt": "", "rs": "https://www.biodiversitylibrary.org/permissions/", "holder": "", "bhl_page_id": 10526577, "bhl_item_id": 40120, "barcode": "icaratte
+- {"ok": true, "why": "Public domain: \"Public domain. The BHL considers that this work is no longer under copyright protection.\"", "year": "1859", "cs": "Public domain. The BHL considers that this work is no longer under copyright protection.", "lt": "", "rs": "", "holder": "", "bhl_page_id": 474224
+- {"ok": true, "why": "Public domain: \"Public domain. The BHL considers that this work is no longer under copyright protection.\"", "year": "1885", "cs": "Public domain. The BHL considers that this work is no longer under copyright protection.", "lt": "", "rs": "", "holder": "", "bhl_page_id": 316094
+- {"ok": true, "why": "NOT_IN_COPYRIGHT (BHL status flag, treated as public domain)", "year": "1880", "cs": "NOT_IN_COPYRIGHT", "lt": "", "rs": "", "holder": "", "bhl_page_id": 7191720, "bhl_item_id": 31555, "barcode": "justsbotanischer0802berl", "seq": 647, "image_url": "http
+- {"ok": true, "why": "NOT_IN_COPYRIGHT (BHL status flag, treated as public domain)", "year": "1895", "cs": "NOT_IN_COPYRIGHT", "lt": "", "rs": "", "holder": "", "bhl_page_id": 12857303, "bhl_item_id": 46201, "barcode": "lefrelon5189596chat", "seq": 59, "image_url": "https://b
+- {"ok": true, "why": "Public domain: \"Public domain. The BHL considers that this work is no longer under copyright protection.\"", "year": "1916", "cs": "Public domain. The BHL considers that this work is no longer under copyright protection.", "lt": "", "rs": "", "holder": "", "bhl_page_id": 381894
+- {"ok": true, "why": "Public domain: \"Public domain. The BHL considers that this work is no longer under copyright protection.\"", "year": "1870", "cs": "Public domain.  The BHL considers that this work is no longer under copyright protection.", "lt": "", "rs": "", "holder": "", "bhl_page_id": 20715
+- {"ok": true, "why": "Public domain: \"Public domain. The BHL considers that this work is no longer under copyright protection.\"", "year": "1844", "cs": "Public domain. The BHL considers that this work is no longer under copyright protection.", "lt": "", "rs": "", "holder": "", "bhl_page_id": 766202
+- {"ok": true, "why": "NOT_IN_COPYRIGHT (BHL status flag, treated as public domain)", "year": "1812", "cs": "NOT_IN_COPYRIGHT", "lt": "", "rs": "", "holder": "", "bhl_page_id": 12194760, "bhl_item_id": 44403, "barcode": "miresdelacadeimp05impe", "seq": 654, "image_url": "https
+- {"ok": true, "why": "Public domain: \"Public domain. The BHL considers that this work is no longer under copyright protection.\"", "year": "1842", "cs": "Public domain. The BHL considers that this work is no longer under copyright protection.", "lt": "", "rs": "", "holder": "", "bhl_page_id": 929570
+- {"ok": true, "why": "Public domain: \"Public domain. The BHL considers that this work is no longer under copyright protection.\"", "year": "1899", "cs": "Public domain. The BHL considers that this work is no longer under copyright protection.", "lt": "", "rs": "", "holder": "", "bhl_page_id": 384245
+- {"ok": true, "why": "NOT_IN_COPYRIGHT (BHL status flag, treated as public domain)", "year": "1913", "cs": "NOT_IN_COPYRIGHT", "lt": "", "rs": "", "holder": "", "bhl_page_id": 9371413, "bhl_item_id": 36746, "barcode": "romanceofnewfoun00dugm", "seq": 6, "image_url": "https://
+- {"ok": true, "why": "NOT_IN_COPYRIGHT (BHL status flag, treated as public domain)", "year": "1901", "cs": "NOT_IN_COPYRIGHT", "lt": "", "rs": "", "holder": "", "bhl_page_id": 11066989, "bhl_item_id": 41570, "barcode": "shelllifeintrodu00step", "seq": 157, "image_url": "https
+- {"ok": true, "why": "Public domain: \"Public domain. The BHL considers that this work is no longer under copyright protection.\"", "year": "1843", "cs": "Public domain.  The BHL considers that this work is no longer under copyright protection.", "lt": "", "rs": "", "holder": "", "bhl_page_id": 68382
+- {"ok": true, "why": "NOT_IN_COPYRIGHT (BHL status flag, treated as public domain)", "year": "1846", "cs": "NOT_IN_COPYRIGHT", "lt": "", "rs": "", "holder": "", "bhl_page_id": 6541110, "bhl_item_id": 30397, "barcode": "horticulturistjo01alba", "seq": 406, "image_url": "https:
+- {"ok": true, "why": "Public domain: \"Public domain. The BHL considers that this work is no longer under copyright protection.\"", "year": "1915", "cs": "Public domain. The BHL considers that this work is no longer under copyright protection.", "lt": "", "rs": "", "holder": "", "bhl_page_id": 295484
+- {"ok": true, "why": "NOT_IN_COPYRIGHT (BHL status flag, treated as public domain)", "year": "1904", "cs": "NOT_IN_COPYRIGHT", "lt": "", "rs": "", "holder": "", "bhl_page_id": 8741583, "bhl_item_id": 35455, "barcode": "vierteljahrsschr4950natu", "seq": 505, "image_url": "http
+- {"ok": true, "why": "NOT_IN_COPYRIGHT (BHL status flag, treated as public domain)", "year": "1910", "cs": "NOT_IN_COPYRIGHT", "lt": "", "rs": "", "holder": "", "bhl_page_id": 10042770, "bhl_item_id": 38325, "barcode": "wilsonbulletin22agas", "seq": 109, "image_url": "https:/
+- {"ok": true, "why": "Public domain: \"Public domain. The BHL considers that this work is no longer under copyright protection.\"", "year": "1872", "cs": "Public domain. The BHL considers that this work is no longer under copyright protection.", "lt": "", "rs": "https://www.biodiversitylibrary.org/pe
+- {"ok": true, "why": "NOT_IN_COPYRIGHT (BHL status flag, treated as public domain)", "year": "1914", "cs": "NOT_IN_COPYRIGHT", "lt": "", "rs": "", "holder": "", "bhl_page_id": 9960982, "bhl_item_id": 38122, "barcode": "zoologischejahrb36jena", "seq": 569, "image_url": "https:
+- {"ok": true, "why": "NOT_IN_COPYRIGHT (BHL status flag, treated as public domain)", "year": "1909", "cs": "NOT_IN_COPYRIGHT", "lt": "", "rs": "", "holder": "", "bhl_page_id": 11604890, "bhl_item_id": 42838, "barcode": "zoologischejahrb928jena", "seq": 358, "image_url": "http

@@ -1,0 +1,8 @@
+USGS Scientific Investigations Map sheets — public domain
+
+Source: https://pubs.usgs.gov/sim/ (U.S. Geological Survey, Scientific Investigations Map series)
+Suite: large_format (one sheet per map).
+Licence: "USGS-authored or produced data and information are considered to be in the U.S. Public Domain."
+https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits
+Sheets that credit a third-party base map or data in their margin were not used
+unless that credit is itself public domain. Tests were built from each sheet's PDF text layer.

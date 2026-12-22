@@ -19,7 +19,7 @@ the depths the gold gives them. The test never reads an absolute level: `h1` and
 Family: format (reported beside the headline, like `list_markers`; the layout family stays blocks-only). Reads: `html`. Tests in the dataset:
 
 The container propositions that govern it, in [laws.md section 7b](laws.md#7b-containers-tables-format-and-layout): [Heading levels are read only in order](laws.md#heading-levels-are-read-only-in-order); [A heading or an item begins after its marker](laws.md#a-heading-or-an-item-begins-after-its-marker); [A heading is its first line](laws.md#a-heading-is-its-first-line).
-<!-- count:type.heading_levels -->0<!-- /count -->.
+<!-- count:type.heading_levels -->60<!-- /count -->.
 
 ## Gold example
 

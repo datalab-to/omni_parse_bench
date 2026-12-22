@@ -1,0 +1,30 @@
+National Archives, Revolutionary War pension files — public domain
+
+Source: https://huggingface.co/datasets/RevolutionCrossroads/nara_revolutionary_war_pension_files
+Source card revision: 90f90867333c320af57a2ed1f43d5187c6685893
+Records: https://catalog.archives.gov/id/300022
+Suites: handwriting_samples (15 reviewed pages) and blank_pages (192 blank pension-file pages, each listed
+with its NAID and page link in blank-pages-nara-sources.csv).
+
+Case Files of Pension and Bounty-Land Warrant Applications Based on American Revolutionary War
+Service, ca. 1800–ca. 1912 (National Archives Identifier 300022, Record Group 15), digitised from
+NARA microfilm M804. The upstream dataset card labels the records public domain and the dataset
+CC0 1.0. The images are NARA's, linked by pageImageURL; volunteer transcriptions are in the source dataset.
+
+OCR source: https://huggingface.co/datasets/RevolutionCrossroads/RevX_OCR_results
+OCR card revision: 92477706d19db4dcd0c425e01e1ff85a209a8269
+The OCR card's Licensing Information explicitly releases that dataset under CC0 1.0 Universal.
+Tests are names and passages corrected against the scans in two human review rounds; absent tests
+and blank pages are excluded. Pension-file pages share nara:<NAID> document IDs across suites.
+
+Please cite: Revolution Crossroads Project Team (2025). American Revolutionary War Pension Files.
+https://doi.org/10.57967/hf/6529
+Revolution Crossroads Project Team (2026). Revolution Crossroads OCR Results.
+
+Checked 2026-11-16 at the upstream dataset cards.
+
+Additional suite: blank_pages (192 pension pages).
+184 pages retained from 200 volunteer-marked blank candidates after human review, plus eight
+previously reviewed pages. The volunteer transcript is a selection aid; the human decision
+and printed marks determine each max_chars limit. Public-domain source rights and CC0 dataset
+reference above also cover these pages.

@@ -1,0 +1,11 @@
+US Census Bureau reference maps — United States Census Bureau
+
+Source: https://www2.census.gov/geo/maps/DC2020/PL20/ (2020 Census county census-tract reference maps; first page of
+each county's map).
+Suite: large_format.
+
+The maps are produced by a US federal agency. The Census Bureau's TIGER/Line technical documentation (chapter 1,
+https://www2.census.gov/geo/pdfs/maps-data/data/tiger/tgrshp2024/TGRSHP2024_TechDoc_Ch1.pdf) says: "Copyright
+protection is not available for any work of the United States Government (Title 17 U.S.C., Section 105). Thus, you
+are free to reproduce census materials as you see fit." It asks for credit. The pages are unmodified first pages of
+the maps. Source: U.S. Census Bureau.

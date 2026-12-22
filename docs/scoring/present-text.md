@@ -14,7 +14,7 @@ This test asks whether a string appears somewhere in the page's text.
 
 **Asks:** this string appears somewhere in the page's text (a form label followed by nothing is the `blank_field` type: [Blank fields](#blank-fields-blank_field)). 
 
-Family: text. Reads: `html`. Tests in the dataset: <!-- count:type.present_text -->3,684<!-- /count -->.
+Family: text. Reads: `html`. Tests in the dataset: <!-- count:type.present_text -->17,199<!-- /count -->.
 
 ## How it reads
 
@@ -441,7 +441,7 @@ Blind spots of `blank_field`, besides those of `present`:
   `12.20 - 13.20`) passes (proposition N2, chain.md; case text-range-spaced).
 - **Brackets round a number are not a sign.** An accounting negative `(1,234)` passes for `1,234` and the other
   way round when the budget has 2 edits to spend (case cell-accounting-brackets); keep the budget at 0 for it.
-- **Most budgets are real.** <!-- count:present_text.edits_1_to_4 -->1,370<!-- /count --> of the <!-- count:type.present_text -->3,684<!-- /count --> real present text tests allow 1 to 4 edits; the others allow none (a count of the dataset, not a behaviour: no case).
+- **Most budgets are real.** <!-- count:present_text.edits_1_to_4 -->911<!-- /count --> of the <!-- count:type.present_text -->17,199<!-- /count --> real present text tests allow 1 to 4 edits; the others allow none (a count of the dataset, not a behaviour: no case).
 - **Short golds and edit budgets are loose.** With one edit, `ab` is found in a page holding `a` (case
   text-short-fuzzy). How edits are counted is in [internals.md](../contributors/internals.md#the-edit-budget).
 - **A table is flat text here.** A gold that spans two adjacent cells passes (case text-table-flat).

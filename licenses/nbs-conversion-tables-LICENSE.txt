@@ -1,0 +1,29 @@
+National Bureau of Standards conversion tables — United States government works
+
+Pages: table pages of U.S. National Bureau of Standards publications (Circular 47, 1914; Miscellaneous Publications 121, 1936; 214, 1955; 286, 1967;
+Letter Circular LC 116, 1924). IA page image https://archive.org/download/<id>/page/n<N>.jpg converted to greyscale PNG (grey levels quantised only
+when needed to stay under 2.5 MB), otherwise unmodified (tables are printed sideways; the 1967 scan is upside down).
+Rights: works of the United States Government (17 U.S.C. 105); 1914 and 1924 also predate 1929. IA rights fields quoted below (read 2026-11-24).
+No item is a Google scan.
+Gold: computed by Datalab (n x factor from the legal unit definitions, exact rational arithmetic); no text copied from another source.
+
+  circularofbureau47unse  Circular of the Bureau of Standards no. 47: Units of weight and measure, definitions and tables of equivalents  (1914)  https://archive.org/details/circularofbureau47unse
+      rights field: "(no rights field)"; scanner: scribe1.beltsville.archive.org
+      records-conversion_tables-c47-1914-n39  leaf n39  hectare -> acre
+      records-conversion_tables-c47-1914-n50  leaf n50  gallon -> liter
+  unitsofweightmea121unse  Units of weight and measure (U.S. customary and metric), definitions and tables of equivalents (NBS Misc. Publ. 121)  (1936)  https://archive.org/details/unitsofweightmea121unse
+      rights field: "NBS/NIST Miscellaneous Publications and Special Publications are a publication of the U.S. Government. The papers are in the public domain and are not subject to copyright in the United States. However, please pay special attention to the individual works to make sure there are no copyright restrictions indicated. Individual works may require securing other permissions from the original copyright holder."; scanner: scribe10.capitolhill.archive.org
+      records-conversion_tables-mp121-1936-n37  leaf n37  mile -> km
+      records-conversion_tables-mp121-1936-n51  leaf n51  liter -> liquid quart
+  unitsofweightmea214juds  Units of weight and measure (United States customary and metric), definitions and tables of equivalents (NBS Misc. Publ. 214)  (1955)  https://archive.org/details/unitsofweightmea214juds
+      rights field: "NBS/NIST Miscellaneous Publications and Special Publications are a publication of the U.S. Government. The papers are in the public domain and are not subject to copyright in the United States. However, please pay special attention to the individual works to make sure there are no copyright restrictions indicated. Individual works may require securing other permissions from the original copyright holder."; scanner: scribe11.capitolhill.archive.org
+      records-conversion_tables-mp214-1955-n35  leaf n35  m -> foot
+      records-conversion_tables-mp214-1955-n58  leaf n58  bushel -> hectoliter
+  unitsofweightmea286chis  Units of weight and measure: International (metric) and U.S. customary (NBS Misc. Publ. 286)  (1967)  https://archive.org/details/unitsofweightmea286chis
+      rights field: "NBS/NIST Miscellaneous Publications and Special Publications are a publication of the U.S. Government. The papers are in the public domain and are not subject to copyright in the United States. However, please pay special attention to the individual works to make sure there are no copyright restrictions indicated. Individual works may require securing other permissions from the original copyright holder."; scanner: scribe2.capitolhill.archive.org
+      records-conversion_tables-mp286-1967-n164  leaf n164  avdp lb -> kg
+      records-conversion_tables-mp286-1967-n189  leaf n189  cu yard -> cu m
+  lettercircular11116nati  Bureau of Standards Letter Circular LC 116: Conversion tables for square feet into square meters, square meters into square feet, cubic feet into cubic meters, and cubic meters into cubic feet (April 9, 1924)  (1924)  https://archive.org/details/lettercircular11116nati
+      rights field: "(no rights field)"; scanner: scribe4.beltsville.archive.org
+      records-conversion_tables-lc116-1924-n10  leaf n10  cu foot -> cu m
+      records-conversion_tables-lc116-1924-n8  leaf n8  cu foot -> cu m

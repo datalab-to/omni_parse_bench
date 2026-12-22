@@ -1,0 +1,37 @@
+The American Ephemeris and Nautical Almanac, Sun tables — U.S. Naval Observatory (Nautical Almanac Office), United States government work
+
+Suite: numbers_records (document prefix almanac_sun). Kept in the dataset: 7 pages (ae1912 n109/n157, ae1913 n70, ae1914 n85, ae1918 n22, ae1942 n39, ae1958 n29) with human-reviewed values. Pages: the Sun table pages (apparent right ascension and declination, with the other columns
+of the same page) of nine annual volumes, two pages each, scanned and served by the Internet Archive:
+  ae1912  americanephemer02offigoog   Google scan, New York Public Library copy        https://archive.org/details/americanephemer02offigoog
+  ae1913  americanephemer13offigoog   Google scan, Harvard University copy             https://archive.org/details/americanephemer13offigoog
+  ae1914  americanephemer83offigoog   Google scan, University of Michigan copy         https://archive.org/details/americanephemer83offigoog
+  ae1917  americanephemer31offigoog   Google scan, University of Michigan copy         https://archive.org/details/americanephemer31offigoog
+  ae1918  americanephemer15offigoog   Google scan, University of Michigan copy         https://archive.org/details/americanephemer15offigoog
+  ae1919  americanephemer00unkngoog   Google scan, University of Michigan copy         https://archive.org/details/americanephemer00unkngoog
+  ae1920  americanephemer00obsegoog   Google scan, Harvard University copy             https://archive.org/details/americanephemer00obsegoog
+  ae1942  astronomical-almanac_1942   Internet Archive scan (cebu), collection pub_astronomical-almanac  https://archive.org/details/astronomical-almanac_1942
+  ae1958  astronomical-almanac_1958   Internet Archive scan (cebu), collection pub_astronomical-almanac  https://archive.org/details/astronomical-almanac_1958
+Page image: archive.org/download/<id>/page/n<leaf>_w2000.jpg converted to greyscale PNG, otherwise unmodified. Year of each volume = the
+year its Sun table is for, confirmed by matching the printed RA against the computed RA for that year (the IA "date" field is unreliable).
+
+Rights at the source (archive.org/metadata/<id>, read 2026-11-23):
+- The work: published by the U.S. Naval Observatory / Navy Department (Government Printing Office). "Copyright protection under this title is
+  not available for any work of the United States Government" (17 U.S.C. 105). No page carries a copyright notice.
+- The seven Google scans carry possible-copyright-status "NOT_IN_COPYRIGHT" (sponsor Google, contributor the library named above). Each Google
+  scan's first leaf carries Google's "Usage guidelines", which ASK users to make non-commercial use, refrain from automated querying, and keep
+  the Google watermark. These are requests, not licence terms, on a public-domain work.
+  The leaf with the guidelines is not among our pages; the page images keep any watermark as scanned.
+- The 1942 and 1958 Internet Archive scans carry no rights field and no scanner statement; their rights rest on 17 U.S.C. 105 (unverified at
+  the item: no IA statement).
+
+Gold: computed, not transcribed. Skyfield 1.55 (MIT licence) with the JPL DE421 planetary ephemeris (NASA/JPL, public): geocentric apparent
+place of the Sun, true equator and equinox of date, at the volume's tabular instant read as Terrestrial Time (12h "Greenwich Mean Noon" before
+1925; 0h for "0h Universal Time" 1925-1959). RA is reduced to the FK4 equinox of the printed tables with the published FK4->FK5 equinox
+correction E(T) = 0.035 s + 0.085 s T (T Julian centuries from 1950.0), a fixed constant not fitted to the print; RA rounded to 0.01 s, Dec to
+0.1". A computed string is kept as a test only where the print equals it: at least one of three readers (the IA ABBYY text layer, tesseract
+at two scales) shows the exact digit string on that page. The rest are dropped, never corrected (Newcomb's theory and DE421 differ by ~0.01 s
+and ~0.1-0.3", so only ~14% of cells equal the print). Test strings are written zero-padded (e.g. "21 13 15.2"); only values whose printed
+form has two-digit minutes and seconds can be confirmed, since pre-1925 volumes print "22 2 17.2" unpadded.
+
+The tests are Datalab's, under CC BY 4.0. Credit: U.S. Naval Observatory, Nautical Almanac Office; Internet Archive; Google and the lending
+libraries (scans); JPL (DE421); Brandon Rhodes, Skyfield.

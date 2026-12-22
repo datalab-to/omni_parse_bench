@@ -6,7 +6,7 @@
 [![Data: per source](https://img.shields.io/badge/data-per%20source-lightgrey)](https://github.com/datalab-to/omni_parse_bench/tree/main/licenses)
 [![Dataset on Hugging Face](https://img.shields.io/badge/%F0%9F%A4%97%20dataset-omni__parse__bench-yellow)](https://huggingface.co/datasets/datalab-to/omni_parse_bench)
 
-Omni Parse Bench (OPB) tests document parsers with <!-- count:tests -->16,288<!-- /count --> unit tests on <!-- count:pages -->2,937<!-- /count --> pages. Each test is a yes/no question
+Omni Parse Bench (OPB) tests document parsers with <!-- count:tests -->57,697<!-- /count --> unit tests on <!-- count:pages -->4,532<!-- /count --> pages. Each test is a yes/no question
 about one page (this text is present, this cell sits under these headings, this line is a heading), checked by plain
 code: no model sits in the scorer. Every test carries its provenance.
 
@@ -17,72 +17,72 @@ check any row. The dataset is on [Hugging Face](https://huggingface.co/datasets/
 
 | parser | weights | headline | text | tables | layout | USD / 1,000 pages |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| Gemini 4 Argon † | closed | 95.5 | 93.1 | 96.9 | 96.4 | $49.91 ‡ |
-| Gemini 4 Carbon † | closed | 95.3 | 93.6 | 97.0 | 95.2 | $58.66 ‡ |
-| Datalab accurate (Datalab) | closed | 94.4 | 91.8 | 95.4 | 96.0 | $7.50 |
-| Datalab balanced (Datalab) | closed | 93.4 | 90.0 | 94.1 | 96.1 | $3.00 |
-| Gemini 3.8 Flash * | closed | 92.2 | 90.9 | 95.2 | 90.3 | ≈$37.08 |
-| LlamaParse | closed | 90.5 | 88.6 | 92.8 | 90.0 | ≈$31.25 |
-| Reducto | closed | 90.2 | 84.8 | 90.2 | 95.8 | $10.00 |
-| chandra-ocr-2 (Datalab) | open | 90.0 | 86.7 | 88.0 | 95.4 | — |
-| Mistral OCR | closed | 89.2 | 82.6 | 91.3 | 93.8 | $4.00 |
-| Claude Sonnet 5.5 * | closed | 88.4 | 92.6 | 95.1 | 77.5 | ≈$34.30 |
-| dots.mocr | open | 87.8 | 82.5 | 88.4 | 92.5 | — |
-| GPT-5.6 Sol | closed | 87.7 | 85.3 | 91.9 | 85.9 | ≈$94.49 |
-| Infinity-Parser2-Pro | open | 87.2 | 83.1 | 85.1 | 93.5 | — |
-| MinerU2.5-Pro | open | 86.1 | 74.9 | 91.6 | 91.7 | — |
-| Surya OCR 2.5 (Datalab) | open | 86.0 | 83.7 | 78.4 | 95.8 | — |
-| OXR-1.0 | open | 84.8 | 75.3 | 87.7 | 91.4 | — |
-| OvisOCR3 | open | 84.1 | 77.0 | 84.7 | 90.6 | — |
-| Surya OCR 2 (Datalab) | open | 83.2 | 80.7 | 74.6 | 94.3 | — |
-| MiniCPM-OCR-1.0 | open | 83.0 | 72.4 | 89.0 | 87.6 | — |
-| Extend | closed | 83.0 | 63.1 | 92.5 | 93.4 | ≈$33.75 |
-| Azure | closed | 82.8 | 73.7 | 81.9 | 92.8 | $5.00 |
-| LightOnOCR-3-4B | open | 82.8 | 83.6 | 70.8 | 94.0 | — |
-| LightOnOCR-3-0.8B | open | 81.6 | 80.7 | 72.2 | 91.7 | — |
-| PaddleOCR-VL-1.6 | open | 80.8 | 67.8 | 83.8 | 90.7 | — |
-| Unlimited-OCR 2 | open | 80.6 | 70.6 | 79.7 | 91.6 | — |
-| GLM-OCR | open | 80.1 | 69.4 | 81.6 | 89.3 | — |
-| MonkeyOCR | open | 79.2 | 68.8 | 79.1 | 89.8 | — |
-| Nemotron 3.5 Parse | open | 79.0 | 70.0 | 76.9 | 90.0 | — |
-| Infinity-Parser2-Flash | open | 78.7 | 78.2 | 67.6 | 90.4 | — |
-| Unlimited-OCR | open | 78.4 | 68.6 | 75.6 | 91.1 | — |
-| Indra OCR (Datalab) | open | 78.2 | 66.5 | 75.5 | 92.6 | — |
-| DeepSeek-OCR-2 | open | 75.1 | 63.7 | 70.1 | 91.4 | — |
-| LiteParse (ocria-nano) | open | 73.7 | 56.7 | 73.6 | 90.9 | — |
-| HunyuanOCR-1.5 | open | 69.2 | 61.6 | 64.6 | 81.4 | — |
-| Docling (formula) | open | 65.8 | 43.0 | 63.8 | 90.6 | — |
-| Docling | open | 63.3 | 35.6 | 63.8 | 90.6 | — |
-| PP-StructureV3 | open | 57.7 | 51.4 | 48.6 | 73.2 | — |
-| PyMuPDF4LLM (OCR) | open | 50.4 | 24.3 | 41.1 | 86.0 | — |
-| LiteParse (Tesseract) | open | 41.8 | 42.3 | 14.4 | 68.8 | — |
-| PyMuPDF4LLM | open | 40.6 | 16.9 | 40.9 | 64.0 | — |
-| LiteParse | open | 34.6 | 36.8 | 14.3 | 52.8 | — |
-| OpenDataLoader | open | 23.3 | 17.1 | 5.4 | 47.4 | — |
+| Gemini 4 Argon | closed | 92.8 | 91.7 | 90.2 | 96.7 | $66.96 |
+| Gemini 4 Carbon | closed | 92.8 | 91.8 | 90.9 | 95.6 | $75.16 |
+| Datalab accurate (Datalab) | closed | 92.4 | 93.9 | 91.2 | 92.3 | $10.09 |
+| Datalab balanced (Datalab) | closed | 92.2 | 93.4 | 91.0 | 92.3 | $3.00 |
+| Datalab fast (Datalab) | closed | 91.7 | 93.5 | 89.5 | 92.2 | $1.00 |
+| Gemini 4 Hydrogen | closed | 89.7 | 88.8 | 87.2 | 93.2 | $73.18 |
+| Gemini 3.8 Flash * | closed | 87.5 | 90.3 | 88.1 | 84.2 | $55.32 |
+| Claude Opus 5.5 * | closed | 87.5 | 93.9 | 92.8 | 75.8 | $53.69 |
+| LlamaParse (Agentic Plus) | closed | 86.8 | 88.0 | 88.5 | 84.0 | $31.25 |
+| Claude Sonnet 5.5 * | closed | 86.3 | 93.2 | 91.0 | 74.8 | $58.82 |
+| GPT-6.2 Sol | closed | 86.2 | 90.8 | 91.4 | 76.4 | $18.43 |
+| chandra-ocr-2 (Datalab) | open | 85.6 | 84.1 | 82.0 | 90.8 | — |
+| Gemini 4 Neon | closed | 83.3 | 85.3 | 77.9 | 86.7 | $196.38 |
+| dots.mocr | open | 83.3 | 82.7 | 82.6 | 84.5 | — |
+| PaddleOCR-VL-1.8 | open | 83.2 | 79.8 | 79.4 | 90.3 | — |
+| Surya OCR 2.5 (Datalab) | open | 82.5 | 83.4 | 75.4 | 88.6 | — |
+| Claude Haiku 5.5 | closed | 82.0 | 88.8 | 84.3 | 72.9 | $3.11 |
+| OCRia-1 (+ vendor grounding, Docling Heron) | open | 82.0 | 79.4 | 78.2 | 88.3 | — |
+| MinerU2.5-Pro | open | 81.7 | 76.1 | 79.8 | 89.3 | — |
+| Infinity-Parser2-Pro | open | 81.4 | 80.1 | 78.0 | 86.1 | — |
+| GPT-6 Luna | closed | 81.0 | 78.6 | 81.5 | 82.9 | $2.87 |
+| Extend (performance engine 2.1, agentic) | closed | 80.6 | 77.9 | 89.4 | 74.4 | $27.00 |
+| Mistral OCR 4.1 | closed | 80.3 | 80.1 | 80.0 | 80.7 | $4.00 |
+| Surya OCR 2 (Datalab) | open | 79.8 | 81.5 | 72.1 | 85.8 | — |
+| MiniCPM-OCR-1.0 | open | 78.9 | 73.3 | 76.5 | 87.0 | — |
+| Reducto (R-1, agentic) | closed | 78.7 | 83.5 | 81.5 | 71.1 | $10.00 |
+| OvisOCR3 | open | 77.6 | 75.2 | 74.1 | 83.5 | — |
+| PaddleOCR-VL-1.6 | open | 77.4 | 72.0 | 72.4 | 87.8 | — |
+| Azure Document Intelligence (prebuilt-layout) | closed | 77.4 | 79.2 | 78.5 | 74.4 | $5.00 |
+| LightOnOCR-3-4B | open | 76.1 | 81.0 | 68.4 | 79.1 | — |
+| OXR-1.0 | open | 75.5 | 71.1 | 73.5 | 82.1 | — |
+| GPT-6.1 Terra | closed | 75.0 | 86.4 | 88.5 | 50.0 | $19.78 |
+| LightOnOCR-3-0.8B | open | 74.9 | 78.4 | 68.8 | 77.6 | — |
+| Datalab lite (Datalab) | closed | 73.1 | 76.8 | 76.3 | 66.2 | $0.37 |
+| Infinity-Parser2-Flash | open | 72.4 | 74.5 | 62.2 | 80.6 | — |
+| Unlimited-OCR 2 | open | 71.2 | 68.0 | 68.5 | 77.1 | — |
+| GLM-OCR | open | 71.2 | 66.8 | 64.3 | 82.5 | — |
+| Granite-Docling | open | 70.8 | 66.5 | 68.5 | 77.5 | — |
+| Nemotron 3.5 Parse | open | 70.6 | 65.7 | 69.6 | 76.5 | — |
+| Unlimited-OCR | open | 68.6 | 66.2 | 65.5 | 74.1 | — |
+| MonkeyOCR | open | 68.3 | 66.2 | 65.2 | 73.5 | — |
+| Indra OCR (Datalab) | open | 68.3 | 74.1 | 64.3 | 66.5 | — |
+| LiteParse (OCRia-nano-1.5) | open | 66.3 | 71.8 | 65.0 | 62.2 | — |
+| Docling (formula) | open | 66.3 | 59.9 | 54.8 | 84.1 | — |
+| Docling | open | 65.8 | 58.4 | 54.8 | 84.1 | — |
+| HunyuanOCR-1.5 | open | 64.4 | 63.9 | 55.3 | 73.9 | — |
+| DeepSeek-OCR-2 | open | 62.2 | 57.0 | 59.4 | 70.3 | — |
+| LiteParse (ocria-nano) | open | 59.7 | 61.4 | 57.6 | 60.3 | — |
+| PyMuPDF4LLM (OCR) | open | 48.2 | 44.5 | 35.4 | 64.8 | — |
+| PP-StructureV3 | open | 47.4 | 44.9 | 43.5 | 53.9 | — |
+| PyMuPDF4LLM | open | 40.5 | 34.3 | 35.8 | 51.5 | — |
+| LiteParse (Tesseract) | open | 36.6 | 49.6 | 19.5 | 40.7 | — |
+| LiteParse | open | 30.8 | 38.4 | 20.0 | 33.9 | — |
+| OpenDataLoader | open | 26.5 | 34.8 | 13.3 | 31.5 | — |
 
 Rows marked **(Datalab)** are Datalab's systems. Rows marked \* are models that helped make or verify tests, which may favor them.
 
 **About these results**
 
-- **Scorer:** omni-parse-bench 1.10.6 ([CHANGELOG](https://github.com/datalab-to/omni_parse_bench/blob/main/CHANGELOG.md)), dataset revision c7afc687911f. Rows marked § are not regraded yet and keep their older scores. Its verdicts are not comparable with those of 1.8.0 or 1.9.0.
-- **How systems were run:** most rows are saved predictions regraded with no new calls; Gemini 4, Indra OCR, OCRia-1, Docling, PP-StructureV3 and the layout of two models are new runs ([release notes](https://github.com/datalab-to/omni_parse_bench/blob/main/docs/release-notes/v1.8.0.md)); settings for each row are in [docs/providers.md](https://github.com/datalab-to/omni_parse_bench/blob/main/docs/providers.md). Open tools run locally are fresh full runs.
-- **Failed pages count as failed**, with all their tests failed, except † below.
-- \* Models that helped make or verify tests: <!-- count:text_derivation.model -->1,312<!-- /count --> of the <!-- count:family.text -->8,499<!-- /count --> text tests (<!-- count:share.model_of_text -->15%<!-- /count -->) have a model-derived answer (derivation field `model_panel` or `model_review`) from Gemini 3.8 Flash, Claude Opus 5.5 or Claude Sonnet 5.5 (the data does not record which), and all <!-- count:family.layout -->2,403<!-- /count --> layout tests are `model_panel`. [Details](https://github.com/datalab-to/omni_parse_bench/blob/main/docs/leaderboard.md#starred-rows).
-- † **Gemini 4 got a second chance: no other system did.** Its rows combine one full pass with one rerun of the pages that pass failed. The first pass alone scores 85.0 (Argon) and 83.7 (Carbon). A single retry policy for all systems is planned.
-- **Price** is the list price for one pass over 1,000 pages, in USD; `≈` marks an estimate. Open models run on your hardware, so they have none here. ‡ Gemini 4's reported cost includes its reruns, so it is not a single-pass price ([details](https://github.com/datalab-to/omni_parse_bench/blob/main/docs/leaderboard.md#price-per-1000-pages)).
-- Layout scores of Gemini 3.8 Flash and GPT-5.6 Sol come from a separate run that asked each model for blocks.
-- Differences under about one percentage point are not meaningful.
+- **Scorer:** omni-parse-bench 1.13.2 ([CHANGELOG](https://github.com/datalab-to/omni_parse_bench/blob/main/CHANGELOG.md)), v1.1 dataset (<!-- count:tests -->57,697<!-- /count --> tests on <!-- count:pages -->4,532<!-- /count --> pages, 29 suites; dataset revision [`v1.1`](https://huggingface.co/datasets/datalab-to/omni_parse_bench/tree/v1.1)). Every row is graded with the same scorer and dataset; scores are not comparable with v1.0 (1.10.6).
+- **Uncertainty:** 95% document-cluster bootstrap confidence intervals are ±0.5 to ±1.5 points. Of the 53 adjacent gaps, 13 are resolved after Holm correction across all 1,431 pairs (largest unresolved adjacent gap 1.84 points, smallest resolved 0.52). Intervals and rank ranges are in [docs/leaderboard.md](https://github.com/datalab-to/omni_parse_bench/blob/main/docs/leaderboard.md).
+- **Failed pages count as failed**, with all their tests failed.
+- \* Models that helped make or verify tests: <!-- count:text_derivation.model -->18,651<!-- /count --> of the <!-- count:family.text -->37,963<!-- /count --> text tests (<!-- count:share.model_of_text -->49%<!-- /count -->) have a model-derived answer (derivation field `model_panel` or `model_review`) from Gemini 3.8 Flash, Claude Opus 5.5 or Claude Sonnet 5.5 (the data does not record which), and the `model_panel` derivation covers <!-- count:derivation.model_panel -->21,565<!-- /count --> tests overall. [Details](https://github.com/datalab-to/omni_parse_bench/blob/main/docs/leaderboard.md#starred-rows).
+- **Price** is the recorded cost or list price per 1,000 pages, in USD; `—` means open-weights or not recorded here.
+- **How systems were run:** settings for each provider are in [docs/providers.md](https://github.com/datalab-to/omni_parse_bench/blob/main/docs/providers.md).
 - Vendors: open an issue to correct your system's settings or price.
-
-### Pending regrade
-
-These rows are still graded by an older omni-parse-bench (GPT-6.1 Sol and Claude Opus 5.5 by 1.5.0, OCRia-1 by 1.8.0), so they are not comparable with the table above.
-
-| parser | weights | headline | text | tables | layout | USD / 1,000 pages |
-| --- | --- | ---: | ---: | ---: | ---: | ---: |
-| GPT-6.1 Sol § | closed | 91.5 | 89.8 | 95.6 | 89.1 | $30.95 |
-| Claude Opus 5.5 * § | closed | 90.0 | 93.9 | 93.4 | 82.6 | $68.45 |
-| OCRia-1 (+ vendor grounding, Docling Heron) § | open | 87.1 | 82.7 | 84.9 | 93.8 | — |
 
 ### No layout output (no headline)
 
@@ -90,19 +90,21 @@ These systems return text and tables but no layout blocks, so they have no headl
 
 | parser | weights | text | tables |
 | --- | --- | ---: | ---: |
-| OvisOCR2 | open | 72.1 | 79.7 |
-| Xiaomi-OCR-0 | open | 72.5 | 90.0 |
-| OvisOCR | open | 70.8 | 77.9 |
-| olmOCR-2 | open | 71.1 | 57.3 |
-| Nanonets-OCR2-3B | open | 68.3 | 62.6 |
-| pdf-inspector (OCR) | open | 39.2 | 17.7 |
-| pdf-inspector | open | 19.8 | 16.9 |
-| pdftext | open | 19.1 | 0.0 |
-| pdftotext | open | 19.8 | 0.0 |
-| Tesseract | open | 17.3 | 0.0 |
-| MarkItDown | open | 14.7 | 13.5 |
+| OCRia-1 | open | 79.4 | 78.3 |
+| OvisOCR2 | open | 71.2 | 69.2 |
+| Nanonets-OCR2-3B | open | 69.0 | 60.6 |
+| OvisOCR | open | 68.3 | 66.2 |
+| Xiaomi-OCR-0 | open | 64.3 | 73.7 |
+| olmOCR-2 | open | 63.4 | 58.0 |
+| pdf-inspector (OCR) | open | 58.4 | 22.2 |
+| pdf-inspector (OCR, forced) | open | 56.1 | 21.7 |
+| Tesseract | open | 46.7 | 10.2 |
+| pdftext | open | 36.9 | 10.2 |
+| pdftotext | open | 36.2 | 10.2 |
+| pdf-inspector | open | 34.3 | 22.2 |
+| MarkItDown | open | 24.4 | 14.3 |
 
-More: all columns (parameters, refused pages), the hard slices, the latency and price charts and per-row run notes are in [docs/leaderboard.md](https://github.com/datalab-to/omni_parse_bench/blob/main/docs/leaderboard.md).
+More: all columns (parameters, 95% CIs, rank ranges), the hard slices, and methodology notes are in [docs/leaderboard.md](https://github.com/datalab-to/omni_parse_bench/blob/main/docs/leaderboard.md).
 
 ## What it measures
 
@@ -138,9 +140,9 @@ Limits: OPB measures recall of tested claims, it is English-heavy, and it has no
 ## Quickstart
 
 ```bash
-uv pip install omni-parse-bench                 # the scorer, and grading a dataset folder on disk
-uv pip install 'omni-parse-bench[harness]'      # + the adapters, to get predictions
-uv pip install 'omni-parse-bench[benchmark]'    # + the Hugging Face client, to download our dataset
+uv pip install 'omni-parse-bench==1.13.2'        # the scorer, and grading a dataset folder on disk
+uv pip install 'omni-parse-bench[harness]==1.13.2'   # + the adapters, to get predictions
+uv pip install 'omni-parse-bench[benchmark]==1.13.2' # + the Hugging Face client, to download our dataset
 ```
 
 A run is one system on one dataset: plan (checked before any call), predict (answers saved in the run's folder), grade
@@ -184,7 +186,7 @@ A verdict is `pass` or `fail`, with `why` saying what went wrong. The API refere
 - [Metamorphic certificate](https://github.com/datalab-to/omni_parse_bench/blob/main/tests/metamorphic/README.md): the scorer's own checks and the deviations that remain
 - [Building tests](https://github.com/datalab-to/omni_parse_bench/blob/main/docs/contributors/building-tests.md) (with the other [contributor docs](https://github.com/datalab-to/omni_parse_bench/tree/main/docs/contributors)) and [design](https://github.com/datalab-to/omni_parse_bench/blob/main/docs/design.md)
 - [Running and grading](https://github.com/datalab-to/omni_parse_bench/blob/main/docs/running.md) and [leaderboard details](https://github.com/datalab-to/omni_parse_bench/blob/main/docs/leaderboard.md)
-- [CHANGELOG](https://github.com/datalab-to/omni_parse_bench/blob/main/CHANGELOG.md) and [release notes](https://github.com/datalab-to/omni_parse_bench/tree/main/docs/release-notes) (the latest is [v1.10.10](https://github.com/datalab-to/omni_parse_bench/blob/main/docs/release-notes/v1.10.10.md))
+- [CHANGELOG](https://github.com/datalab-to/omni_parse_bench/blob/main/CHANGELOG.md) and [release notes](https://github.com/datalab-to/omni_parse_bench/tree/main/docs/release-notes) (latest scorer: [1.13.2](https://github.com/datalab-to/omni_parse_bench/blob/main/CHANGELOG.md#1132---2026-12-22))
 
 ## Contribute or dispute a test
 

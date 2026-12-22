@@ -14,7 +14,7 @@ This test asks whether an equation that renders like the gold appears in the pag
 
 **Asks:** an equation that renders like this one appears in the page's math, as a whole expression.
 
-Family: text. Reads: `html`. Tests in the dataset: <!-- count:type.present_latex -->3,268<!-- /count -->.
+Family: text. Reads: `html`. Tests in the dataset: <!-- count:type.present_latex -->4,175<!-- /count -->.
 
 ## How it reads
 

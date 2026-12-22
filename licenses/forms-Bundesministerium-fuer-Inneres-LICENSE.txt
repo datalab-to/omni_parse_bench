@@ -1,0 +1,11 @@
+Bundesministerium fuer Inneres forms (Austria) - statute
+
+Source: https://www.ris.bka.gv.at/GeltendeFassung.wxe?Abfrage=Bundesnormen&Gesetzesnummer=10001848
+Producer: Bundesministerium fuer Inneres
+Basis: statute (confidence: high)
+Evidence: Austrian UrhG § 7(1) (read at https://www.ris.bka.gv.at/GeltendeFassung.wxe?Abfrage=Bundesnormen&Gesetzesnummer=10001848, Fassung vom 22.12.2026): "Gesetze, Verordnungen, amtliche Erlässe, Bekanntmachungen und Entscheidungen sowie ausschließlich oder vorwiegend zum amtlichen Gebrauch hergestellte amtliche Werke der im Paragraph 2, Ziffer eins, oder 3 bezeichneten Art genießen keinen urheberrechtlichen Schutz." Official works made exclusively or predominantly for official use enjoy no copyright protection.
+Statute: UrhG § 7(1) (Austria, BGBl. Nr. 111/1936)
+Attribution: Bundesministerium für Inneres (Austria)
+Checked on: 2026-12-22
+Suites: forms_filled (v2; pages filled by us, synthetic values on the official blank forms).
+Forms used: https://www.bmi.gv.at/312/60a/files/g/403_2024_antragsformular-rwr-karte_v20241211_webbf.pdf

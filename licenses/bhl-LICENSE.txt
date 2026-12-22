@@ -1,0 +1,19 @@
+Biodiversity Heritage Library (BHL) — page scans, source "bhl"
+
+Suites: books_bhl, blank_pages. Every page is a BHL page image (https://www.biodiversitylibrary.org/page/<PageID>),
+converted to PNG, otherwise unmodified. Per-page list with suite, licence, BHL PageID and URL: bhl-sources.csv.
+IMPACT-BHL transcription pages (source "impact-bhl") are covered by impact-bhl-LICENSE.txt.
+
+Rights, read from the BHL API per item (CopyrightStatus, LicenseUrl, RightsHolder) when the pages were collected:
+- public-domain (650 pages): BHL CopyrightStatus "Public domain. The BHL considers that this work is no longer under
+  copyright protection." The scans are plain reproductions of public-domain works.
+- CC BY 3.0 (7 pages): OsmamiferosdoBr00Goel, BHL item 141385 (holding institution BHL SciELO),
+  https://creativecommons.org/licenses/by/3.0/
+- CC BY 4.0 (8 pages): izvestiianatsars12192829tsar, BHL item 88963 (Smithsonian Libraries and Archives), rights holder
+  National Museum of Natural History, Bulgarian Academy of Sciences; digitized with the rights holder's permission,
+  https://creativecommons.org/licenses/by/4.0/
+- CC BY 4.0 (7 pages): UNIVERSITEITLEIDEN-DIG-389559, BHL item 315195 (Biblioteca Nacional Aruba),
+  https://creativecommons.org/licenses/by/4.0/
+
+Attribution for the CC BY pages: "<title>, <holding institution>, via the Biodiversity Heritage Library,
+https://www.biodiversitylibrary.org/item/<item>, licensed <licence>." Test answers are Datalab's own annotations.

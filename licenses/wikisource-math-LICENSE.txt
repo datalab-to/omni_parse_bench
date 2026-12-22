@@ -1,0 +1,66 @@
+Wikisource (French, English and German) — CC BY-SA 4.0 (transcriptions); scans public domain (Wikimedia Commons)
+
+Suite: math_wikisource (216 pages).
+
+Transcriptions: the proofread or validated <math> of these Wikisource pages, by Wikisource's
+contributors (each page's history lists them), under the Creative Commons Attribution-ShareAlike 4.0
+licence (https://creativecommons.org/licenses/by-sa/4.0/). The tests derived from them are under the
+same licence.
+- Pierre-Simon Laplace, Œuvres complètes, t. 3 (Gauthier-Villars, 1878)
+- Henri Poincaré, Les méthodes nouvelles de la mécanique céleste, t. 1 (1892)
+- Augustin Cauchy, Œuvres complètes, série 2, t. 4 (1899)
+- Joseph Fourier, Théorie analytique de la chaleur (1822)
+  (fr.wikisource.org)
+- David Hilbert, Gesammelte Abhandlungen, Bd. 1 (1932)
+- Hermann Minkowski, Die Grundgleichungen für die elektromagnetischen Vorgänge in bewegten Körpern (1908)
+- Albert Einstein, Zur Elektrodynamik bewegter Körper (1905)
+  (de.wikisource.org)
+Further works (validated pages, proofread level 4; fr/en/de; scans from the Internet Archive or Google Books):
+- Cauchy - Œuvres complètes, 1882, Série 2, Tome 3 (fr.wikisource.org; 3 pages; scan: Internet Archive (oeuvresdaugusti203caucrich))
+- Poincaré - Théorie des tourbillons, 1893 (fr.wikisource.org; 4 pages; scan: Internet Archive)
+- Gauss - Méthode des moindres carrés, trad. Bertrand, 1855 (fr.wikisource.org; 4 pages; scan: Internet Archive (mthodedesmoind00gaus))
+- The Theory of Numbers, by Robert Daniel Carmichael, 1914 (en.wikisource.org; 4 pages; scan: Internet Archive (theoryofnumbers00carmuoft))
+- Becquerel - Le Principe de relativité et la théorie de la gravitation, 1922 (fr.wikisource.org; 4 pages; scan: Google Books)
+- Laplace - Œuvres complètes, Gauthier-Villars, 1878, tome 1 (fr.wikisource.org; 4 pages; scan: Internet Archive (oeuvrescomplte01lapluoft))
+- Curie - Traité de radioactivité, 1910, tome 2 (fr.wikisource.org; 4 pages; scan: Internet Archive (traitderadioac02curi))
+- Curie - Traité de radioactivité, 1910, tome 1 (fr.wikisource.org; 4 pages; scan: Internet Archive (traitderadioac01curi))
+- Poincaré - Sur la dynamique de l’électron (fr.wikisource.org; 4 pages; scan: Google Books)
+- LorentzGravitation1916 (en.wikisource.org; 4 pages; scan: Internet Archive)
+- Galois - Œuvres mathématiques, Gauthier-Villars, 1897 (fr.wikisource.org; 4 pages; scan: Google Books)
+- Baire - Théorie des nombres irrationnels, des limites et de la continuité, 1905 (fr.wikisource.org; 4 pages; scan: Internet Archive (thoriedesnombre01bairgoog))
+- Lagrange - Œuvres (1867) vol. 1 (fr.wikisource.org; 4 pages; scan: Internet Archive (uvresdelagrange01lagr))
+- Poincaré - La Théorie de Lorentz et le principe de réaction (fr.wikisource.org; 4 pages; scan: Internet Archive)
+- Theorie der stationaeren Strahlung (de.wikisource.org; 4 pages; scan: Google Books)
+- Differentialgleichungen I (Wien) (de.wikisource.org; 4 pages; scan: Internet Archive)
+- A Treatise on Electricity and Magnetism - Volume 2 (en.wikisource.org; 4 pages; scan: Internet Archive)
+- Spherical Trigonometry (1914) (en.wikisource.org; 4 pages; scan: Internet Archive (sphericaltrigono00todh))
+- Das Relativitätsprinzip und seine Anwendung (de.wikisource.org; 4 pages; scan: Internet Archive)
+- Prinzipien der Dynamik des Elektrons (1903) (de.wikisource.org; 4 pages; scan: Google Books)
+- Zur Theorie der Strahlung bewegter Koerper (de.wikisource.org; 4 pages; scan: Google Books)
+- Die räumliche und zeitliche Ausbreitung der Gravitation (de.wikisource.org; 4 pages; scan: Internet Archive)
+- Zur Thermodynamik bewegter Systeme (de.wikisource.org; 4 pages; scan: Internet Archive)
+- A Treatise on Electricity and Magnetism - Volume 1 (en.wikisource.org; 4 pages; scan: Internet Archive)
+- RiemannPrim1859 (de.wikisource.org; 4 pages; scan: Google Books)
+- ThomsonMagnetic1889 (en.wikisource.org; 4 pages; scan: Internet Archive)
+- Galois - Manuscrits, édition Tannery, 1908 (fr.wikisource.org; 4 pages; scan: Google Books)
+- Deux Mémoires de Henri Poincaré (fr.wikisource.org; 4 pages; scan: Internet Archive)
+- Laplace - Œuvres complètes, Gauthier-Villars, 1878, tome 5 (fr.wikisource.org; 4 pages; scan: Internet Archive (oeuvrescomplte05lapluoft))
+- Lebesgue - Leçons sur l'intégration et la recherche des fonctions primitives, 1904 (fr.wikisource.org; 4 pages; scan: Internet Archive (leonssurlintgra00lebegoog))
+- Mémoires de l’Académie des sciences, Tome 1 (fr.wikisource.org; 4 pages; scan: Google Books)
+- LorentzGravitation1915 (en.wikisource.org; 4 pages; scan: Internet Archive)
+- CarmichealMass (en.wikisource.org; 4 pages; scan: Internet Archive)
+- PoyntingTransfer (en.wikisource.org; 3 pages; scan: Internet Archive)
+- AbrahamElektromagnetismus1905 (de.wikisource.org; 3 pages; scan: Internet Archive)
+- Einfluss der Erdbewegung (Bucherer) (de.wikisource.org; 3 pages; scan: Google Books)
+
+Page images: rendered from each book's scan on Wikimedia Commons, tagged public domain there
+(PD-old, PD-scan; Hilbert's also PD-US). The scans come from the Internet Archive (Laplace via the
+University of Toronto, Poincaré, Fourier, Minkowski, Einstein), the Université de Lille (Cauchy) and
+the Universität Göttingen (Hilbert). Each page's Wikisource page, revision and scan:
+math_wikisource_pages.csv.
+- Motion of Electrification through a Dielectric (en.wikisource.org; 4 pages; scan: Internet Archive)
+- Ueber das Doppler'sche Princip (en.wikisource.org; 4 pages; scan: Internet Archive)
+- Ueber die Ablenkung eines Lichtstrals von seiner geradlinigen Bewegung (de.wikisource.org; 4 pages; scan: Google Books)
+
+Credit line: Transcriptions by the contributors to French and German Wikisource, CC BY-SA 4.0; scans
+via Wikimedia Commons.

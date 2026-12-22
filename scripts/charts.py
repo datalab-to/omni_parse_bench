@@ -1,10 +1,10 @@
-"""Draw the README's two charts, headline against latency and headline against price, as
-docs/assets/latency.svg and docs/assets/cost.svg.
+"""Draw the leaderboard's chart of headline against price, as docs/assets/cost.svg.
 
     python scripts/charts.py
 
-POINTS holds each plotted system: its headline (the README's results table), its median seconds per page
-and its price per 1,000 pages. Update it with the table, then run this again.
+COST_POINTS holds the plotted v1.1 systems: headline, metric value, kind
+("datalab", "test" for models used in creating and verifying tests, or "other"), and short label.
+Update them with the leaderboard tables, then run this again.
 """
 
 import math
@@ -12,30 +12,43 @@ from pathlib import Path
 
 ASSETS = Path(__file__).resolve().parents[1] / "docs" / "assets"
 
-# (name, headline, median seconds per page, USD per 1,000 pages, kind, timing)
-# kind: "datalab", "test" (used in creating and verifying tests; drawn hollow) or "other".
-# timing: "html" (median of successful, unretried HTML calls) or "page" (the full page: HTML plus layout when
-# requested, failures and retries included).
-POINTS = [
-    ("Gemini 4 Argon", 95.50, 23.3, 49.91, "other", "page"),
-    ("Gemini 4 Carbon", 95.26, 28.9, 58.66, "other", "page"),
-    ("Datalab accurate", 94.42, 14.75, 7.50, "datalab", "html"),
-    ("Datalab balanced", 93.41, 9.65, 3.00, "datalab", "html"),
-    ("Gemini 3.8 Flash", 92.15, 21.1, 37.08, "test", "html"),
-    ("GPT-6.1 Sol", 91.50, 18.5, 30.95, "other", "page"),
-    ("Reducto", 90.25, 6.0, 10.00, "other", "html"),
-    ("LlamaParse", 90.47, 32.95, 31.25, "other", "html"),
-    ("Claude Opus 5.5", 90.00, 18.5, 68.45, "test", "page"),
-    ("Mistral OCR", 89.24, 2.9, 4.00, "other", "html"),
-    ("Claude Sonnet 5.5", 88.39, 12.2, 34.30, "test", "html"),
-    ("GPT-5.6 Sol", 87.70, 29.2, 94.49, "other", "html"),
-    ("Extend", 83.02, 12.7, 33.75, "other", "html"),
-    ("Azure", 82.80, 2.4, 5.00, "other", "html"),
+# (name, headline, USD per 1,000 pages, kind)
+COST_POINTS = [
+    ("Gemini 4 Argon", 92.8, 66.96, "other"),
+    ("Gemini 4 Carbon", 92.8, 75.16, "other"),
+    ("Datalab accurate", 92.4, 10.09, "datalab"),
+    ("Datalab balanced", 92.2, 3.00, "datalab"),
+    ("Datalab fast", 91.7, 1.00, "datalab"),
+    ("Gemini 4 Hydrogen", 89.7, 73.18, "other"),
+    ("Gemini 3.8 Flash", 87.5, 55.32, "test"),
+    ("Claude Opus 5.5", 87.5, 53.69, "test"),
+    ("LlamaParse (Agentic Plus)", 86.8, 31.25, "other"),
+    ("Claude Sonnet 5.5", 86.3, 58.82, "test"),
+    ("GPT-6.2 Sol", 86.2, 18.43, "other"),
+    ("Gemini 4 Neon", 83.3, 196.38, "other"),
+    ("Claude Haiku 5.5", 82.0, 3.11, "other"),
+    ("GPT-6 Luna", 81.0, 2.87, "other"),
+    ("Extend (performance engine 2.1, agentic)", 80.6, 27.00, "other"),
+    ("Mistral OCR 4.1", 80.3, 4.00, "other"),
+    ("Reducto (R-1, agentic)", 78.7, 10.00, "other"),
+    ("Azure Document Intelligence (prebuilt-layout)", 77.4, 5.00, "other"),
+    ("GPT-6.1 Terra", 75.0, 19.78, "other"),
+    ("Datalab lite", 73.1, 0.37, "datalab"),
 ]
+
+# (name, headline, median wall seconds per page, kind)
+
+# Shorter labels so dense clusters remain readable inside the SVG frame.
+SHORT_LABELS = {
+    "LlamaParse (Agentic Plus)": "LlamaParse",
+    "Extend (performance engine 2.1, agentic)": "Extend",
+    "Reducto (R-1, agentic)": "Reducto",
+    "Azure Document Intelligence (prebuilt-layout)": "Azure",
+}
 
 W, H = 760, 497
 LEFT, RIGHT, TOP, BOTTOM = 64, 610, 92, 412
-Y0, Y1 = 80, 100
+Y0, Y1 = 70, 95
 BLUE, INK, MUTED, FAINT, GRID, BG = "#001dbe", "#3a3d44", "#595e66", "#9a9fa7", "#e9ebf0", "#f9fafd"
 
 STYLE = """<style>@import url('https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&amp;family=Geist+Mono:wght@400;500&amp;display=swap');
@@ -57,12 +70,12 @@ def y(headline: float) -> float:
     return BOTTOM - (headline - Y0) / (Y1 - Y0) * (BOTTOM - TOP)
 
 
-def frontier(x, value) -> list[tuple[float, float]]:
+def frontier(points, x) -> list[tuple[float, float]]:
     """The best headline at each value or less, as a staircase of (x, y) points out to the right edge."""
     best, stair = -1.0, []
-    for p in sorted(POINTS, key=lambda p: (value(p), -p[1])):
+    for p in sorted(points, key=lambda p: (p[2], -p[1])):
         if p[1] > best:
-            px = x(value(p))
+            px = x(p[2])
             if stair:
                 stair.append((px, stair[-1][1]))
             stair.append((px, y(p[1])))
@@ -95,9 +108,10 @@ def label_spot(cx: float, cy: float, width: float, boxes: list[tuple[float, floa
     return dx, dy, anchor, box
 
 
-def chart(title: str, caption: str, xlabel: str, xs: list[tuple[float, str]], x, value) -> str:
-    """One chart: gridlines, ticks `xs` (value, label), the points at x(value(point)), their frontier and
-    labels."""
+def chart(
+    points, title: str, caption: str, xlabel: str, xs: list[tuple[float, str]], x, footer: str = ""
+) -> str:
+    """One chart: gridlines, ticks `xs` (value, label), the points at x(p[2]), their frontier and labels."""
     out = [
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" '
         'font-size="15" role="img" '
@@ -121,21 +135,22 @@ def chart(title: str, caption: str, xlabel: str, xs: list[tuple[float, str]], x,
         f'<text class="cap" x="{(LEFT + RIGHT) / 2:.0f}" y="452" text-anchor="middle">{xlabel}</text>',
         '<text class="cap" transform="translate(20 252) rotate(-90)" text-anchor="middle">headline</text>',
     ]
-    stair = frontier(x, value)
+    stair = frontier(points, x)
     pts = " ".join(f"{a:.1f},{b:.1f}" for a, b in stair)
     out.append(
         f'<polyline points="{pts}" fill="none" stroke="{MUTED}" stroke-width="1.5" stroke-dasharray="4 3" />'
     )
-    boxes = [(x(value(p)) - 6, y(p[1]) - 6, x(value(p)) + 6, y(p[1]) + 6) for p in POINTS]
+    boxes = [(x(p[2]) - 6, y(p[1]) - 6, x(p[2]) + 6, y(p[1]) + 6) for p in points]
     # Note: the frontier's segments too, so no label sits on the dashed line.
     boxes += [
         (min(a[0], b[0]) - 2, min(a[1], b[1]) - 2, max(a[0], b[0]) + 2, max(a[1], b[1]) + 2)
         for a, b in zip(stair, stair[1:], strict=False)
     ]
-    for p in sorted(POINTS, key=lambda p: -p[1]):
-        name, headline, kind = p[0], p[1], p[4]
-        cx, cy = x(value(p)), y(headline)
-        label = name + ("*" if kind == "test" else "")
+    for p in sorted(points, key=lambda p: -p[1]):
+        name, headline, val, kind = p
+        cx, cy = x(val), y(headline)
+        display = SHORT_LABELS.get(name, name)
+        label = display + ("*" if kind == "test" else "")
         cls, colour = ("cap", FAINT) if kind == "test" else ("nm", BLUE if kind == "datalab" else INK)
         width = len(label) * (6.6 if cls == "cap" else 7.6)
         dx, dy, anchor, box = label_spot(cx, cy, width, boxes)
@@ -148,44 +163,33 @@ def chart(title: str, caption: str, xlabel: str, xs: list[tuple[float, str]], x,
         style = f' style="fill:{colour}"' if colour != INK else ""
         out.append(
             f'<g data-model="{name}" data-headline="{headline}">'
-            f"<title>{name}: headline {headline:.2f}</title>{dot}"
+            f"<title>{name}: headline {headline:.1f}, {val}</title>{dot}"
             f'<text class="{cls} halo" x="{cx + dx:.1f}" y="{cy + dy:.1f}" text-anchor="{anchor}"{style}>'
             f"{label}</text></g>"
         )
-    out.append(
-        '<text class="cap" x="24" y="486">* Used in creating and verifying at least some tests.</text>'
-    )
+    if footer:
+        out.append(f'<text class="cap" x="24" y="486">{footer}</text>')
     out.append("</svg>")
     return "\n".join(out) + "\n"
 
 
 def main() -> None:
-    def lat(s):
-        return LEFT + s / 35 * (RIGHT - LEFT)
+    cmin, cmax = math.log10(0.3), math.log10(300.0)
 
-    (ASSETS / "latency.svg").write_text(
-        chart(
-            "Headline against latency",
-            "Median seconds per page",
-            "median seconds per page",
-            [(v, str(v)) for v in range(0, 36, 5)],
-            lat,
-            lambda p: p[2],
-        )
-    )
-
-    def cost(c):
-        return LEFT + math.log10(c) / 2 * (RIGHT - LEFT)
+    def cost(c: float) -> float:
+        return LEFT + (math.log10(c) - cmin) / (cmax - cmin) * (RIGHT - LEFT)
 
     (ASSETS / "cost.svg").write_text(
         chart(
+            COST_POINTS,
             "Headline against cost",
-            "Price per 1,000 pages",
+            "Price per 1,000 pages (recorded cost or list price)",
             "dollars per 1,000 pages, log scale",
-            [(v, str(v)) for v in (1, 2, 5, 10, 20, 50, 100)],
+            [(v, str(v)) for v in (0.5, 1, 2, 5, 10, 20, 50, 100, 200)],
             cost,
-            lambda p: p[3],
-        )
+            "* Used in creating and verifying at least some tests.",
+        ),
+        encoding="utf-8",
     )
 
 

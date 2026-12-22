@@ -1,0 +1,5 @@
+Reserve Bank of Australia publications: CC BY 4.0
+
+Source: Reserve Bank of Australia, Annual Report 2024 (financial statements part). Suite covered: numbers_gov. Pages are listed in numbers_gov_2_pages.csv.
+
+The RBA's copyright page (https://www.rba.gov.au/copyright/, checked 2026-11-17): "all RBA Material is provided under a Creative Commons Attribution 4.0 International License (CC BY 4.0 Licence)"; the Chart Pack, the cash rate, the RBA logo and banknote images are excluded and are not used. Credit: Reserve Bank of Australia. Tests: Datalab's, CC BY 4.0.

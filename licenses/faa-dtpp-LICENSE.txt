@@ -1,0 +1,11 @@
+FAA digital Terminal Procedures Publication (d-TPP) charts — United States government works
+
+Source: Federal Aviation Administration, Aeronautical Information Services
+(https://www.faa.gov/air_traffic/flight_info/aeronav/digital_products/dtpp/), cycle 2611 (PDFs at
+https://aeronav.faa.gov/d-tpp/2611/).
+Suite: tiny_plans (airport diagrams, instrument approach procedures, departure procedures, standard
+terminal arrival routes and hot-spot charts, one page of each chart).
+
+The charts are produced by a US federal agency and are in the public domain (17 U.S.C. § 105); the FAA
+states that its digital products are not copyright protected. The pages are unmodified copies of
+each chart's first page. Source: Federal Aviation Administration.

@@ -14,47 +14,59 @@ text{font-family:Geist,ui-sans-serif,system-ui,sans-serif;fill:#0f1217}
 </style>
 <rect width="760" height="497" fill="#f9fafd" />
 <text class="h2" x="24" y="38">Headline against cost</text>
-<text class="cap" x="24" y="60">Price per 1,000 pages</text>
+<text class="cap" x="24" y="60">Price per 1,000 pages (recorded cost or list price)</text>
 <line x1="64" x2="610" y1="412.0" y2="412.0" stroke="#e9ebf0" />
-<text class="num" x="56" y="416.0" text-anchor="end">80</text>
-<line x1="64" x2="610" y1="332.0" y2="332.0" stroke="#e9ebf0" />
-<text class="num" x="56" y="336.0" text-anchor="end">85</text>
-<line x1="64" x2="610" y1="252.0" y2="252.0" stroke="#e9ebf0" />
-<text class="num" x="56" y="256.0" text-anchor="end">90</text>
-<line x1="64" x2="610" y1="172.0" y2="172.0" stroke="#e9ebf0" />
-<text class="num" x="56" y="176.0" text-anchor="end">95</text>
+<text class="num" x="56" y="416.0" text-anchor="end">70</text>
+<line x1="64" x2="610" y1="348.0" y2="348.0" stroke="#e9ebf0" />
+<text class="num" x="56" y="352.0" text-anchor="end">75</text>
+<line x1="64" x2="610" y1="284.0" y2="284.0" stroke="#e9ebf0" />
+<text class="num" x="56" y="288.0" text-anchor="end">80</text>
+<line x1="64" x2="610" y1="220.0" y2="220.0" stroke="#e9ebf0" />
+<text class="num" x="56" y="224.0" text-anchor="end">85</text>
+<line x1="64" x2="610" y1="156.0" y2="156.0" stroke="#e9ebf0" />
+<text class="num" x="56" y="160.0" text-anchor="end">90</text>
 <line x1="64" x2="610" y1="92.0" y2="92.0" stroke="#e9ebf0" />
-<text class="num" x="56" y="96.0" text-anchor="end">100</text>
-<line x1="64.0" x2="64.0" y1="92" y2="412" stroke="#e9ebf0" />
-<text class="num" x="64.0" y="430" text-anchor="middle">1</text>
-<line x1="146.2" x2="146.2" y1="92" y2="412" stroke="#e9ebf0" />
-<text class="num" x="146.2" y="430" text-anchor="middle">2</text>
-<line x1="254.8" x2="254.8" y1="92" y2="412" stroke="#e9ebf0" />
-<text class="num" x="254.8" y="430" text-anchor="middle">5</text>
-<line x1="337.0" x2="337.0" y1="92" y2="412" stroke="#e9ebf0" />
-<text class="num" x="337.0" y="430" text-anchor="middle">10</text>
-<line x1="419.2" x2="419.2" y1="92" y2="412" stroke="#e9ebf0" />
-<text class="num" x="419.2" y="430" text-anchor="middle">20</text>
-<line x1="527.8" x2="527.8" y1="92" y2="412" stroke="#e9ebf0" />
-<text class="num" x="527.8" y="430" text-anchor="middle">50</text>
-<line x1="610.0" x2="610.0" y1="92" y2="412" stroke="#e9ebf0" />
-<text class="num" x="610.0" y="430" text-anchor="middle">100</text>
+<text class="num" x="56" y="96.0" text-anchor="end">95</text>
+<line x1="104.4" x2="104.4" y1="92" y2="412" stroke="#e9ebf0" />
+<text class="num" x="104.4" y="430" text-anchor="middle">0.5</text>
+<line x1="159.2" x2="159.2" y1="92" y2="412" stroke="#e9ebf0" />
+<text class="num" x="159.2" y="430" text-anchor="middle">1</text>
+<line x1="214.0" x2="214.0" y1="92" y2="412" stroke="#e9ebf0" />
+<text class="num" x="214.0" y="430" text-anchor="middle">2</text>
+<line x1="286.4" x2="286.4" y1="92" y2="412" stroke="#e9ebf0" />
+<text class="num" x="286.4" y="430" text-anchor="middle">5</text>
+<line x1="341.2" x2="341.2" y1="92" y2="412" stroke="#e9ebf0" />
+<text class="num" x="341.2" y="430" text-anchor="middle">10</text>
+<line x1="396.0" x2="396.0" y1="92" y2="412" stroke="#e9ebf0" />
+<text class="num" x="396.0" y="430" text-anchor="middle">20</text>
+<line x1="468.4" x2="468.4" y1="92" y2="412" stroke="#e9ebf0" />
+<text class="num" x="468.4" y="430" text-anchor="middle">50</text>
+<line x1="523.2" x2="523.2" y1="92" y2="412" stroke="#e9ebf0" />
+<text class="num" x="523.2" y="430" text-anchor="middle">100</text>
+<line x1="578.0" x2="578.0" y1="92" y2="412" stroke="#e9ebf0" />
+<text class="num" x="578.0" y="430" text-anchor="middle">200</text>
 <text class="cap" x="337" y="452" text-anchor="middle">dollars per 1,000 pages, log scale</text>
 <text class="cap" transform="translate(20 252) rotate(-90)" text-anchor="middle">headline</text>
-<polyline points="194.3,197.4 302.9,197.4 302.9,181.3 527.6,181.3 527.6,164.0 610.0,164.0" fill="none" stroke="#595e66" stroke-width="1.5" stroke-dasharray="4 3" />
-<g data-model="Gemini 4 Argon" data-headline="95.5"><title>Gemini 4 Argon: headline 95.50</title><circle cx="527.6" cy="164.0" r="5" fill="#3a3d44" /><text class="nm halo" x="518.6" y="168.0" text-anchor="end">Gemini 4 Argon</text></g>
-<g data-model="Gemini 4 Carbon" data-headline="95.26"><title>Gemini 4 Carbon: headline 95.26</title><circle cx="546.8" cy="167.8" r="5" fill="#3a3d44" /><text class="nm halo" x="555.8" y="158.8" text-anchor="start">Gemini 4 Carbon</text></g>
-<g data-model="Datalab accurate" data-headline="94.42"><title>Datalab accurate: headline 94.42</title><circle cx="302.9" cy="181.3" r="5" fill="#001dbe" /><text class="nm halo" x="293.9" y="185.3" text-anchor="end" style="fill:#001dbe">Datalab accurate</text></g>
-<g data-model="Datalab balanced" data-headline="93.41"><title>Datalab balanced: headline 93.41</title><circle cx="194.3" cy="197.4" r="5" fill="#001dbe" /><text class="nm halo" x="203.3" y="213.4" text-anchor="start" style="fill:#001dbe">Datalab balanced</text></g>
-<g data-model="Gemini 3.8 Flash" data-headline="92.15"><title>Gemini 3.8 Flash: headline 92.15</title><circle cx="492.4" cy="217.6" r="4.5" fill="#f9fafd" stroke="#9a9fa7" stroke-width="1.5" /><text class="cap halo" x="501.4" y="221.6" text-anchor="start" style="fill:#9a9fa7">Gemini 3.8 Flash*</text></g>
-<g data-model="GPT-6.1 Sol" data-headline="91.5"><title>GPT-6.1 Sol: headline 91.50</title><circle cx="471.0" cy="228.0" r="5" fill="#3a3d44" /><text class="nm halo" x="462.0" y="232.0" text-anchor="end">GPT-6.1 Sol</text></g>
-<g data-model="LlamaParse" data-headline="90.47"><title>LlamaParse: headline 90.47</title><circle cx="472.1" cy="244.5" r="5" fill="#3a3d44" /><text class="nm halo" x="481.1" y="248.5" text-anchor="start">LlamaParse</text></g>
-<g data-model="Reducto" data-headline="90.25"><title>Reducto: headline 90.25</title><circle cx="337.0" cy="248.0" r="5" fill="#3a3d44" /><text class="nm halo" x="346.0" y="252.0" text-anchor="start">Reducto</text></g>
-<g data-model="Claude Opus 5.5" data-headline="90.0"><title>Claude Opus 5.5: headline 90.00</title><circle cx="565.1" cy="252.0" r="4.5" fill="#f9fafd" stroke="#9a9fa7" stroke-width="1.5" /><text class="cap halo" x="574.1" y="256.0" text-anchor="start" style="fill:#9a9fa7">Claude Opus 5.5*</text></g>
-<g data-model="Mistral OCR" data-headline="89.24"><title>Mistral OCR: headline 89.24</title><circle cx="228.4" cy="264.2" r="5" fill="#3a3d44" /><text class="nm halo" x="237.4" y="268.2" text-anchor="start">Mistral OCR</text></g>
-<g data-model="Claude Sonnet 5.5" data-headline="88.39"><title>Claude Sonnet 5.5: headline 88.39</title><circle cx="483.1" cy="277.8" r="4.5" fill="#f9fafd" stroke="#9a9fa7" stroke-width="1.5" /><text class="cap halo" x="474.1" y="281.8" text-anchor="end" style="fill:#9a9fa7">Claude Sonnet 5.5*</text></g>
-<g data-model="GPT-5.6 Sol" data-headline="87.7"><title>GPT-5.6 Sol: headline 87.70</title><circle cx="603.3" cy="288.8" r="5" fill="#3a3d44" /><text class="nm halo" x="612.3" y="292.8" text-anchor="start">GPT-5.6 Sol</text></g>
-<g data-model="Extend" data-headline="83.02"><title>Extend: headline 83.02</title><circle cx="481.2" cy="363.7" r="5" fill="#3a3d44" /><text class="nm halo" x="490.2" y="367.7" text-anchor="start">Extend</text></g>
-<g data-model="Azure" data-headline="82.8"><title>Azure: headline 82.80</title><circle cx="254.8" cy="367.2" r="5" fill="#3a3d44" /><text class="nm halo" x="263.8" y="371.2" text-anchor="start">Azure</text></g>
+<polyline points="80.6,372.3 159.2,372.3 159.2,134.2 246.0,134.2 246.0,127.8 341.9,127.8 341.9,125.3 491.5,125.3 491.5,120.2 610.0,120.2" fill="none" stroke="#595e66" stroke-width="1.5" stroke-dasharray="4 3" />
+<g data-model="Gemini 4 Argon" data-headline="92.8"><title>Gemini 4 Argon: headline 92.8, 66.96</title><circle cx="491.5" cy="120.2" r="5" fill="#3a3d44" /><text class="nm halo" x="500.5" y="111.2" text-anchor="start">Gemini 4 Argon</text></g>
+<g data-model="Gemini 4 Carbon" data-headline="92.8"><title>Gemini 4 Carbon: headline 92.8, 75.16</title><circle cx="500.6" cy="120.2" r="5" fill="#3a3d44" /><text class="nm halo" x="509.6" y="136.2" text-anchor="start">Gemini 4 Carbon</text></g>
+<g data-model="Datalab accurate" data-headline="92.4"><title>Datalab accurate: headline 92.4, 10.09</title><circle cx="341.9" cy="125.3" r="5" fill="#001dbe" /><text class="nm halo" x="350.9" y="116.3" text-anchor="start" style="fill:#001dbe">Datalab accurate</text></g>
+<g data-model="Datalab balanced" data-headline="92.2"><title>Datalab balanced: headline 92.2, 3.0</title><circle cx="246.0" cy="127.8" r="5" fill="#001dbe" /><text class="nm halo" x="255.0" y="143.8" text-anchor="start" style="fill:#001dbe">Datalab balanced</text></g>
+<g data-model="Datalab fast" data-headline="91.7"><title>Datalab fast: headline 91.7, 1.0</title><circle cx="159.2" cy="134.2" r="5" fill="#001dbe" /><text class="nm halo" x="150.2" y="150.2" text-anchor="end" style="fill:#001dbe">Datalab fast</text></g>
+<g data-model="Gemini 4 Hydrogen" data-headline="89.7"><title>Gemini 4 Hydrogen: headline 89.7, 73.18</title><circle cx="498.5" cy="159.8" r="5" fill="#3a3d44" /><text class="nm halo" x="507.5" y="163.8" text-anchor="start">Gemini 4 Hydrogen</text></g>
+<g data-model="Gemini 3.8 Flash" data-headline="87.5"><title>Gemini 3.8 Flash: headline 87.5, 55.32</title><circle cx="476.4" cy="188.0" r="4.5" fill="#f9fafd" stroke="#9a9fa7" stroke-width="1.5" /><text class="cap halo" x="485.4" y="192.0" text-anchor="start" style="fill:#9a9fa7">Gemini 3.8 Flash*</text></g>
+<g data-model="Claude Opus 5.5" data-headline="87.5"><title>Claude Opus 5.5: headline 87.5, 53.69</title><circle cx="474.0" cy="188.0" r="4.5" fill="#f9fafd" stroke="#9a9fa7" stroke-width="1.5" /><text class="cap halo" x="465.0" y="179.0" text-anchor="end" style="fill:#9a9fa7">Claude Opus 5.5*</text></g>
+<g data-model="LlamaParse (Agentic Plus)" data-headline="86.8"><title>LlamaParse (Agentic Plus): headline 86.8, 31.25</title><circle cx="431.2" cy="197.0" r="5" fill="#3a3d44" /><text class="nm halo" x="422.2" y="213.0" text-anchor="end">LlamaParse</text></g>
+<g data-model="Claude Sonnet 5.5" data-headline="86.3"><title>Claude Sonnet 5.5: headline 86.3, 58.82</title><circle cx="481.2" cy="203.4" r="4.5" fill="#f9fafd" stroke="#9a9fa7" stroke-width="1.5" /><text class="cap halo" x="490.2" y="207.4" text-anchor="start" style="fill:#9a9fa7">Claude Sonnet 5.5*</text></g>
+<g data-model="GPT-6.2 Sol" data-headline="86.2"><title>GPT-6.2 Sol: headline 86.2, 18.43</title><circle cx="389.5" cy="204.6" r="5" fill="#3a3d44" /><text class="nm halo" x="380.5" y="195.6" text-anchor="end">GPT-6.2 Sol</text></g>
+<g data-model="Gemini 4 Neon" data-headline="83.3"><title>Gemini 4 Neon: headline 83.3, 196.38</title><circle cx="576.5" cy="241.8" r="5" fill="#3a3d44" /><text class="nm halo" x="585.5" y="245.8" text-anchor="start">Gemini 4 Neon</text></g>
+<g data-model="Claude Haiku 5.5" data-headline="82.0"><title>Claude Haiku 5.5: headline 82.0, 3.11</title><circle cx="248.8" cy="258.4" r="5" fill="#3a3d44" /><text class="nm halo" x="257.8" y="262.4" text-anchor="start">Claude Haiku 5.5</text></g>
+<g data-model="GPT-6 Luna" data-headline="81.0"><title>GPT-6 Luna: headline 81.0, 2.87</title><circle cx="242.5" cy="271.2" r="5" fill="#3a3d44" /><text class="nm halo" x="233.5" y="287.2" text-anchor="end">GPT-6 Luna</text></g>
+<g data-model="Extend (performance engine 2.1, agentic)" data-headline="80.6"><title>Extend (performance engine 2.1, agentic): headline 80.6, 27.0</title><circle cx="419.7" cy="276.3" r="5" fill="#3a3d44" /><text class="nm halo" x="428.7" y="280.3" text-anchor="start">Extend</text></g>
+<g data-model="Mistral OCR 4.1" data-headline="80.3"><title>Mistral OCR 4.1: headline 80.3, 4.0</title><circle cx="268.7" cy="280.2" r="5" fill="#3a3d44" /><text class="nm halo" x="277.7" y="284.2" text-anchor="start">Mistral OCR 4.1</text></g>
+<g data-model="Reducto (R-1, agentic)" data-headline="78.7"><title>Reducto (R-1, agentic): headline 78.7, 10.0</title><circle cx="341.2" cy="300.6" r="5" fill="#3a3d44" /><text class="nm halo" x="350.2" y="304.6" text-anchor="start">Reducto</text></g>
+<g data-model="Azure Document Intelligence (prebuilt-layout)" data-headline="77.4"><title>Azure Document Intelligence (prebuilt-layout): headline 77.4, 5.0</title><circle cx="286.4" cy="317.3" r="5" fill="#3a3d44" /><text class="nm halo" x="295.4" y="321.3" text-anchor="start">Azure</text></g>
+<g data-model="GPT-6.1 Terra" data-headline="75.0"><title>GPT-6.1 Terra: headline 75.0, 19.78</title><circle cx="395.1" cy="348.0" r="5" fill="#3a3d44" /><text class="nm halo" x="404.1" y="352.0" text-anchor="start">GPT-6.1 Terra</text></g>
+<g data-model="Datalab lite" data-headline="73.1"><title>Datalab lite: headline 73.1, 0.37</title><circle cx="80.6" cy="372.3" r="5" fill="#001dbe" /><text class="nm halo" x="89.6" y="388.3" text-anchor="start" style="fill:#001dbe">Datalab lite</text></g>
 <text class="cap" x="24" y="486">* Used in creating and verifying at least some tests.</text>
 </svg>

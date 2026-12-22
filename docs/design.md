@@ -29,14 +29,14 @@ A provider makes whatever calls it needs to fill the outputs a page's tests read
 Output types, test types, derivations and tags (bar script and language codes) are closed sets
 (`vocab.py`, `runners.TYPES`). New data is first checked against them; a value is added only when
 the existing ones can't describe it.
-Counts are of the published dataset: <!-- count:pages -->2,937<!-- /count --> pages, <!-- count:tests -->16,288<!-- /count --> tests.
+Counts are of the published dataset: <!-- count:pages -->4,532<!-- /count --> pages, <!-- count:tests -->57,697<!-- /count --> tests.
 
 ### Output types
 
 | output type | asked for | value | tests |
 |---|---|---|---:|
-| `html` | transcribe the page, keeping everything on it | an HTML string | <!-- count:output.html -->13,885<!-- /count --> |
-| `blocks` | the page's layout blocks, with boxes, kinds and text | a list of blocks | <!-- count:output.blocks -->2,403<!-- /count --> |
+| `html` | transcribe the page, keeping everything on it | an HTML string | <!-- count:output.html -->50,290<!-- /count --> |
+| `blocks` | the page's layout blocks, with boxes, kinds and text | a list of blocks | <!-- count:output.blocks -->7,407<!-- /count --> |
 
 Providers deliver each value in exactly this form.
 
@@ -98,28 +98,28 @@ other text; `repeat` counts a copy through such a hyphen only where its own coun
 
 | test type | reads | checks | args and settings | family | tests |
 |---|---|---|---|---|---:|
-| `present` | `html` | this content appears | `content` | text | <!-- count:type.present -->7,275<!-- /count --> |
-| `order` | `html` | A comes before B | `before`, `after` (text) | text | <!-- count:type.order -->1,189<!-- /count --> |
-| `repeat` | `html` | this line, or this number, appears exactly N times | `content` (text or number), `count`; no settings | text | 35 |
+| `present` | `html` | this content appears | `content` | text | <!-- count:type.present -->25,584<!-- /count --> |
+| `order` | `html` | A comes before B | `before`, `after` (text) | text | <!-- count:type.order -->5,575<!-- /count --> |
+| `repeat` | `html` | this line, or this number, appears exactly N times | `content` (text or number), `count`; no settings | text | <!-- count:type.repeat -->4,933<!-- /count --> |
 | `blank_field` | `html` | every copy of a form field's label is followed by nothing up to the next stop (or the end of the page), or by the `printed` text; in a table, by the rest of its cell or the cell beside or below it | `label` (text), optional `printed` (text) and `stops` (texts); no settings | text | 0 |
-| `absent` | `html` | a known wrong reading is not in the output: fails exactly where a `present` test of the same content passes on the output without its images; an output with nothing to read fails it, unless the page's gold holds a `page_near_empty` test | `content` (text, 20+ folded characters, `max_diffs` at most a quarter of them); no settings | text | 0 |
-| `page_near_empty` | `html` | a blank page yields at most N content cells, letters and digits with their marks (not invisible format characters, nor the marks the text view writes for an element that holds nothing; text in a figure region is not read) | `max`; no settings | text | 0 |
-| `no_excess_repeats` | `html` | no run of `min_run` words appears twice or more while each of its words appears more often than in the page's full text (tables read as text; math, figures but their caption and image descriptions not read); an output with nothing to read fails, unless the page's gold holds a `page_near_empty` test | `content` (the page's full text, any order; no `max_diffs`); setting `min_run` (16 when unset) | text | 0 |
-| `no_invented_text` | `html` | no run of `run` content cells of the output (figures but their caption not read; tables read only under `scope` `table`) is text the page does not hold: a window of at least `min_span` cells, or a whole short unit, must occur in the page's text up to one edit per `edit_rate` cells, in any order | `content` (the page's full text, any order; no `max_diffs`), list `extra` (strings the page prints that `content` may lack; may be empty); settings `run`, `min_span`, `edit_rate` (40, 10, 10 when unset) and `scope` (`text`, the default, or `table`) | text | <!-- count:type.no_invented_text -->0<!-- /count --> |
-| `table_cell` | `html` | this cell exists with these neighbors, under these headings, in this section and in these row groups; the cell may be one line of a multi-line cell | `cell`, `up`, `down`, `left`, `right`, `top_heading`, `left_heading`, `right_heading`, `headings`, `section`, `row_groups` (text) | tables | <!-- count:type.table_cell -->5,386<!-- /count --> |
-| `max_tables` | `html` | the page draws at most `max` `<table>` elements, nested ones too; an output with nothing to read fails, unless the page's gold holds a `page_near_empty` test | `max`; no settings | tables | 0 |
-| `empty_cell_ratio` | `html` | in each table the page draws with `min_cells` (20 when unset) or more slots: at most `max` of its slots have no visible text; an output with nothing to read fails, unless the page's gold holds a `page_near_empty` test | `max`; setting `min_cells` | tables | 0 |
-| `no_block_in_cell` | `html` | no cell holds block markup; an output with nothing to read fails, unless the page's gold holds a `page_near_empty` test | no args; no settings | tables | 0 |
-| `table_shape` | `html` | the output tables that hold the most of the anchors (cell claims) have a column count in `cols` and a row count in `rows`, spans counted in slots; no table holding an anchor fails | `anchors` (two or more text args sharing `max_diffs`), `cols` and `rows` `{"value": [lowest, highest]}`; no settings | tables | 0 |
-| `heading_levels` | `html` | the headings named keep their relative levels: of any two, the one of the smaller depth has the smaller `<h1>`..`<h6>` number, and equal depths equal numbers; a text that is no heading fails | `headings` (two or more texts, `max_diffs` 0), `depths`; no settings | format | 0 |
-| `layout_kind` | `blocks` | the smallest block covering half of this line's place has this kind | `content` (text with a `place`, no `max_diffs`), `kind`; no settings | layout | <!-- count:type.layout_kind -->2,403<!-- /count --> |
-| `layout_absent` | `blocks` | no block on the page carries a label in `kinds` (compared as written; `text` is never a kind); an output with no blocks fails, unless the page's gold holds a `page_near_empty` test | `kinds`; no settings | layout | 0 |
-| `list_markers` | `html` | each item is a line of an `<ol>` item or follows a written marker (`1.`, `(1)`, `a)`), in order, not a bullet | `items` (text, `max_diffs` 0); no settings | format | 0 |
-| `figure_text` | `html` | the content (any `present` content: text with `exact_case`, number, latex) is in the page read with image alt text as text | `content` (text, number or latex; `max_diffs`, `place`, `exact_case` as for `present`); no settings | figure | 0 |
-| `alt_text` | `html` | every image (`<img>`, markdown images) carries alt text that is not blank; no image passes | none | figure | 0 |
-| `format` | `html` | this span of text carries these marks (bold, italic, underline, strikethrough, superscript, subscript, insertion, code) and the words around it do not; or carries none of them | `span`, optional `before`, `after` (text only), `marks` (`{mark: true\|false}`); no settings | format | 0 |
+| `absent` | `html` | a known wrong reading is not in the output: fails exactly where a `present` test of the same content passes on the output without its images; an output with nothing to read fails it, unless the page's gold holds a `page_near_empty` test | `content` (text, 20+ folded characters, `max_diffs` at most a quarter of them); no settings | text | <!-- count:type.present_absent -->236<!-- /count --> |
+| `page_near_empty` | `html` | a blank page yields at most N content cells, letters and digits with their marks (not invisible format characters, nor the marks the text view writes for an element that holds nothing; text in a figure region is not read) | `max`; no settings | text | <!-- count:type.page_near_empty -->144<!-- /count --> |
+| `no_excess_repeats` | `html` | no run of `min_run` words appears twice or more while each of its words appears more often than in the page's full text (tables read as text; math, figures but their caption and image descriptions not read); an output with nothing to read fails, unless the page's gold holds a `page_near_empty` test | `content` (the page's full text, any order; no `max_diffs`); setting `min_run` (16 when unset) | text | <!-- count:type.no_excess_repeats -->1,456<!-- /count --> |
+| `no_invented_text` | `html` | no run of `run` content cells of the output (figures but their caption not read; tables read only under `scope` `table`) is text the page does not hold: a window of at least `min_span` cells, or a whole short unit, must occur in the page's text up to one edit per `edit_rate` cells, in any order | `content` (the page's full text, any order; no `max_diffs`), list `extra` (strings the page prints that `content` may lack; may be empty); settings `run`, `min_span`, `edit_rate` (40, 10, 10 when unset) and `scope` (`text`, the default, or `table`) | text | <!-- count:type.no_invented_text -->271<!-- /count --> |
+| `table_cell` | `html` | this cell exists with these neighbors, under these headings, in this section and in these row groups; the cell may be one line of a multi-line cell | `cell`, `up`, `down`, `left`, `right`, `top_heading`, `left_heading`, `right_heading`, `headings`, `section`, `row_groups` (text) | tables | <!-- count:type.table_cell -->10,530<!-- /count --> |
+| `max_tables` | `html` | the page draws at most `max` `<table>` elements, nested ones too; an output with nothing to read fails, unless the page's gold holds a `page_near_empty` test | `max`; no settings | tables | <!-- count:type.max_tables -->350<!-- /count --> |
+| `empty_cell_ratio` | `html` | in each table the page draws with `min_cells` (20 when unset) or more slots: at most `max` of its slots have no visible text; an output with nothing to read fails, unless the page's gold holds a `page_near_empty` test | `max`; setting `min_cells` | tables | <!-- count:type.empty_cell_ratio -->351<!-- /count --> |
+| `no_block_in_cell` | `html` | no cell holds block markup; an output with nothing to read fails, unless the page's gold holds a `page_near_empty` test | no args; no settings | tables | <!-- count:type.no_block_in_cell -->499<!-- /count --> |
+| `table_shape` | `html` | the output tables that hold the most of the anchors (cell claims) have a column count in `cols` and a row count in `rows`, spans counted in slots; no table holding an anchor fails | `anchors` (two or more text args sharing `max_diffs`), `cols` and `rows` `{"value": [lowest, highest]}`; no settings | tables | <!-- count:type.table_shape -->0<!-- /count --> |
+| `heading_levels` | `html` | the headings named keep their relative levels: of any two, the one of the smaller depth has the smaller `<h1>`..`<h6>` number, and equal depths equal numbers; a text that is no heading fails | `headings` (two or more texts, `max_diffs` 0), `depths`; no settings | format | <!-- count:type.heading_levels -->60<!-- /count --> |
+| `layout_kind` | `blocks` | the smallest block covering half of this line's place has this kind | `content` (text with a `place`, no `max_diffs`), `kind`; no settings | layout | <!-- count:type.layout_kind -->6,189<!-- /count --> |
+| `layout_absent` | `blocks` | no block on the page carries a label in `kinds` (compared as written; `text` is never a kind); an output with no blocks fails, unless the page's gold holds a `page_near_empty` test | `kinds`; no settings | layout | <!-- count:type.layout_absent -->1,218<!-- /count --> |
+| `list_markers` | `html` | each item is a line of an `<ol>` item or follows a written marker (`1.`, `(1)`, `a)`), in order, not a bullet | `items` (text, `max_diffs` 0); no settings | format | <!-- count:type.list_markers -->0<!-- /count --> |
+| `figure_text` | `html` | the content (any `present` content: text with `exact_case`, number, latex) is in the page read with image alt text as text | `content` (text, number or latex; `max_diffs`, `place`, `exact_case` as for `present`); no settings | figure | <!-- count:type.figure_text -->0<!-- /count --> |
+| `alt_text` | `html` | every image (`<img>`, markdown images) carries alt text that is not blank; no image passes | none | figure | <!-- count:type.alt_text -->0<!-- /count --> |
+| `format` | `html` | this span of text carries these marks (bold, italic, underline, strikethrough, superscript, subscript, insertion, code) and the words around it do not; or carries none of them | `span`, optional `before`, `after` (text only), `marks` (`{mark: true\|false}`); no settings | format | <!-- count:type.format -->537<!-- /count --> |
 
-Of the `present` tests, <!-- count:type.present_text -->3,684<!-- /count --> compare text, <!-- count:type.present_latex -->3,268<!-- /count --> an equation and <!-- count:type.present_number -->323<!-- /count --> a number.
+Of the `present` tests, <!-- count:type.present_text -->17,199<!-- /count --> compare text, <!-- count:type.present_latex -->4,175<!-- /count --> an equation and <!-- count:type.present_number -->3,974<!-- /count --> a number.
 
 What each test type reads, ignores and penalizes, with the probes behind each statement, is in the
 [scoring reference](scoring/README.md).
@@ -129,8 +129,9 @@ row-group label covers the cells it is encoded over: merged (`colspan`, `rowspan
 or written once beside (a heading) or above (a row-group label) empty cells, as a printed table shows
 a merged label.
 
-A `layout_kind` test's kind is one of `views.LABELS`; the dataset tests `text` (1,427), `table`
-(598) and `heading` (378). Each adapter maps its vendor's block types onto the labels
+A `layout_kind` test's kind is one of `views.LABELS`; the dataset tests `text` (1,614), `footnote` (992),
+`heading` (976), `table` (789), `page_furniture` (581), `equation` (461), `caption` (446), `figure` (315),
+`code` (12) and `list` (3). Each adapter maps its vendor's block types onto the labels
 ([providers.md](https://github.com/datalab-to/omni_parse_bench/blob/main/docs/providers.md)); `form` is a form field or a key-value pair, or a region of them,
 which Reducto, Extend and LlamaParse give as key-value types ([providers.md](https://github.com/datalab-to/omni_parse_bench/blob/main/docs/providers.md#block-labels)).
 For a `text` test, a block labeled `list` or `form` passes too
@@ -159,18 +160,18 @@ select tests and are scored one tag at a time (summarize the tests of one tag), 
 
 | derivation | how the answer was established | tests |
 |---|---|---:|
-| `publisher_markup` | the publisher's JATS XML: table cells with their headings, sections and row groups | <!-- count:derivation.publisher_markup -->4,919<!-- /count --> |
-| `upstream_olmocr` | olmOCR-bench's own tests | <!-- count:derivation.upstream_olmocr -->4,386<!-- /count --> |
-| `model_panel` | independent models agree on what the page says; three of them (Gemini 3.8 Flash, Claude Opus 5.5, Claude Sonnet 5.5) are also on the leaderboard, marked * | <!-- count:derivation.model_panel -->3,613<!-- /count --> |
-| `authored` | we made the page or filled the form, so we know what's on it | <!-- count:derivation.authored -->1,402<!-- /count --> |
+| `publisher_markup` | the publisher's JATS XML: table cells with their headings, sections and row groups | <!-- count:derivation.publisher_markup -->7,823<!-- /count --> |
+| `upstream_olmocr` | olmOCR-bench's own tests | <!-- count:derivation.upstream_olmocr -->3,933<!-- /count --> |
+| `model_panel` | independent models agree on what the page says; three of them (Gemini 3.8 Flash, Claude Opus 5.5, Claude Sonnet 5.5) are also on the leaderboard, marked * | <!-- count:derivation.model_panel -->21,565<!-- /count --> |
+| `authored` | we made the page or filled the form, so we know what's on it | <!-- count:derivation.authored -->8,081<!-- /count --> |
 | `rendered_source` | we rendered the page from markup we hold (a document written with its marks), so each mark is known | 0 |
-| `extractor_agreement` | independent text extractors (two, or three on `tiny_plans`) agree on the line | 823 |
-| `text_layer` | read off the PDF's own text layer: its words, their boxes, their font flags | 521 |
-| `source_transcription` | the source's own transcription of a handwritten page (the handwriting_samples suite) | 284 |
-| `human_review` | a recorded correction of a test | 180 |
-| `model_review` | a vision model read the page, blind to which reading was the test's, and corrected the test, for cleared test types | 102 |
-| `upstream_frbench` | written by fr-bench-pdf2md for its hand-filled forms | 74 |
-| `computed` | computed from a definition (a function at the arguments printed on the page) or matched to a digital twin of the page, kept only where it agrees with the print | 0 |
+| `extractor_agreement` | independent text extractors (two, or three on `tiny_plans`) agree on the line | <!-- count:derivation.extractor_agreement -->651<!-- /count --> |
+| `text_layer` | read off the PDF's own text layer: its words, their boxes, their font flags | <!-- count:derivation.text_layer -->5,939<!-- /count --> |
+| `source_transcription` | the source's own transcription of a handwritten page (the handwriting_samples suite) | <!-- count:derivation.source_transcription -->1,285<!-- /count --> |
+| `human_review` | a recorded correction of a test | <!-- count:derivation.human_review -->7,131<!-- /count --> |
+| `model_review` | a vision model read the page, blind to which reading was the test's, and corrected the test, for cleared test types | <!-- count:derivation.model_review -->600<!-- /count --> |
+| `upstream_frbench` | written by fr-bench-pdf2md for its hand-filled forms | <!-- count:derivation.upstream_frbench -->63<!-- /count --> |
+| `computed` | computed from a definition (a function at the arguments printed on the page) or matched to a digital twin of the page, kept only where it agrees with the print | <!-- count:derivation.computed -->626<!-- /count --> |
 
 ## Data layout
 
@@ -203,15 +204,15 @@ A manifest may carry other columns of its own (a language, a tag, a gold of anot
 your own): omni-parse-bench reads none of them, refuses none of them, and keeps them on each page, read-only,
 as `page.extra`.
 
-The <!-- count:pages -->2,937<!-- /count --> pages come from <!-- count:documents -->2,343<!-- /count --> documents.
+The <!-- count:pages -->4,532<!-- /count --> pages come from <!-- count:documents -->3,667<!-- /count --> documents.
 
 ### `pages/<page_id>.pdf` or `.png`
 
 The page the provider is sent, and nothing else. It's one of two kinds:
 
-- a one-page PDF, cut from its source document when the dataset is made. 94% of the 1,889 source
-  documents of PDF pages have one tested page; the 108 with several become several files; or
-- an image, kept as it is: 788 pages (27%) are scans, page photos and composed pages that only
+- a one-page PDF, cut from its source document when the dataset is made. 95% of the 2,227 source
+  documents of PDF pages have one tested page; the 101 with several become several files; or
+- an image, kept as it is: 2,070 pages (46%) are scans, page photos and composed pages that only
   exist as images. Wrapping them in PDFs would make providers that render PDFs resample the image.
 
 ### `gold/<page_id>.json`

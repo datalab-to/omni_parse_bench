@@ -1,0 +1,11 @@
+Department of Home Affairs forms (Australia) - open_licence
+
+Source: https://www.homeaffairs.gov.au/access-and-accountability/using-our-website/copyright-and-disclaimer
+Producer: Department of Home Affairs
+Basis: open_licence (confidence: high)
+Evidence: Home Affairs copyright page: 'All material presented on this website is provided under a Creative Commons Attribution 3.0 Australia licence, with the exception of: the Commonwealth Coat of Arms ... our logo ... content supplied by third parties'. Form carries the Department name/logo: strip or keep logo per page terms
+Statute: 
+Attribution: Commonwealth of Australia (Department of Home Affairs), CC BY 3.0 AU
+Checked on: 2026-12-03
+Suites: forms_filled (v2; pages filled by us, synthetic values on the official blank forms).
+Forms used: https://immi.homeaffairs.gov.au/form-listing/forms/1006.pdf; https://immi.homeaffairs.gov.au/form-listing/forms/1022.pdf; https://immi.homeaffairs.gov.au/form-listing/forms/1221.pdf; https://immi.homeaffairs.gov.au/form-listing/forms/1229.pdf; https://immi.homeaffairs.gov.au/form-listing/forms/1257.pdf; https://immi.homeaffairs.gov.au/form-listing/forms/80.pdf; https://immi.homeaffairs.gov.au/form-listing/forms/956.pdf

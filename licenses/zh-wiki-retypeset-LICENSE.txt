@@ -1,0 +1,17 @@
+zh_wiki_retypeset: Chinese Wikipedia and Wikisource text re-typeset onto new pages
+
+Source of the text: articles of zh.wikipedia.org and pages of zh.wikisource.org. Licence, read today from each site's
+siteinfo rightsinfo: Creative Commons Attribution-ShareAlike 4.0 (https://creativecommons.org/licenses/by-sa/4.0/legalcode).
+The authors of each page are credited by its permanent link (revision id) in zh_wiki_pages.csv, whose "history" column
+leads to its list of authors. Wikipedia's Terms of Use ask for attribution by link to the page or its history.
+
+Pages were chosen at random from main-namespace pages, for 700-7,000 characters of prose and very few readers
+(median daily views below 40, 2026-08-01 to 2026-10-31), not for being well known. Simplified text is Wikipedia's own
+conversion (variant zh-cn), Traditional text its conversion (variant zh-tw) or a Wikisource page written in
+Traditional characters. The conversion is MediaWiki's automatic one, not a human edit.
+
+Each page here is a passage of that text set again by us in a new layout with Noto Sans CJK and Noto Serif CJK (SIL Open
+Font License 1.1, https://openfontlicense.org); some pages were then rotated, blurred, noised and JPEG-compressed.
+
+Because the text is CC BY-SA 4.0 and the tests quote it, the tests of this suite are also CC BY-SA 4.0 (the same
+choice as the Copiste d'un jour pages, htr-united-LICENSE.txt), and so are the page images, which hold only that text.

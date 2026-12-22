@@ -1,0 +1,19 @@
+BRESSAY — Creative Commons Attribution 4.0 International (CC BY 4.0)
+
+Suite: handwriting_samples (12 pages).
+
+Source: https://zenodo.org/records/11637681 (record license: cc-by-4.0, checked at the Zenodo record API,
+2026-11-17). Handwritten essays in Brazilian Portuguese, one page per writer, with page-level transcriptions
+(human). Pages taken from the test split.
+
+Pages: the record says the images "were sourced from multiple online platforms" and states no further rights
+or consent terms. We credit the dataset and keep the pages as published under CC BY 4.0 (the OPB policy for
+public-dataset pages); a rights holder who wants a page removed can open an issue.
+
+Transcriptions: lines that carry the dataset's strike-through, insertion or illegibility marks are not used
+for tests; the tests quote 20-50 character spans of clean lines.
+
+Citation: BRESSAY: A Brazilian Portuguese Dataset for Offline Handwritten Text Recognition, ICDAR 2024; Zenodo
+record 11637681 (authors as listed on the record).
+
+Full license text: https://creativecommons.org/licenses/by/4.0/legalcode

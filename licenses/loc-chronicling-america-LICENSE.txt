@@ -1,0 +1,40 @@
+Library of Congress, Chronicling America — public domain
+
+Source: https://huggingface.co/datasets/RevolutionCrossroads/loc_chronicling_america_1770-1810
+Source card revision: 0b97906ad32e269376872934820357fc333151d8
+Page PDFs: https://huggingface.co/datasets/RevolutionCrossroads/loc_chronicling_america_1770-1810_issues
+Suite: newspapers (22 reviewed pages published 1770–1810).
+
+The source card labels the underlying newspapers public domain and its metadata CC0 1.0.
+Its Rights section reproduces the Library's statement that US newspapers more than 95 years old
+are in the public domain in their entirety. The pages here are from 1770–1810.
+Credit: Library of Congress, Chronicling America: Historic American Newspapers.
+
+OCR source: https://huggingface.co/datasets/RevolutionCrossroads/RevX_OCR_results
+OCR card revision: 92477706d19db4dcd0c425e01e1ff85a209a8269
+The OCR card's Licensing Information explicitly releases that dataset under CC0 1.0 Universal.
+Tests are passages corrected against the scans in two human review rounds; pages without a test are not used.
+Please cite: Revolution Crossroads Project Team (2026). Revolution Crossroads OCR Results.
+
+Checked 2026-11-16 at the upstream dataset cards.
+
+Additional South Carolina selection
+
+Library of Congress, Chronicling America — public domain
+
+Source: https://chroniclingamerica.loc.gov/ (via the loc.gov API)
+Suite: newspapers (10 South Carolina pages, all published in 1921 or earlier).
+
+Chronicling America: Historic American Newspapers, Library of Congress, National Digital Newspaper
+Program. The Library's rights statement: newspapers published in the United States more than 95
+years ago are in the public domain in their entirety. The transcriptions are the program's OCR, used
+only where a second reading agreed or a person decided the line. Titles: Edgefield Advertiser
+(1846), Southern Christian Advocate (1855), The Daily Phoenix (1866), The Charleston Daily News
+(1869), Yorkville Enquirer (1882), The Abbeville Press and Banner (1893), The Anderson Intelligencer
+(1903), The Watchman and Southron (1912), The Herald and News (1921), The Southern Indicator (1921).
+
+Credit line: Library of Congress, Chronicling America: Historic American Newspapers.
+
+Checked 2026-11-16: Library of Congress Rights and Access statement:
+https://www.loc.gov/collections/chronicling-america/about-this-collection/rights-and-access/
+All ten selected pages were published 1846–1921.

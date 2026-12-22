@@ -1,0 +1,13 @@
+INSEE publications: Licence Ouverte 2.0 (Etalab)
+
+Source: Insee, the French national statistics institute (Insee Références volumes). Suite covered: numbers_gov
+(decimal-comma pages). Each page's series, title, year, URL and page are in numbers_gov_pages.csv.
+
+Insee's reuse page (https://insee.fr/fr/information/2008466, checked 2026-11-17): "Sauf mention contraire, les informations
+publiques diffusées sur ce site (données, bases de données, publications, fichiers téléchargeables) sont mises à disposition
+sous la Licence Ouverte / Open Licence version 2.0 (Etalab)", which allows reuse, commercial included, with "Source : Insee".
+The site bans reproducing its brands and logos beyond private use; the Insee logo may sit on the cover or running heads of a page.
+The files carry "© Insee, Reproduction partielle autorisée sous réserve de mention de la source". Volumes with stock-photo
+credits were not used.
+
+Tests: Datalab's, CC BY 4.0. Credit: Insee.

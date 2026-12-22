@@ -1,0 +1,11 @@
+Magyar Nemzeti Bank (MNB) forms (Hungary) - statute
+
+Source: https://sztnh.gov.hu/sw/static/file/szjt_lxxvi_1999_en_rev_1.pdf
+Producer: Magyar Nemzeti Bank (MNB)
+Basis: statute (confidence: high)
+Evidence: Hungarian Act LXXVI of 1999 on copyright, Section 1(4) (read at https://sztnh.gov.hu/sw/static/file/szjt_lxxvi_1999_en_rev_1.pdf; also consolidated in Hungarian at https://net.jogtar.hu/jogszabaly?docid=99900076.tv): "Laws, public law regulatory instruments, judicial and administrative decisions, administrative and other official communications and case files, standards prescribed by law as well as other similar provisions, shall not fall within the scope of protection provided by this Act." (Note: an earlier draft cited Section 1(7), which covers expressions of folklore, not official documents.)
+Statute: Act LXXVI of 1999 on copyright (Hungary), § 1(4)
+Attribution: Magyar Nemzeti Bank (MNB)
+Checked on: 2026-12-22
+Suites: forms_filled (v2; pages filled by us, synthetic values on the official blank forms).
+Forms used: https://www.mnb.hu/letoltes/152-kerelem-panaszeljaras-lefolytatasa-targyaban-2-3-2.pdf

@@ -1,0 +1,11 @@
+Europeana Newspapers, Historical Newspapers Ground Truth — CC0 1.0
+
+Source: https://doi.org/10.5281/zenodo.2583866
+Suite: newspapers (10 pages).
+
+Clemens Neudecker, Historical Newspapers Ground Truth, Zenodo, 2019. Images from the Berlin State
+Library (Staatsbibliothek zu Berlin), produced in the EU ICT-PSP project Europeana Newspapers.
+Dedicated to the public domain (CC0 1.0); credit is given as a courtesy.
+
+Checked 2026-11-16: https://zenodo.org/api/records/2583866
+Owner metadata license: cc-zero; record updated 2020-01-24T19:24:25.435765+00:00.

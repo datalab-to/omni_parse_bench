@@ -18,7 +18,7 @@ the text lacks, not a list of the passages to watch.
 
 **Propositions:** [A page invents text when a run of its content cells lies in no covered window](laws.md#a-page-invents-text-when-a-run-of-its-content-cells-lies-in-no-covered-window); [The text guards judge the page outside figure regions](laws.md#the-text-guards-judge-the-page-outside-figure-regions). This page says how the reader gives the test its cells; the propositions say what it asks.
 
-Family: text. Reads: `html`. Tests in the dataset: <!-- count:type.no_invented_text -->0<!-- /count -->.
+Family: text. Reads: `html`. Tests in the dataset: <!-- count:type.no_invented_text -->271<!-- /count -->.
 
 The container propositions that govern it, in [laws.md section 7b](laws.md#7b-containers-tables-format-and-layout): [A table guard is the text guard run on the cells](laws.md#a-table-guard-is-the-text-guard-run-on-the-cells).
 

@@ -1,0 +1,11 @@
+Familienkasse / Bundesagentur fuer Arbeit forms (Germany) - statute
+
+Source: https://www.gesetze-im-internet.de/urhg/__5.html
+Producer: Familienkasse / Bundesagentur fuer Arbeit
+Basis: statute (confidence: high)
+Evidence: German UrhG § 5(2) (read at https://www.gesetze-im-internet.de/urhg/__5.html): "Das gleiche gilt für andere amtliche Werke, die im amtlichen Interesse zur allgemeinen Kenntnisnahme veröffentlicht worden sind, mit der Einschränkung, daß die Bestimmungen über Änderungsverbot und Quellenangabe in § 62 Abs. 1 bis 3 und § 63 Abs. 1 und 2 entsprechend anzuwenden sind." Official works published in the official interest for general notice enjoy no copyright protection, subject to the prohibition of alteration (§ 62(1)-(3)) and source attribution (§ 63(1)-(2)).
+Statute: UrhG § 5(2) (Germany), subject to §§ 62(1)-(3) and 63(1)-(2)
+Attribution: Familienkasse / Bundesagentur für Arbeit (source: https://arbeitsagentur.de/datei/kg1-antrag-kindergeld_ba036550.pdf)
+Checked on: 2026-12-22
+Suites: forms_filled (v2; pages filled by us, synthetic values on the official blank forms).
+Forms used: https://arbeitsagentur.de/datei/kg1-antrag-kindergeld_ba036550.pdf

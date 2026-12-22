@@ -1,0 +1,425 @@
+Datalab blank-page expansion pilot (suite blank_pages, ids blank_pages-synth_*): synthetic pages, CC BY 4.0 (Datalab).
+Bleed-through and redaction pages render text from Wikipedia articles (CC BY-SA 4.0; authors per article history), mirrored/faded or
+covered by bars; the redacted/bleeding text is the only third-party content and keeps CC BY-SA 4.0 (share-alike). Fonts: Noto (SIL OFL 1.1).
+Paper backgrounds: procedural or the public-domain textures of datalab-baseline-blank (see its licence file).
+
+Articles used:
+- [am] መትራሃ <https://am.wikipedia.org/wiki/%E1%88%98%E1%89%B5%E1%88%AB%E1%88%83>
+- [am] ቢስማርክ <https://am.wikipedia.org/wiki/%E1%89%A2%E1%88%B5%E1%88%9B%E1%88%AD%E1%8A%AD>
+- [am] ትሬቤታ <https://am.wikipedia.org/wiki/%E1%89%B5%E1%88%AC%E1%89%A4%E1%89%B3>
+- [am] ኒኮላስ ኬጅ <https://am.wikipedia.org/wiki/%E1%8A%92%E1%8A%AE%E1%88%8B%E1%88%B5_%E1%8A%AC%E1%8C%85>
+- [am] ኔፓልኛ <https://am.wikipedia.org/wiki/%E1%8A%94%E1%8D%93%E1%88%8D%E1%8A%9B>
+- [am] አለቃ አያሌው ታምሩ <https://am.wikipedia.org/wiki/%E1%8A%A0%E1%88%88%E1%89%83_%E1%8A%A0%E1%8B%AB%E1%88%8C%E1%8B%8D_%E1%89%B3%E1%88%9D%E1%88%A9>
+- [am] አለቢዮን <https://am.wikipedia.org/wiki/%E1%8A%A0%E1%88%88%E1%89%A2%E1%8B%AE%E1%8A%95>
+- [am] አርት ማክ ሉግዳክ <https://am.wikipedia.org/wiki/%E1%8A%A0%E1%88%AD%E1%89%B5_%E1%88%9B%E1%8A%AD_%E1%88%89%E1%8C%8D%E1%8B%B3%E1%8A%AD>
+- [am] የአፍሪካ እግር ኳስ ኮንፌዴሬሽን <https://am.wikipedia.org/wiki/%E1%8B%A8%E1%8A%A0%E1%8D%8D%E1%88%AA%E1%8A%AB_%E1%8A%A5%E1%8C%8D%E1%88%AD_%E1%8A%B3%E1%88%B5_%E1%8A%AE%E1%8A%95%E1%8D%8C%E1%8B%B4%E1%88%AC%E1%88%BD%E1%8A%95>
+- [am] የጀርመን ዳግመኛ መወሐድ <https://am.wikipedia.org/wiki/%E1%8B%A8%E1%8C%80%E1%88%AD%E1%88%98%E1%8A%95_%E1%8B%B3%E1%8C%8D%E1%88%98%E1%8A%9B_%E1%88%98%E1%8B%88%E1%88%90%E1%8B%B5>
+- [am] ደቡብ ኢትዮጵያ ክልላዊ መንግስት <https://am.wikipedia.org/wiki/%E1%8B%B0%E1%89%A1%E1%89%A5_%E1%8A%A2%E1%89%B5%E1%8B%AE%E1%8C%B5%E1%8B%AB_%E1%8A%AD%E1%88%8D%E1%88%8B%E1%8B%8A_%E1%88%98%E1%8A%95%E1%8C%8D%E1%88%B5%E1%89%B5>
+- [am] ድልጫ <https://am.wikipedia.org/wiki/%E1%8B%B5%E1%88%8D%E1%8C%AB>
+- [ar] آيت حاتم الجنوبية (بوقشمير) <https://ar.wikipedia.org/wiki/%D8%A2%D9%8A%D8%AA_%D8%AD%D8%A7%D8%AA%D9%85_%D8%A7%D9%84%D8%AC%D9%86%D9%88%D8%A8%D9%8A%D8%A9_(%D8%A8%D9%88%D9%82%D8%B4%D9%85%D9%8A%D8%B1)>
+- [ar] أحمد برمان <https://ar.wikipedia.org/wiki/%D8%A3%D8%AD%D9%85%D8%AF_%D8%A8%D8%B1%D9%85%D8%A7%D9%86>
+- [ar] أرماندو فيسكونتي <https://ar.wikipedia.org/wiki/%D8%A3%D8%B1%D9%85%D8%A7%D9%86%D8%AF%D9%88_%D9%81%D9%8A%D8%B3%D9%83%D9%88%D9%86%D8%AA%D9%8A>
+- [ar] ألان كوفاتش <https://ar.wikipedia.org/wiki/%D8%A3%D9%84%D8%A7%D9%86_%D9%83%D9%88%D9%81%D8%A7%D8%AA%D8%B4>
+- [ar] أولاد عبد الكريم (أولاد العروصي) <https://ar.wikipedia.org/wiki/%D8%A3%D9%88%D9%84%D8%A7%D8%AF_%D8%B9%D8%A8%D8%AF_%D8%A7%D9%84%D9%83%D8%B1%D9%8A%D9%85_(%D8%A3%D9%88%D9%84%D8%A7%D8%AF_%D8%A7%D9%84%D8%B9%D8%B1%D9%88%D8%B5%D9%8A)>
+- [ar] اللغة الديلمية <https://ar.wikipedia.org/wiki/%D8%A7%D9%84%D9%84%D8%BA%D8%A9_%D8%A7%D9%84%D8%AF%D9%8A%D9%84%D9%85%D9%8A%D8%A9>
+- [ar] تحول طوري <https://ar.wikipedia.org/wiki/%D8%AA%D8%AD%D9%88%D9%84_%D8%B7%D9%88%D8%B1%D9%8A>
+- [ar] تلوث نهر الفرات <https://ar.wikipedia.org/wiki/%D8%AA%D9%84%D9%88%D8%AB_%D9%86%D9%87%D8%B1_%D8%A7%D9%84%D9%81%D8%B1%D8%A7%D8%AA>
+- [ar] ثيودور إتش شوارتز <https://ar.wikipedia.org/wiki/%D8%AB%D9%8A%D9%88%D8%AF%D9%88%D8%B1_%D8%A5%D8%AA%D8%B4_%D8%B4%D9%88%D8%A7%D8%B1%D8%AA%D8%B2>
+- [ar] جو أوليفر (سياسي) <https://ar.wikipedia.org/wiki/%D8%AC%D9%88_%D8%A3%D9%88%D9%84%D9%8A%D9%81%D8%B1_(%D8%B3%D9%8A%D8%A7%D8%B3%D9%8A)>
+- [ar] حمداوة (أولاد عيسى أولاد موسى) <https://ar.wikipedia.org/wiki/%D8%AD%D9%85%D8%AF%D8%A7%D9%88%D8%A9_(%D8%A3%D9%88%D9%84%D8%A7%D8%AF_%D8%B9%D9%8A%D8%B3%D9%89_%D8%A3%D9%88%D9%84%D8%A7%D8%AF_%D9%85%D9%88%D8%B3%D9%89)>
+- [ar] دون برودي <https://ar.wikipedia.org/wiki/%D8%AF%D9%88%D9%86_%D8%A8%D8%B1%D9%88%D8%AF%D9%8A>
+- [ar] روي أغواس <https://ar.wikipedia.org/wiki/%D8%B1%D9%88%D9%8A_%D8%A3%D8%BA%D9%88%D8%A7%D8%B3>
+- [ar] سكرية (وعاء) <https://ar.wikipedia.org/wiki/%D8%B3%D9%83%D8%B1%D9%8A%D8%A9_(%D9%88%D8%B9%D8%A7%D8%A1)>
+- [ar] صوفيا دوليب سينغ <https://ar.wikipedia.org/wiki/%D8%B5%D9%88%D9%81%D9%8A%D8%A7_%D8%AF%D9%88%D9%84%D9%8A%D8%A8_%D8%B3%D9%8A%D9%86%D8%BA>
+- [ar] عبد العزيز بن عبد الرحمن المنصور <https://ar.wikipedia.org/wiki/%D8%B9%D8%A8%D8%AF_%D8%A7%D9%84%D8%B9%D8%B2%D9%8A%D8%B2_%D8%A8%D9%86_%D8%B9%D8%A8%D8%AF_%D8%A7%D9%84%D8%B1%D8%AD%D9%85%D9%86_%D8%A7%D9%84%D9%85%D9%86%D8%B5%D9%88%D8%B1>
+- [ar] عين ابزيز (الزاوية) <https://ar.wikipedia.org/wiki/%D8%B9%D9%8A%D9%86_%D8%A7%D8%A8%D8%B2%D9%8A%D8%B2_(%D8%A7%D9%84%D8%B2%D8%A7%D9%88%D9%8A%D8%A9)>
+- [ar] غافين هانت <https://ar.wikipedia.org/wiki/%D8%BA%D8%A7%D9%81%D9%8A%D9%86_%D9%87%D8%A7%D9%86%D8%AA>
+- [ar] فريتز شتراسمان <https://ar.wikipedia.org/wiki/%D9%81%D8%B1%D9%8A%D8%AA%D8%B2_%D8%B4%D8%AA%D8%B1%D8%A7%D8%B3%D9%85%D8%A7%D9%86>
+- [ar] فنون مرئية <https://ar.wikipedia.org/wiki/%D9%81%D9%86%D9%88%D9%86_%D9%85%D8%B1%D8%A6%D9%8A%D8%A9>
+- [ar] قائمة العطل الرسمية في إيران <https://ar.wikipedia.org/wiki/%D9%82%D8%A7%D8%A6%D9%85%D8%A9_%D8%A7%D9%84%D8%B9%D8%B7%D9%84_%D8%A7%D9%84%D8%B1%D8%B3%D9%85%D9%8A%D8%A9_%D9%81%D9%8A_%D8%A5%D9%8A%D8%B1%D8%A7%D9%86>
+- [ar] كارل هان <https://ar.wikipedia.org/wiki/%D9%83%D8%A7%D8%B1%D9%84_%D9%87%D8%A7%D9%86>
+- [ar] كيفن كولينز (لاعب كرة قاعدة) <https://ar.wikipedia.org/wiki/%D9%83%D9%8A%D9%81%D9%86_%D9%83%D9%88%D9%84%D9%8A%D9%86%D8%B2_(%D9%84%D8%A7%D8%B9%D8%A8_%D9%83%D8%B1%D8%A9_%D9%82%D8%A7%D8%B9%D8%AF%D8%A9)>
+- [ar] مؤتمر عالمي للمثقفين من أجل السلام <https://ar.wikipedia.org/wiki/%D9%85%D8%A4%D8%AA%D9%85%D8%B1_%D8%B9%D8%A7%D9%84%D9%85%D9%8A_%D9%84%D9%84%D9%85%D8%AB%D9%82%D9%81%D9%8A%D9%86_%D9%85%D9%86_%D8%A3%D8%AC%D9%84_%D8%A7%D9%84%D8%B3%D9%84%D8%A7%D9%85>
+- [ar] معركة الدلنج الثانية <https://ar.wikipedia.org/wiki/%D9%85%D8%B9%D8%B1%D9%83%D8%A9_%D8%A7%D9%84%D8%AF%D9%84%D9%86%D8%AC_%D8%A7%D9%84%D8%AB%D8%A7%D9%86%D9%8A%D8%A9>
+- [ar] ملعب شنجن <https://ar.wikipedia.org/wiki/%D9%85%D9%84%D8%B9%D8%A8_%D8%B4%D9%86%D8%AC%D9%86>
+- [ar] مهران کاردار <https://ar.wikipedia.org/wiki/%D9%85%D9%87%D8%B1%D8%A7%D9%86_%DA%A9%D8%A7%D8%B1%D8%AF%D8%A7%D8%B1>
+- [arc] ܐܠ ܓܪܝܩܘ <https://arc.wikipedia.org/wiki/%DC%90%DC%A0_%DC%93%DC%AA%DC%9D%DC%A9%DC%98>
+- [arc] ܒܪܩܩܐ ܕܡܟܣܝܩܘ <https://arc.wikipedia.org/wiki/%DC%92%DC%AA%DC%A9%DC%A9%DC%90_%DC%95%DC%A1%DC%9F%DC%A3%DC%9D%DC%A9%DC%98>
+- [arc] ܓܒܐ ܕܦܘܪܩܢܐ ܕܐܬܘܪ <https://arc.wikipedia.org/wiki/%DC%93%DC%92%DC%90_%DC%95%DC%A6%DC%98%DC%AA%DC%A9%DC%A2%DC%90_%DC%95%DC%90%DC%AC%DC%98%DC%AA>
+- [arc] ܘܐܪܣܘ <https://arc.wikipedia.org/wiki/%DC%98%DC%90%DC%AA%DC%A3%DC%98>
+- [arc] ܟܪܘܙܘܬܐ ܕܡܬܝ <https://arc.wikipedia.org/wiki/%DC%9F%DC%AA%DC%98%DC%99%DC%98%DC%AC%DC%90_%DC%95%DC%A1%DC%AC%DC%9D>
+- [arc] ܡܘܪܝܛܢܝܐ <https://arc.wikipedia.org/wiki/%DC%A1%DC%98%DC%AA%DC%9D%DC%9B%DC%A2%DC%9D%DC%90>
+- [arc] ܡܙܝܥܢܐ ܕܝܩܕܐ ܓܘܝܐ <https://arc.wikipedia.org/wiki/%DC%A1%DC%99%DC%9D%DC%A5%DC%A2%DC%90_%DC%95%DC%9D%DC%A9%DC%95%DC%90_%DC%93%DC%98%DC%9D%DC%90>
+- [arc] ܣܘܪܓܕܐ ܓܪܝܓܘܪܝܐ <https://arc.wikipedia.org/wiki/%DC%A3%DC%98%DC%AA%DC%93%DC%95%DC%90_%DC%93%DC%AA%DC%9D%DC%93%DC%98%DC%AA%DC%9D%DC%90>
+- [arc] ܩܝܒܩ (ܗܘܦܪܟܝܐ) <https://arc.wikipedia.org/wiki/%DC%A9%DC%9D%DC%92%DC%A9_(%DC%97%DC%98%DC%A6%DC%AA%DC%9F%DC%9D%DC%90)>
+- [arc] 8 ܒܬܫܪܝܢ ܐܚܪܝ <https://arc.wikipedia.org/wiki/8_%DC%92%DC%AC%DC%AB%DC%AA%DC%9D%DC%A2_%DC%90%DC%9A%DC%AA%DC%9D>
+- [bn] আন্তোনিও আদান <https://bn.wikipedia.org/wiki/%E0%A6%86%E0%A6%A8%E0%A7%8D%E0%A6%A4%E0%A7%8B%E0%A6%A8%E0%A6%BF%E0%A6%93_%E0%A6%86%E0%A6%A6%E0%A6%BE%E0%A6%A8>
+- [bn] ইবরাহিম ইবনে সালেহ আল-হুসাইনি <https://bn.wikipedia.org/wiki/%E0%A6%87%E0%A6%AC%E0%A6%B0%E0%A6%BE%E0%A6%B9%E0%A6%BF%E0%A6%AE_%E0%A6%87%E0%A6%AC%E0%A6%A8%E0%A7%87_%E0%A6%B8%E0%A6%BE%E0%A6%B2%E0%A7%87%E0%A6%B9_%E0%A6%86%E0%A6%B2-%E0%A6%B9%E0%A7%81%E0%A6%B8%E0%A6%BE%E0%A6%87%E0%A6%A8%E0%A6%BF>
+- [bn] তৃতীয় জন (সুইডেন) <https://bn.wikipedia.org/wiki/%E0%A6%A4%E0%A7%83%E0%A6%A4%E0%A7%80%E0%A6%AF%E0%A6%BC_%E0%A6%9C%E0%A6%A8_(%E0%A6%B8%E0%A7%81%E0%A6%87%E0%A6%A1%E0%A7%87%E0%A6%A8)>
+- [bn] বাভারিয়া <https://bn.wikipedia.org/wiki/%E0%A6%AC%E0%A6%BE%E0%A6%AD%E0%A6%BE%E0%A6%B0%E0%A6%BF%E0%A6%AF%E0%A6%BC%E0%A6%BE>
+- [bn] বেগুসরাই জাদুঘর <https://bn.wikipedia.org/wiki/%E0%A6%AC%E0%A7%87%E0%A6%97%E0%A7%81%E0%A6%B8%E0%A6%B0%E0%A6%BE%E0%A6%87_%E0%A6%9C%E0%A6%BE%E0%A6%A6%E0%A7%81%E0%A6%98%E0%A6%B0>
+- [bn] রুথভিকা শিবাণী <https://bn.wikipedia.org/wiki/%E0%A6%B0%E0%A7%81%E0%A6%A5%E0%A6%AD%E0%A6%BF%E0%A6%95%E0%A6%BE_%E0%A6%B6%E0%A6%BF%E0%A6%AC%E0%A6%BE%E0%A6%A3%E0%A7%80>
+- [bn] শশিভূষণ মান্না <https://bn.wikipedia.org/wiki/%E0%A6%B6%E0%A6%B6%E0%A6%BF%E0%A6%AD%E0%A7%82%E0%A6%B7%E0%A6%A3_%E0%A6%AE%E0%A6%BE%E0%A6%A8%E0%A7%8D%E0%A6%A8%E0%A6%BE>
+- [bo] ཀཋ་མཎྚ་ <https://bo.wikipedia.org/wiki/%E0%BD%80%E0%BD%8B%E0%BC%8B%E0%BD%98%E0%BD%8E%E0%BE%9A%E0%BC%8B>
+- [bo] ཀཱ་མ་ཅནྡྲ་ <https://bo.wikipedia.org/wiki/%E0%BD%80%E0%BD%B1%E0%BC%8B%E0%BD%98%E0%BC%8B%E0%BD%85%E0%BD%93%E0%BE%A1%E0%BE%B2%E0%BC%8B>
+- [bo] ཉ་སྟོང་བརྒྱད་གསུམ་ <https://bo.wikipedia.org/wiki/%E0%BD%89%E0%BC%8B%E0%BD%A6%E0%BE%9F%E0%BD%BC%E0%BD%84%E0%BC%8B%E0%BD%96%E0%BD%A2%E0%BE%92%E0%BE%B1%E0%BD%91%E0%BC%8B%E0%BD%82%E0%BD%A6%E0%BD%B4%E0%BD%98%E0%BC%8B>
+- [bo] བོད་ཡིག:ཝེ་ཁེའི་སྨྱོན་སྦྱོར། <https://bo.wikipedia.org/wiki/%E0%BD%96%E0%BD%BC%E0%BD%91%E0%BC%8B%E0%BD%A1%E0%BD%B2%E0%BD%82:%E0%BD%9D%E0%BD%BA%E0%BC%8B%E0%BD%81%E0%BD%BA%E0%BD%A0%E0%BD%B2%E0%BC%8B%E0%BD%A6%E0%BE%A8%E0%BE%B1%E0%BD%BC%E0%BD%93%E0%BC%8B%E0%BD%A6%E0%BE%A6%E0%BE%B1%E0%BD%BC%E0%BD%A2%E0%BC%8D>
+- [bo] འཇིག་རྟེན་འབར་གས་ཆེན་པོ། <https://bo.wikipedia.org/wiki/%E0%BD%A0%E0%BD%87%E0%BD%B2%E0%BD%82%E0%BC%8B%E0%BD%A2%E0%BE%9F%E0%BD%BA%E0%BD%93%E0%BC%8B%E0%BD%A0%E0%BD%96%E0%BD%A2%E0%BC%8B%E0%BD%82%E0%BD%A6%E0%BC%8B%E0%BD%86%E0%BD%BA%E0%BD%93%E0%BC%8B%E0%BD%94%E0%BD%BC%E0%BC%8D>
+- [bo] རོ་ལངས་གསེར་སྒྲུབ་ཀྱི་སྒྲུང་། <https://bo.wikipedia.org/wiki/%E0%BD%A2%E0%BD%BC%E0%BC%8B%E0%BD%A3%E0%BD%84%E0%BD%A6%E0%BC%8B%E0%BD%82%E0%BD%A6%E0%BD%BA%E0%BD%A2%E0%BC%8B%E0%BD%A6%E0%BE%92%E0%BE%B2%E0%BD%B4%E0%BD%96%E0%BC%8B%E0%BD%80%E0%BE%B1%E0%BD%B2%E0%BC%8B%E0%BD%A6%E0%BE%92%E0%BE%B2%E0%BD%B4%E0%BD%84%E0%BC%8B%E0%BC%8D>
+- [bo] སེམས་དཔའ་ཆེན་པོ། <https://bo.wikipedia.org/wiki/%E0%BD%A6%E0%BD%BA%E0%BD%98%E0%BD%A6%E0%BC%8B%E0%BD%91%E0%BD%94%E0%BD%A0%E0%BC%8B%E0%BD%86%E0%BD%BA%E0%BD%93%E0%BC%8B%E0%BD%94%E0%BD%BC%E0%BC%8D>
+- [bo] སེམས་ཙམ་རྣམ་བདེན་རྫུན་གཉིས་ཀྱི་ཁྱད་པར་ <https://bo.wikipedia.org/wiki/%E0%BD%A6%E0%BD%BA%E0%BD%98%E0%BD%A6%E0%BC%8B%E0%BD%99%E0%BD%98%E0%BC%8B%E0%BD%A2%E0%BE%A3%E0%BD%98%E0%BC%8B%E0%BD%96%E0%BD%91%E0%BD%BA%E0%BD%93%E0%BC%8B%E0%BD%A2%E0%BE%AB%E0%BD%B4%E0%BD%93%E0%BC%8B%E0%BD%82%E0%BD%89%E0%BD%B2%E0%BD%A6%E0%BC%8B%E0%BD%80%E0%BE%B1%E0%BD%B2%E0%BC%8B%E0%BD%81%E0%BE%B1%E0%BD%91%E0%BC%8B%E0%BD%94%E0%BD%A2%E0%BC%8B>
+- [bo] སྒྲོན་མ་གསལ་བར་བྱེད་པ་ཞེས་བྱ་བའི་རྒྱ་ཆེར་བཤད་པ། <https://bo.wikipedia.org/wiki/%E0%BD%A6%E0%BE%92%E0%BE%B2%E0%BD%BC%E0%BD%93%E0%BC%8B%E0%BD%98%E0%BC%8B%E0%BD%82%E0%BD%A6%E0%BD%A3%E0%BC%8B%E0%BD%96%E0%BD%A2%E0%BC%8B%E0%BD%96%E0%BE%B1%E0%BD%BA%E0%BD%91%E0%BC%8B%E0%BD%94%E0%BC%8B%E0%BD%9E%E0%BD%BA%E0%BD%A6%E0%BC%8B%E0%BD%96%E0%BE%B1%E0%BC%8B%E0%BD%96%E0%BD%A0%E0%BD%B2%E0%BC%8B%E0%BD%A2%E0%BE%92%E0%BE%B1%E0%BC%8B%E0%BD%86%E0%BD%BA%E0%BD%A2%E0%BC%8B%E0%BD%96%E0%BD%A4%E0%BD%91%E0%BC%8B%E0%BD%94%E0%BC%8D>
+- [bo] སྤྱོད་པའི་གླུའི་འགྲེལ་པ། <https://bo.wikipedia.org/wiki/%E0%BD%A6%E0%BE%A4%E0%BE%B1%E0%BD%BC%E0%BD%91%E0%BC%8B%E0%BD%94%E0%BD%A0%E0%BD%B2%E0%BC%8B%E0%BD%82%E0%BE%B3%E0%BD%B4%E0%BD%A0%E0%BD%B2%E0%BC%8B%E0%BD%A0%E0%BD%82%E0%BE%B2%E0%BD%BA%E0%BD%A3%E0%BC%8B%E0%BD%94%E0%BC%8D>
+- [bo] སྨོན་ལམ་ཆེན་མོ། <https://bo.wikipedia.org/wiki/%E0%BD%A6%E0%BE%A8%E0%BD%BC%E0%BD%93%E0%BC%8B%E0%BD%A3%E0%BD%98%E0%BC%8B%E0%BD%86%E0%BD%BA%E0%BD%93%E0%BC%8B%E0%BD%98%E0%BD%BC%E0%BC%8D>
+- [bo] ཧོ་ནམ་ཧུར་པའི་མའི་སའི་ལྷ་ཁང་ <https://bo.wikipedia.org/wiki/%E0%BD%A7%E0%BD%BC%E0%BC%8B%E0%BD%93%E0%BD%98%E0%BC%8B%E0%BD%A7%E0%BD%B4%E0%BD%A2%E0%BC%8B%E0%BD%94%E0%BD%A0%E0%BD%B2%E0%BC%8B%E0%BD%98%E0%BD%A0%E0%BD%B2%E0%BC%8B%E0%BD%A6%E0%BD%A0%E0%BD%B2%E0%BC%8B%E0%BD%A3%E0%BE%B7%E0%BC%8B%E0%BD%81%E0%BD%84%E0%BC%8B>
+- [chr] ᎦᎶᏍᎬ ᎦᏓ <https://chr.wikipedia.org/wiki/%E1%8E%A6%E1%8E%B6%E1%8F%8D%E1%8E%AC_%E1%8E%A6%E1%8F%93>
+- [chr] ᎦᏃᎸᏍᎩ ᎠᎦᏍᎩ <https://chr.wikipedia.org/wiki/%E1%8E%A6%E1%8F%83%E1%8E%B8%E1%8F%8D%E1%8E%A9_%E1%8E%A0%E1%8E%A6%E1%8F%8D%E1%8E%A9>
+- [chr] ᏲᎭᏂ ᏎᏆᏍᏘᎠᏂ ᏆᎩ <https://chr.wikipedia.org/wiki/%E1%8F%B2%E1%8E%AD%E1%8F%82_%E1%8F%8E%E1%8F%86%E1%8F%8D%E1%8F%98%E1%8E%A0%E1%8F%82_%E1%8F%86%E1%8E%A9>
+- [el] Άτλι Γκρέγκερσεν <https://el.wikipedia.org/wiki/%CE%86%CF%84%CE%BB%CE%B9_%CE%93%CE%BA%CF%81%CE%AD%CE%B3%CE%BA%CE%B5%CF%81%CF%83%CE%B5%CE%BD>
+- [el] Γρηνοκίτης <https://el.wikipedia.org/wiki/%CE%93%CF%81%CE%B7%CE%BD%CE%BF%CE%BA%CE%AF%CF%84%CE%B7%CF%82>
+- [el] Δομή Ανάλυσης Εργασιών <https://el.wikipedia.org/wiki/%CE%94%CE%BF%CE%BC%CE%AE_%CE%91%CE%BD%CE%AC%CE%BB%CF%85%CF%83%CE%B7%CF%82_%CE%95%CF%81%CE%B3%CE%B1%CF%83%CE%B9%CF%8E%CE%BD>
+- [el] Ειδικό ερασιτεχνικό πρωτάθλημα ποδοσφαίρου 2014 <https://el.wikipedia.org/wiki/%CE%95%CE%B9%CE%B4%CE%B9%CE%BA%CF%8C_%CE%B5%CF%81%CE%B1%CF%83%CE%B9%CF%84%CE%B5%CF%87%CE%BD%CE%B9%CE%BA%CF%8C_%CF%80%CF%81%CF%89%CF%84%CE%AC%CE%B8%CE%BB%CE%B7%CE%BC%CE%B1_%CF%80%CE%BF%CE%B4%CE%BF%CF%83%CF%86%CE%B1%CE%AF%CF%81%CE%BF%CF%85_2014>
+- [el] Λουδοβίκος Ερρίκος του Νάσσαου-Ντίλενμπουργκ <https://el.wikipedia.org/wiki/%CE%9B%CE%BF%CF%85%CE%B4%CE%BF%CE%B2%CE%AF%CE%BA%CE%BF%CF%82_%CE%95%CF%81%CF%81%CE%AF%CE%BA%CE%BF%CF%82_%CF%84%CE%BF%CF%85_%CE%9D%CE%AC%CF%83%CF%83%CE%B1%CE%BF%CF%85-%CE%9D%CF%84%CE%AF%CE%BB%CE%B5%CE%BD%CE%BC%CF%80%CE%BF%CF%85%CF%81%CE%B3%CE%BA>
+- [el] Σπούτνικ 2 <https://el.wikipedia.org/wiki/%CE%A3%CF%80%CE%BF%CF%8D%CF%84%CE%BD%CE%B9%CE%BA_2>
+- [el] Συμφορές του πολέμου <https://el.wikipedia.org/wiki/%CE%A3%CF%85%CE%BC%CF%86%CE%BF%CF%81%CE%AD%CF%82_%CF%84%CE%BF%CF%85_%CF%80%CE%BF%CE%BB%CE%AD%CE%BC%CE%BF%CF%85>
+- [el] Υγρόν πυρ <https://el.wikipedia.org/wiki/%CE%A5%CE%B3%CF%81%CF%8C%CE%BD_%CF%80%CF%85%CF%81>
+- [el] Φώτης Λαμπρόπουλος (καλαθοσφαιριστής) <https://el.wikipedia.org/wiki/%CE%A6%CF%8E%CF%84%CE%B7%CF%82_%CE%9B%CE%B1%CE%BC%CF%80%CF%81%CF%8C%CF%80%CE%BF%CF%85%CE%BB%CE%BF%CF%82_(%CE%BA%CE%B1%CE%BB%CE%B1%CE%B8%CE%BF%CF%83%CF%86%CE%B1%CE%B9%CF%81%CE%B9%CF%83%CF%84%CE%AE%CF%82)>
+- [el] Χάγκεν <https://el.wikipedia.org/wiki/%CE%A7%CE%AC%CE%B3%CE%BA%CE%B5%CE%BD>
+- [el] Venom (ταινία) <https://el.wikipedia.org/wiki/Venom_(%CF%84%CE%B1%CE%B9%CE%BD%CE%AF%CE%B1)>
+- [en] 1905–06 Manchester City F.C. season <https://en.wikipedia.org/wiki/1905%E2%80%9306_Manchester_City_F.C._season>
+- [en] Amos Msekandiana <https://en.wikipedia.org/wiki/Amos_Msekandiana>
+- [en] Boney (TV series) <https://en.wikipedia.org/wiki/Boney_(TV_series)>
+- [en] Cessna Citation Sovereign <https://en.wikipedia.org/wiki/Cessna_Citation_Sovereign>
+- [en] Dengfeng <https://en.wikipedia.org/wiki/Dengfeng>
+- [en] Frank Hornstein <https://en.wikipedia.org/wiki/Frank_Hornstein>
+- [en] Gerhard Tweraser <https://en.wikipedia.org/wiki/Gerhard_Tweraser>
+- [en] HD 215497 <https://en.wikipedia.org/wiki/HD_215497>
+- [en] Happy, Texas <https://en.wikipedia.org/wiki/Happy,_Texas>
+- [en] Hierarchical INTegration <https://en.wikipedia.org/wiki/Hierarchical_INTegration>
+- [en] Hilal Hilal <https://en.wikipedia.org/wiki/Hilal_Hilal>
+- [en] IJsselmonde (village) <https://en.wikipedia.org/wiki/IJsselmonde_(village)>
+- [en] If I Were You (Kasey Chambers song) <https://en.wikipedia.org/wiki/If_I_Were_You_(Kasey_Chambers_song)>
+- [en] Isopentane <https://en.wikipedia.org/wiki/Isopentane>
+- [en] Joan Baez (album) <https://en.wikipedia.org/wiki/Joan_Baez_(album)>
+- [en] Jordan Nobles <https://en.wikipedia.org/wiki/Jordan_Nobles>
+- [en] Lajos Marton <https://en.wikipedia.org/wiki/Lajos_Marton>
+- [en] Lambda Delta Sigma (Concordia) <https://en.wikipedia.org/wiki/Lambda_Delta_Sigma_(Concordia)>
+- [en] List of people executed in Delaware <https://en.wikipedia.org/wiki/List_of_people_executed_in_Delaware>
+- [en] Lockinge <https://en.wikipedia.org/wiki/Lockinge>
+- [en] Mark Shreeve <https://en.wikipedia.org/wiki/Mark_Shreeve>
+- [en] Mjøndalen Station <https://en.wikipedia.org/wiki/Mj%C3%B8ndalen_Station>
+- [en] Neoproscinetes <https://en.wikipedia.org/wiki/Neoproscinetes>
+- [en] Nilphamari Govt. College <https://en.wikipedia.org/wiki/Nilphamari_Govt._College>
+- [en] Palacio del Duque de Uceda (Plaza de Colón) <https://en.wikipedia.org/wiki/Palacio_del_Duque_de_Uceda_(Plaza_de_Col%C3%B3n)>
+- [en] Reverse cholesterol transport <https://en.wikipedia.org/wiki/Reverse_cholesterol_transport>
+- [en] Saul Levitt <https://en.wikipedia.org/wiki/Saul_Levitt>
+- [en] Savo Township, Brown County, South Dakota <https://en.wikipedia.org/wiki/Savo_Township,_Brown_County,_South_Dakota>
+- [en] Thomas Poulter <https://en.wikipedia.org/wiki/Thomas_Poulter>
+- [en] Tuculet <https://en.wikipedia.org/wiki/Tuculet>
+- [gu] ઉત્પતિ એકાદશી <https://gu.wikipedia.org/wiki/%E0%AA%89%E0%AA%A4%E0%AB%8D%E0%AA%AA%E0%AA%A4%E0%AA%BF_%E0%AA%8F%E0%AA%95%E0%AA%BE%E0%AA%A6%E0%AA%B6%E0%AB%80>
+- [gu] ઓભા (તા.હાંસોટ) <https://gu.wikipedia.org/wiki/%E0%AA%93%E0%AA%AD%E0%AA%BE_(%E0%AA%A4%E0%AA%BE.%E0%AA%B9%E0%AA%BE%E0%AA%82%E0%AA%B8%E0%AB%8B%E0%AA%9F)>
+- [gu] કુમેઠા <https://gu.wikipedia.org/wiki/%E0%AA%95%E0%AB%81%E0%AA%AE%E0%AB%87%E0%AA%A0%E0%AA%BE>
+- [gu] ગાયસાવર <https://gu.wikipedia.org/wiki/%E0%AA%97%E0%AA%BE%E0%AA%AF%E0%AA%B8%E0%AA%BE%E0%AA%B5%E0%AA%B0>
+- [gu] જેઠ વદ ૧૪ <https://gu.wikipedia.org/wiki/%E0%AA%9C%E0%AB%87%E0%AA%A0_%E0%AA%B5%E0%AA%A6_%E0%AB%A7%E0%AB%AA>
+- [gu] તુરખેડા <https://gu.wikipedia.org/wiki/%E0%AA%A4%E0%AB%81%E0%AA%B0%E0%AA%96%E0%AB%87%E0%AA%A1%E0%AA%BE>
+- [gu] મહારાણી ચીમનાબાઈ <https://gu.wikipedia.org/wiki/%E0%AA%AE%E0%AA%B9%E0%AA%BE%E0%AA%B0%E0%AA%BE%E0%AA%A3%E0%AB%80_%E0%AA%9A%E0%AB%80%E0%AA%AE%E0%AA%A8%E0%AA%BE%E0%AA%AC%E0%AA%BE%E0%AA%88>
+- [gu] માઝમ બંધ <https://gu.wikipedia.org/wiki/%E0%AA%AE%E0%AA%BE%E0%AA%9D%E0%AA%AE_%E0%AA%AC%E0%AA%82%E0%AA%A7>
+- [gu] વડોદ (તા. દસ્ક્રોઇ) <https://gu.wikipedia.org/wiki/%E0%AA%B5%E0%AA%A1%E0%AB%8B%E0%AA%A6_(%E0%AA%A4%E0%AA%BE._%E0%AA%A6%E0%AA%B8%E0%AB%8D%E0%AA%95%E0%AB%8D%E0%AA%B0%E0%AB%8B%E0%AA%87)>
+- [gu] સરદાર પટેલ સ્મારક ભવન <https://gu.wikipedia.org/wiki/%E0%AA%B8%E0%AA%B0%E0%AA%A6%E0%AA%BE%E0%AA%B0_%E0%AA%AA%E0%AA%9F%E0%AB%87%E0%AA%B2_%E0%AA%B8%E0%AB%8D%E0%AA%AE%E0%AA%BE%E0%AA%B0%E0%AA%95_%E0%AA%AD%E0%AA%B5%E0%AA%A8>
+- [he] ארונגו <https://he.wikipedia.org/wiki/%D7%90%D7%A8%D7%95%D7%A0%D7%92%D7%95>
+- [he] באבל בובל <https://he.wikipedia.org/wiki/%D7%91%D7%90%D7%91%D7%9C_%D7%91%D7%95%D7%91%D7%9C>
+- [he] בדיוק כמו הירח <https://he.wikipedia.org/wiki/%D7%91%D7%93%D7%99%D7%95%D7%A7_%D7%9B%D7%9E%D7%95_%D7%94%D7%99%D7%A8%D7%97>
+- [he] גוגול: ההתחלה <https://he.wikipedia.org/wiki/%D7%92%D7%95%D7%92%D7%95%D7%9C:_%D7%94%D7%94%D7%AA%D7%97%D7%9C%D7%94>
+- [he] האריה הרעב משליך את עצמו על האנטילופה <https://he.wikipedia.org/wiki/%D7%94%D7%90%D7%A8%D7%99%D7%94_%D7%94%D7%A8%D7%A2%D7%91_%D7%9E%D7%A9%D7%9C%D7%99%D7%9A_%D7%90%D7%AA_%D7%A2%D7%A6%D7%9E%D7%95_%D7%A2%D7%9C_%D7%94%D7%90%D7%A0%D7%98%D7%99%D7%9C%D7%95%D7%A4%D7%94>
+- [he] הווטרבויז <https://he.wikipedia.org/wiki/%D7%94%D7%95%D7%95%D7%98%D7%A8%D7%91%D7%95%D7%99%D7%96>
+- [he] הרדיו של סבתא <https://he.wikipedia.org/wiki/%D7%94%D7%A8%D7%93%D7%99%D7%95_%D7%A9%D7%9C_%D7%A1%D7%91%D7%AA%D7%90>
+- [he] חמישים גוונים של שחרור (סרט) <https://he.wikipedia.org/wiki/%D7%97%D7%9E%D7%99%D7%A9%D7%99%D7%9D_%D7%92%D7%95%D7%95%D7%A0%D7%99%D7%9D_%D7%A9%D7%9C_%D7%A9%D7%97%D7%A8%D7%95%D7%A8_(%D7%A1%D7%A8%D7%98)>
+- [he] חסידות סטוטשין <https://he.wikipedia.org/wiki/%D7%97%D7%A1%D7%99%D7%93%D7%95%D7%AA_%D7%A1%D7%98%D7%95%D7%98%D7%A9%D7%99%D7%9F>
+- [he] יעל ואן דר ואודן <https://he.wikipedia.org/wiki/%D7%99%D7%A2%D7%9C_%D7%95%D7%90%D7%9F_%D7%93%D7%A8_%D7%95%D7%90%D7%95%D7%93%D7%9F>
+- [he] מחזור כישור הזמן – דמויות משנה <https://he.wikipedia.org/wiki/%D7%9E%D7%97%D7%96%D7%95%D7%A8_%D7%9B%D7%99%D7%A9%D7%95%D7%A8_%D7%94%D7%96%D7%9E%D7%9F_%E2%80%93_%D7%93%D7%9E%D7%95%D7%99%D7%95%D7%AA_%D7%9E%D7%A9%D7%A0%D7%94>
+- [he] מרכז גוטניק <https://he.wikipedia.org/wiki/%D7%9E%D7%A8%D7%9B%D7%96_%D7%92%D7%95%D7%98%D7%A0%D7%99%D7%A7>
+- [he] מרקש <https://he.wikipedia.org/wiki/%D7%9E%D7%A8%D7%A7%D7%A9>
+- [he] מתייה פלמיני <https://he.wikipedia.org/wiki/%D7%9E%D7%AA%D7%99%D7%99%D7%94_%D7%A4%D7%9C%D7%9E%D7%99%D7%A0%D7%99>
+- [he] סרדאר דורסון <https://he.wikipedia.org/wiki/%D7%A1%D7%A8%D7%93%D7%90%D7%A8_%D7%93%D7%95%D7%A8%D7%A1%D7%95%D7%9F>
+- [he] עלי ח'טיב <https://he.wikipedia.org/wiki/%D7%A2%D7%9C%D7%99_%D7%97%27%D7%98%D7%99%D7%91>
+- [he] פייסל, מלך ערב הסעודית <https://he.wikipedia.org/wiki/%D7%A4%D7%99%D7%99%D7%A1%D7%9C,_%D7%9E%D7%9C%D7%9A_%D7%A2%D7%A8%D7%91_%D7%94%D7%A1%D7%A2%D7%95%D7%93%D7%99%D7%AA>
+- [he] צ'יוטה <https://he.wikipedia.org/wiki/%D7%A6%27%D7%99%D7%95%D7%98%D7%94>
+- [he] רוברטו טראסאורס <https://he.wikipedia.org/wiki/%D7%A8%D7%95%D7%91%D7%A8%D7%98%D7%95_%D7%98%D7%A8%D7%90%D7%A1%D7%90%D7%95%D7%A8%D7%A1>
+- [he] שחמט בישראל <https://he.wikipedia.org/wiki/%D7%A9%D7%97%D7%9E%D7%98_%D7%91%D7%99%D7%A9%D7%A8%D7%90%D7%9C>
+- [he] שיטת מונטסורי <https://he.wikipedia.org/wiki/%D7%A9%D7%99%D7%98%D7%AA_%D7%9E%D7%95%D7%A0%D7%98%D7%A1%D7%95%D7%A8%D7%99>
+- [he] DMSP <https://he.wikipedia.org/wiki/DMSP>
+- [hi] अकाशी कैक्यो पुल <https://hi.wikipedia.org/wiki/%E0%A4%85%E0%A4%95%E0%A4%BE%E0%A4%B6%E0%A5%80_%E0%A4%95%E0%A5%88%E0%A4%95%E0%A5%8D%E0%A4%AF%E0%A5%8B_%E0%A4%AA%E0%A5%81%E0%A4%B2>
+- [hi] इज़राइल की संस्कृति <https://hi.wikipedia.org/wiki/%E0%A4%87%E0%A4%9C%E0%A4%BC%E0%A4%B0%E0%A4%BE%E0%A4%87%E0%A4%B2_%E0%A4%95%E0%A5%80_%E0%A4%B8%E0%A4%82%E0%A4%B8%E0%A5%8D%E0%A4%95%E0%A5%83%E0%A4%A4%E0%A4%BF>
+- [hi] ईलिंग <https://hi.wikipedia.org/wiki/%E0%A4%88%E0%A4%B2%E0%A4%BF%E0%A4%82%E0%A4%97>
+- [hi] ओयो रूम्स <https://hi.wikipedia.org/wiki/%E0%A4%93%E0%A4%AF%E0%A5%8B_%E0%A4%B0%E0%A5%82%E0%A4%AE%E0%A5%8D%E0%A4%B8>
+- [hi] कसेरुआ,संभल (मुरादाबाद) <https://hi.wikipedia.org/wiki/%E0%A4%95%E0%A4%B8%E0%A5%87%E0%A4%B0%E0%A5%81%E0%A4%86,%E0%A4%B8%E0%A4%82%E0%A4%AD%E0%A4%B2_(%E0%A4%AE%E0%A5%81%E0%A4%B0%E0%A4%BE%E0%A4%A6%E0%A4%BE%E0%A4%AC%E0%A4%BE%E0%A4%A6)>
+- [hi] कॉर्पस जुरिस सिविलिस <https://hi.wikipedia.org/wiki/%E0%A4%95%E0%A5%89%E0%A4%B0%E0%A5%8D%E0%A4%AA%E0%A4%B8_%E0%A4%9C%E0%A5%81%E0%A4%B0%E0%A4%BF%E0%A4%B8_%E0%A4%B8%E0%A4%BF%E0%A4%B5%E0%A4%BF%E0%A4%B2%E0%A4%BF%E0%A4%B8>
+- [hi] जुहू चौपाटी <https://hi.wikipedia.org/wiki/%E0%A4%9C%E0%A5%81%E0%A4%B9%E0%A5%82_%E0%A4%9A%E0%A5%8C%E0%A4%AA%E0%A4%BE%E0%A4%9F%E0%A5%80>
+- [hi] तेंग्युर <https://hi.wikipedia.org/wiki/%E0%A4%A4%E0%A5%87%E0%A4%82%E0%A4%97%E0%A5%8D%E0%A4%AF%E0%A5%81%E0%A4%B0>
+- [hi] नाथन एंडरसन <https://hi.wikipedia.org/wiki/%E0%A4%A8%E0%A4%BE%E0%A4%A5%E0%A4%A8_%E0%A4%8F%E0%A4%82%E0%A4%A1%E0%A4%B0%E0%A4%B8%E0%A4%A8>
+- [hi] पालू <https://hi.wikipedia.org/wiki/%E0%A4%AA%E0%A4%BE%E0%A4%B2%E0%A5%82>
+- [hi] फाइनल (प्रतियोगिता) <https://hi.wikipedia.org/wiki/%E0%A4%AB%E0%A4%BE%E0%A4%87%E0%A4%A8%E0%A4%B2_(%E0%A4%AA%E0%A5%8D%E0%A4%B0%E0%A4%A4%E0%A4%BF%E0%A4%AF%E0%A5%8B%E0%A4%97%E0%A4%BF%E0%A4%A4%E0%A4%BE)>
+- [hi] बर्नपुर <https://hi.wikipedia.org/wiki/%E0%A4%AC%E0%A4%B0%E0%A5%8D%E0%A4%A8%E0%A4%AA%E0%A5%81%E0%A4%B0>
+- [hi] ब्लेड रनर <https://hi.wikipedia.org/wiki/%E0%A4%AC%E0%A5%8D%E0%A4%B2%E0%A5%87%E0%A4%A1_%E0%A4%B0%E0%A4%A8%E0%A4%B0>
+- [hi] भारतीयकरण <https://hi.wikipedia.org/wiki/%E0%A4%AD%E0%A4%BE%E0%A4%B0%E0%A4%A4%E0%A5%80%E0%A4%AF%E0%A4%95%E0%A4%B0%E0%A4%A3>
+- [hi] सनावद <https://hi.wikipedia.org/wiki/%E0%A4%B8%E0%A4%A8%E0%A4%BE%E0%A4%B5%E0%A4%A6>
+- [hi] साइकस <https://hi.wikipedia.org/wiki/%E0%A4%B8%E0%A4%BE%E0%A4%87%E0%A4%95%E0%A4%B8>
+- [hi] स्कन्दगुप्त <https://hi.wikipedia.org/wiki/%E0%A4%B8%E0%A5%8D%E0%A4%95%E0%A4%A8%E0%A5%8D%E0%A4%A6%E0%A4%97%E0%A5%81%E0%A4%AA%E0%A5%8D%E0%A4%A4>
+- [hi] हैदर क़ुरैशी <https://hi.wikipedia.org/wiki/%E0%A4%B9%E0%A5%88%E0%A4%A6%E0%A4%B0_%E0%A4%95%E0%A4%BC%E0%A5%81%E0%A4%B0%E0%A5%88%E0%A4%B6%E0%A5%80>
+- [hy] Աժան (այլ կիրառումներ) <https://hy.wikipedia.org/wiki/%D4%B1%D5%AA%D5%A1%D5%B6_(%D5%A1%D5%B5%D5%AC_%D5%AF%D5%AB%D6%80%D5%A1%D5%BC%D5%B8%D6%82%D5%B4%D5%B6%D5%A5%D6%80)>
+- [hy] Անդրանիկ թատերախումբ <https://hy.wikipedia.org/wiki/%D4%B1%D5%B6%D5%A4%D6%80%D5%A1%D5%B6%D5%AB%D5%AF_%D5%A9%D5%A1%D5%BF%D5%A5%D6%80%D5%A1%D5%AD%D5%B8%D6%82%D5%B4%D5%A2>
+- [hy] Թոմ Կարաբաչյան <https://hy.wikipedia.org/wiki/%D4%B9%D5%B8%D5%B4_%D4%BF%D5%A1%D6%80%D5%A1%D5%A2%D5%A1%D5%B9%D5%B5%D5%A1%D5%B6>
+- [hy] Թոնի Գարն <https://hy.wikipedia.org/wiki/%D4%B9%D5%B8%D5%B6%D5%AB_%D4%B3%D5%A1%D6%80%D5%B6>
+- [hy] Լազուչայա <https://hy.wikipedia.org/wiki/%D4%BC%D5%A1%D5%A6%D5%B8%D6%82%D5%B9%D5%A1%D5%B5%D5%A1>
+- [hy] Հայաստանի Հանրապետության քաղաքացիական ծառայության երկրորդ դասի պետական խորհրդականների ցանկ <https://hy.wikipedia.org/wiki/%D5%80%D5%A1%D5%B5%D5%A1%D5%BD%D5%BF%D5%A1%D5%B6%D5%AB_%D5%80%D5%A1%D5%B6%D6%80%D5%A1%D5%BA%D5%A5%D5%BF%D5%B8%D6%82%D5%A9%D5%B5%D5%A1%D5%B6_%D6%84%D5%A1%D5%B2%D5%A1%D6%84%D5%A1%D6%81%D5%AB%D5%A1%D5%AF%D5%A1%D5%B6_%D5%AE%D5%A1%D5%BC%D5%A1%D5%B5%D5%B8%D6%82%D5%A9%D5%B5%D5%A1%D5%B6_%D5%A5%D6%80%D5%AF%D6%80%D5%B8%D6%80%D5%A4_%D5%A4%D5%A1%D5%BD%D5%AB_%D5%BA%D5%A5%D5%BF%D5%A1%D5%AF%D5%A1%D5%B6_%D5%AD%D5%B8%D6%80%D5%B0%D6%80%D5%A4%D5%A1%D5%AF%D5%A1%D5%B6%D5%B6%D5%A5%D6%80%D5%AB_%D6%81%D5%A1%D5%B6%D5%AF>
+- [hy] Հորթուն <https://hy.wikipedia.org/wiki/%D5%80%D5%B8%D6%80%D5%A9%D5%B8%D6%82%D5%B6>
+- [hy] Հունաստանի նոմոսներ <https://hy.wikipedia.org/wiki/%D5%80%D5%B8%D6%82%D5%B6%D5%A1%D5%BD%D5%BF%D5%A1%D5%B6%D5%AB_%D5%B6%D5%B8%D5%B4%D5%B8%D5%BD%D5%B6%D5%A5%D6%80>
+- [hy] Մարիոն շրջան (Տեխաս) <https://hy.wikipedia.org/wiki/%D5%84%D5%A1%D6%80%D5%AB%D5%B8%D5%B6_%D5%B7%D6%80%D5%BB%D5%A1%D5%B6_(%D5%8F%D5%A5%D5%AD%D5%A1%D5%BD)>
+- [hy] Միրկո Օրեմուշ <https://hy.wikipedia.org/wiki/%D5%84%D5%AB%D6%80%D5%AF%D5%B8_%D5%95%D6%80%D5%A5%D5%B4%D5%B8%D6%82%D5%B7>
+- [hy] Յուլենուռմե (Էստոնիայի շրջան) <https://hy.wikipedia.org/wiki/%D5%85%D5%B8%D6%82%D5%AC%D5%A5%D5%B6%D5%B8%D6%82%D5%BC%D5%B4%D5%A5_(%D4%B7%D5%BD%D5%BF%D5%B8%D5%B6%D5%AB%D5%A1%D5%B5%D5%AB_%D5%B7%D6%80%D5%BB%D5%A1%D5%B6)>
+- [hy] Նիդերլանդահայ մամուլ <https://hy.wikipedia.org/wiki/%D5%86%D5%AB%D5%A4%D5%A5%D6%80%D5%AC%D5%A1%D5%B6%D5%A4%D5%A1%D5%B0%D5%A1%D5%B5_%D5%B4%D5%A1%D5%B4%D5%B8%D6%82%D5%AC>
+- [hy] Սեգուրա (գետ) <https://hy.wikipedia.org/wiki/%D5%8D%D5%A5%D5%A3%D5%B8%D6%82%D6%80%D5%A1_(%D5%A3%D5%A5%D5%BF)>
+- [hy] Սմարանդա Գեորգիու <https://hy.wikipedia.org/wiki/%D5%8D%D5%B4%D5%A1%D6%80%D5%A1%D5%B6%D5%A4%D5%A1_%D4%B3%D5%A5%D5%B8%D6%80%D5%A3%D5%AB%D5%B8%D6%82>
+- [hy] Սոսնովի (գյուղ, Օկուլովսկի շրջան) <https://hy.wikipedia.org/wiki/%D5%8D%D5%B8%D5%BD%D5%B6%D5%B8%D5%BE%D5%AB_(%D5%A3%D5%B5%D5%B8%D6%82%D5%B2,_%D5%95%D5%AF%D5%B8%D6%82%D5%AC%D5%B8%D5%BE%D5%BD%D5%AF%D5%AB_%D5%B7%D6%80%D5%BB%D5%A1%D5%B6)>
+- [hy] Սոսպիրո <https://hy.wikipedia.org/wiki/%D5%8D%D5%B8%D5%BD%D5%BA%D5%AB%D6%80%D5%B8>
+- [hy] Ստարիե Կազանչի <https://hy.wikipedia.org/wiki/%D5%8D%D5%BF%D5%A1%D6%80%D5%AB%D5%A5_%D4%BF%D5%A1%D5%A6%D5%A1%D5%B6%D5%B9%D5%AB>
+- [hy] Վսևոլոդո-Վիլվա <https://hy.wikipedia.org/wiki/%D5%8E%D5%BD%D6%87%D5%B8%D5%AC%D5%B8%D5%A4%D5%B8-%D5%8E%D5%AB%D5%AC%D5%BE%D5%A1>
+- [hy] Փախուստ Ալկատրասից <https://hy.wikipedia.org/wiki/%D5%93%D5%A1%D5%AD%D5%B8%D6%82%D5%BD%D5%BF_%D4%B1%D5%AC%D5%AF%D5%A1%D5%BF%D6%80%D5%A1%D5%BD%D5%AB%D6%81>
+- [hy] Փրաքենբախ <https://hy.wikipedia.org/wiki/%D5%93%D6%80%D5%A1%D6%84%D5%A5%D5%B6%D5%A2%D5%A1%D5%AD>
+- [hy] Քշամա Սավանտ <https://hy.wikipedia.org/wiki/%D5%94%D5%B7%D5%A1%D5%B4%D5%A1_%D5%8D%D5%A1%D5%BE%D5%A1%D5%B6%D5%BF>
+- [hy] Ֆորտ Լոդերդեյլ <https://hy.wikipedia.org/wiki/%D5%96%D5%B8%D6%80%D5%BF_%D4%BC%D5%B8%D5%A4%D5%A5%D6%80%D5%A4%D5%A5%D5%B5%D5%AC>
+- [hy] (7867) Բարիան <https://hy.wikipedia.org/wiki/(7867)_%D4%B2%D5%A1%D6%80%D5%AB%D5%A1%D5%B6>
+- [hy] 213 <https://hy.wikipedia.org/wiki/213>
+- [iu] ᐅᐃᒍᐃᕐᒥᐅᖅ <https://iu.wikipedia.org/wiki/%E1%90%85%E1%90%83%E1%92%8D%E1%90%83%E1%95%90%E1%92%A5%E1%90%85%E1%96%85>
+- [iu] ᐋᓕᕝ <https://iu.wikipedia.org/wiki/%E1%90%8B%E1%93%95%E1%95%9D>
+- [iu] ᐸᑭᔅᑕᓐ <https://iu.wikipedia.org/wiki/%E1%90%B8%E1%91%AD%E1%94%85%E1%91%95%E1%93%90>
+- [iu] ᐹᓪ ᐅᑲᓕᖅ <https://iu.wikipedia.org/wiki/%E1%90%B9%E1%93%AA_%E1%90%85%E1%91%B2%E1%93%95%E1%96%85>
+- [iu] ᑭᖑᓪᓕᖅᐹᒥ ᑎᑭᑕᐅᕕᒃᓴᖓ ᐊᐅᖏᑕ ᖃᓄᐃᓕᖓᓂᖏᑦ <https://iu.wikipedia.org/wiki/%E1%91%AD%E1%96%91%E1%93%AA%E1%93%95%E1%96%85%E1%90%B9%E1%92%A5_%E1%91%8E%E1%91%AD%E1%91%95%E1%90%85%E1%95%95%E1%92%83%E1%93%B4%E1%96%93_%E1%90%8A%E1%90%85%E1%96%8F%E1%91%95_%E1%96%83%E1%93%84%E1%90%83%E1%93%95%E1%96%93%E1%93%82%E1%96%8F%E1%91%A6>
+- [iu] ᓂᕐᓕᖅ <https://iu.wikipedia.org/wiki/%E1%93%82%E1%95%90%E1%93%95%E1%96%85>
+- [iu] ᓄᓕᐊᕐᓂᒃᑯᑦ ᖁᔭᓈᖅᓯᔨ <https://iu.wikipedia.org/wiki/%E1%93%84%E1%93%95%E1%90%8A%E1%95%90%E1%93%82%E1%92%83%E1%91%AF%E1%91%A6_%E1%96%81%E1%94%AD%E1%93%88%E1%96%85%E1%93%AF%E1%94%A8>
+- [iu] ᓲᓂᒃ ᕼᐃᑦᔪᒃ <https://iu.wikipedia.org/wiki/%E1%93%B2%E1%93%82%E1%92%83_%E1%95%BC%E1%90%83%E1%91%A6%E1%94%AA%E1%92%83>
+- [iu] ᓴᐃᓂᓯᑎᑐᑦ <https://iu.wikipedia.org/wiki/%E1%93%B4%E1%90%83%E1%93%82%E1%93%AF%E1%91%8E%E1%91%90%E1%91%A6>
+- [ja] シェフィールド・スーパートラム <https://ja.wikipedia.org/wiki/%E3%82%B7%E3%82%A7%E3%83%95%E3%82%A3%E3%83%BC%E3%83%AB%E3%83%89%E3%83%BB%E3%82%B9%E3%83%BC%E3%83%91%E3%83%BC%E3%83%88%E3%83%A9%E3%83%A0>
+- [ja] シャルカニ <https://ja.wikipedia.org/wiki/%E3%82%B7%E3%83%A3%E3%83%AB%E3%82%AB%E3%83%8B>
+- [ja] ヒルスケ <https://ja.wikipedia.org/wiki/%E3%83%92%E3%83%AB%E3%82%B9%E3%82%B1>
+- [ja] ラガーン <https://ja.wikipedia.org/wiki/%E3%83%A9%E3%82%AC%E3%83%BC%E3%83%B3>
+- [ja] リージェンシー・エンタープライズ <https://ja.wikipedia.org/wiki/%E3%83%AA%E3%83%BC%E3%82%B8%E3%82%A7%E3%83%B3%E3%82%B7%E3%83%BC%E3%83%BB%E3%82%A8%E3%83%B3%E3%82%BF%E3%83%BC%E3%83%97%E3%83%A9%E3%82%A4%E3%82%BA>
+- [ja] 中台運動公園球技場 <https://ja.wikipedia.org/wiki/%E4%B8%AD%E5%8F%B0%E9%81%8B%E5%8B%95%E5%85%AC%E5%9C%92%E7%90%83%E6%8A%80%E5%A0%B4>
+- [ja] 人体比率 <https://ja.wikipedia.org/wiki/%E4%BA%BA%E4%BD%93%E6%AF%94%E7%8E%87>
+- [ja] 和田豊治 <https://ja.wikipedia.org/wiki/%E5%92%8C%E7%94%B0%E8%B1%8A%E6%B2%BB>
+- [ja] 大殺陣 <https://ja.wikipedia.org/wiki/%E5%A4%A7%E6%AE%BA%E9%99%A3>
+- [ja] 日本の企業一覧 (医薬品) <https://ja.wikipedia.org/wiki/%E6%97%A5%E6%9C%AC%E3%81%AE%E4%BC%81%E6%A5%AD%E4%B8%80%E8%A6%A7_(%E5%8C%BB%E8%96%AC%E5%93%81)>
+- [ja] WAI-ARIA <https://ja.wikipedia.org/wiki/WAI-ARIA>
+- [ka] ბანგსამორო <https://ka.wikipedia.org/wiki/%E1%83%91%E1%83%90%E1%83%9C%E1%83%92%E1%83%A1%E1%83%90%E1%83%9B%E1%83%9D%E1%83%A0%E1%83%9D>
+- [ka] ბოლშოე-აკსაკოვო <https://ka.wikipedia.org/wiki/%E1%83%91%E1%83%9D%E1%83%9A%E1%83%A8%E1%83%9D%E1%83%94-%E1%83%90%E1%83%99%E1%83%A1%E1%83%90%E1%83%99%E1%83%9D%E1%83%95%E1%83%9D>
+- [ka] ბუბიერკა <https://ka.wikipedia.org/wiki/%E1%83%91%E1%83%A3%E1%83%91%E1%83%98%E1%83%94%E1%83%A0%E1%83%99%E1%83%90>
+- [ka] ერზინჯანის პროვინცია <https://ka.wikipedia.org/wiki/%E1%83%94%E1%83%A0%E1%83%96%E1%83%98%E1%83%9C%E1%83%AF%E1%83%90%E1%83%9C%E1%83%98%E1%83%A1_%E1%83%9E%E1%83%A0%E1%83%9D%E1%83%95%E1%83%98%E1%83%9C%E1%83%AA%E1%83%98%E1%83%90>
+- [ka] იგორ სტეციუკი <https://ka.wikipedia.org/wiki/%E1%83%98%E1%83%92%E1%83%9D%E1%83%A0_%E1%83%A1%E1%83%A2%E1%83%94%E1%83%AA%E1%83%98%E1%83%A3%E1%83%99%E1%83%98>
+- [ka] კაკჩიკელის ხალხი <https://ka.wikipedia.org/wiki/%E1%83%99%E1%83%90%E1%83%99%E1%83%A9%E1%83%98%E1%83%99%E1%83%94%E1%83%9A%E1%83%98%E1%83%A1_%E1%83%AE%E1%83%90%E1%83%9A%E1%83%AE%E1%83%98>
+- [ka] კუნძული ერნსტ ტელმანი <https://ka.wikipedia.org/wiki/%E1%83%99%E1%83%A3%E1%83%9C%E1%83%AB%E1%83%A3%E1%83%9A%E1%83%98_%E1%83%94%E1%83%A0%E1%83%9C%E1%83%A1%E1%83%A2_%E1%83%A2%E1%83%94%E1%83%9A%E1%83%9B%E1%83%90%E1%83%9C%E1%83%98>
+- [ka] მოემა <https://ka.wikipedia.org/wiki/%E1%83%9B%E1%83%9D%E1%83%94%E1%83%9B%E1%83%90>
+- [ka] ნანჩიტალი <https://ka.wikipedia.org/wiki/%E1%83%9C%E1%83%90%E1%83%9C%E1%83%A9%E1%83%98%E1%83%A2%E1%83%90%E1%83%9A%E1%83%98>
+- [ka] ნოდია (მრავალმნიშვნელოვანი) <https://ka.wikipedia.org/wiki/%E1%83%9C%E1%83%9D%E1%83%93%E1%83%98%E1%83%90_(%E1%83%9B%E1%83%A0%E1%83%90%E1%83%95%E1%83%90%E1%83%9A%E1%83%9B%E1%83%9C%E1%83%98%E1%83%A8%E1%83%95%E1%83%9C%E1%83%94%E1%83%9A%E1%83%9D%E1%83%95%E1%83%90%E1%83%9C%E1%83%98)>
+- [ka] ოკლანდა <https://ka.wikipedia.org/wiki/%E1%83%9D%E1%83%99%E1%83%9A%E1%83%90%E1%83%9C%E1%83%93%E1%83%90>
+- [ka] სინაგური <https://ka.wikipedia.org/wiki/%E1%83%A1%E1%83%98%E1%83%9C%E1%83%90%E1%83%92%E1%83%A3%E1%83%A0%E1%83%98>
+- [ka] ქალთა უფლებები <https://ka.wikipedia.org/wiki/%E1%83%A5%E1%83%90%E1%83%9A%E1%83%97%E1%83%90_%E1%83%A3%E1%83%A4%E1%83%9A%E1%83%94%E1%83%91%E1%83%94%E1%83%91%E1%83%98>
+- [ka] ჩაიაღზი (შავშეთის რაიონი) <https://ka.wikipedia.org/wiki/%E1%83%A9%E1%83%90%E1%83%98%E1%83%90%E1%83%A6%E1%83%96%E1%83%98_(%E1%83%A8%E1%83%90%E1%83%95%E1%83%A8%E1%83%94%E1%83%97%E1%83%98%E1%83%A1_%E1%83%A0%E1%83%90%E1%83%98%E1%83%9D%E1%83%9C%E1%83%98)>
+- [ka] ჩორნოჰორა <https://ka.wikipedia.org/wiki/%E1%83%A9%E1%83%9D%E1%83%A0%E1%83%9C%E1%83%9D%E1%83%B0%E1%83%9D%E1%83%A0%E1%83%90>
+- [ka] ძველი ჰავანა <https://ka.wikipedia.org/wiki/%E1%83%AB%E1%83%95%E1%83%94%E1%83%9A%E1%83%98_%E1%83%B0%E1%83%90%E1%83%95%E1%83%90%E1%83%9C%E1%83%90>
+- [km] ឃុំពង្រ(ស្រុកចុងកាល់) <https://km.wikipedia.org/wiki/%E1%9E%83%E1%9E%BB%E1%9F%86%E1%9E%96%E1%9E%84%E1%9F%92%E1%9E%9A(%E1%9E%9F%E1%9F%92%E1%9E%9A%E1%9E%BB%E1%9E%80%E1%9E%85%E1%9E%BB%E1%9E%84%E1%9E%80%E1%9E%B6%E1%9E%9B%E1%9F%8B)>
+- [km] តំបន់ទេសចរណ៏កម្ពុជា <https://km.wikipedia.org/wiki/%E1%9E%8F%E1%9F%86%E1%9E%94%E1%9E%93%E1%9F%8B%E1%9E%91%E1%9F%81%E1%9E%9F%E1%9E%85%E1%9E%9A%E1%9E%8E%E1%9F%8F%E1%9E%80%E1%9E%98%E1%9F%92%E1%9E%96%E1%9E%BB%E1%9E%87%E1%9E%B6>
+- [km] បដិវត្តន៍កុម្មុយនីស្តចិន <https://km.wikipedia.org/wiki/%E1%9E%94%E1%9E%8A%E1%9E%B7%E1%9E%9C%E1%9E%8F%E1%9F%92%E1%9E%8F%E1%9E%93%E1%9F%8D%E1%9E%80%E1%9E%BB%E1%9E%98%E1%9F%92%E1%9E%98%E1%9E%BB%E1%9E%99%E1%9E%93%E1%9E%B8%E1%9E%9F%E1%9F%92%E1%9E%8F%E1%9E%85%E1%9E%B7%E1%9E%93>
+- [km] ព្រះវិហារវត្តអារញ្ញសាគរ <https://km.wikipedia.org/wiki/%E1%9E%96%E1%9F%92%E1%9E%9A%E1%9F%87%E1%9E%9C%E1%9E%B7%E1%9E%A0%E1%9E%B6%E1%9E%9A%E1%9E%9C%E1%9E%8F%E1%9F%92%E1%9E%8F%E1%9E%A2%E1%9E%B6%E1%9E%9A%E1%9E%89%E1%9F%92%E1%9E%89%E1%9E%9F%E1%9E%B6%E1%9E%82%E1%9E%9A>
+- [km] ស្រុកត្បូងឃ្មុំ <https://km.wikipedia.org/wiki/%E1%9E%9F%E1%9F%92%E1%9E%9A%E1%9E%BB%E1%9E%80%E1%9E%8F%E1%9F%92%E1%9E%94%E1%9E%BC%E1%9E%84%E1%9E%83%E1%9F%92%E1%9E%98%E1%9E%BB%E1%9F%86>
+- [km] អក្សរចិន <https://km.wikipedia.org/wiki/%E1%9E%A2%E1%9E%80%E1%9F%92%E1%9E%9F%E1%9E%9A%E1%9E%85%E1%9E%B7%E1%9E%93>
+- [km] Microsoft .NET Framework <https://km.wikipedia.org/wiki/Microsoft_.NET_Framework>
+- [kn] ಅಂಕೀಯ ನೀರುಗುರುತು ಮಾಡುವಿಕೆ <https://kn.wikipedia.org/wiki/%E0%B2%85%E0%B2%82%E0%B2%95%E0%B3%80%E0%B2%AF_%E0%B2%A8%E0%B3%80%E0%B2%B0%E0%B3%81%E0%B2%97%E0%B3%81%E0%B2%B0%E0%B3%81%E0%B2%A4%E0%B3%81_%E0%B2%AE%E0%B2%BE%E0%B2%A1%E0%B3%81%E0%B2%B5%E0%B2%BF%E0%B2%95%E0%B3%86>
+- [kn] ಇಸ್ಕಾನ್ <https://kn.wikipedia.org/wiki/%E0%B2%87%E0%B2%B8%E0%B3%8D%E0%B2%95%E0%B2%BE%E0%B2%A8%E0%B3%8D>
+- [kn] ಕೈಲಾಸ್ ಸತ್ಯಾರ್ಥಿ <https://kn.wikipedia.org/wiki/%E0%B2%95%E0%B3%88%E0%B2%B2%E0%B2%BE%E0%B2%B8%E0%B3%8D_%E0%B2%B8%E0%B2%A4%E0%B3%8D%E0%B2%AF%E0%B2%BE%E0%B2%B0%E0%B3%8D%E0%B2%A5%E0%B2%BF>
+- [kn] ಜಿಮ್ <https://kn.wikipedia.org/wiki/%E0%B2%9C%E0%B2%BF%E0%B2%AE%E0%B3%8D>
+- [kn] ಡಯೋಡ್ ಟ್ರಾನ್ಸಿಸ್ಟರ್ ತರ್ಕ <https://kn.wikipedia.org/wiki/%E0%B2%A1%E0%B2%AF%E0%B3%8B%E0%B2%A1%E0%B3%8D_%E0%B2%9F%E0%B3%8D%E0%B2%B0%E0%B2%BE%E0%B2%A8%E0%B3%8D%E0%B2%B8%E0%B2%BF%E0%B2%B8%E0%B3%8D%E0%B2%9F%E0%B2%B0%E0%B3%8D_%E0%B2%A4%E0%B2%B0%E0%B3%8D%E0%B2%95>
+- [kn] ಡಾರ್ಟರ್ (ನೀರು ಕಾಗೆ) <https://kn.wikipedia.org/wiki/%E0%B2%A1%E0%B2%BE%E0%B2%B0%E0%B3%8D%E0%B2%9F%E0%B2%B0%E0%B3%8D_(%E0%B2%A8%E0%B3%80%E0%B2%B0%E0%B3%81_%E0%B2%95%E0%B2%BE%E0%B2%97%E0%B3%86)>
+- [kn] ಪಿಡಿಎಫ್ <https://kn.wikipedia.org/wiki/%E0%B2%AA%E0%B2%BF%E0%B2%A1%E0%B2%BF%E0%B2%8E%E0%B2%AB%E0%B3%8D>
+- [kn] ಸೆಪ್ಟೆಂಬರ್ <https://kn.wikipedia.org/wiki/%E0%B2%B8%E0%B3%86%E0%B2%AA%E0%B3%8D%E0%B2%9F%E0%B3%86%E0%B2%82%E0%B2%AC%E0%B2%B0%E0%B3%8D>
+- [ko] 강형숙 <https://ko.wikipedia.org/wiki/%EA%B0%95%ED%98%95%EC%88%99>
+- [ko] 녹차로 <https://ko.wikipedia.org/wiki/%EB%85%B9%EC%B0%A8%EB%A1%9C>
+- [ko] 라차로 스팔란차니 <https://ko.wikipedia.org/wiki/%EB%9D%BC%EC%B0%A8%EB%A1%9C_%EC%8A%A4%ED%8C%94%EB%9E%80%EC%B0%A8%EB%8B%88>
+- [ko] 브리더스컵 주브나일 필리스 터프 <https://ko.wikipedia.org/wiki/%EB%B8%8C%EB%A6%AC%EB%8D%94%EC%8A%A4%EC%BB%B5_%EC%A3%BC%EB%B8%8C%EB%82%98%EC%9D%BC_%ED%95%84%EB%A6%AC%EC%8A%A4_%ED%84%B0%ED%94%84>
+- [ko] 생체 아민 수용체 <https://ko.wikipedia.org/wiki/%EC%83%9D%EC%B2%B4_%EC%95%84%EB%AF%BC_%EC%88%98%EC%9A%A9%EC%B2%B4>
+- [ko] 요요기 애니메이션 학원 <https://ko.wikipedia.org/wiki/%EC%9A%94%EC%9A%94%EA%B8%B0_%EC%95%A0%EB%8B%88%EB%A9%94%EC%9D%B4%EC%85%98_%ED%95%99%EC%9B%90>
+- [ko] 우레 (미사일) <https://ko.wikipedia.org/wiki/%EC%9A%B0%EB%A0%88_(%EB%AF%B8%EC%82%AC%EC%9D%BC)>
+- [ko] 정언라이 <https://ko.wikipedia.org/wiki/%EC%A0%95%EC%96%B8%EB%9D%BC%EC%9D%B4>
+- [ko] 칠레의 섬 목록 <https://ko.wikipedia.org/wiki/%EC%B9%A0%EB%A0%88%EC%9D%98_%EC%84%AC_%EB%AA%A9%EB%A1%9D>
+- [ko] 항두계놀이 <https://ko.wikipedia.org/wiki/%ED%95%AD%EB%91%90%EA%B3%84%EB%86%80%EC%9D%B4>
+- [ko] 행크 스노 <https://ko.wikipedia.org/wiki/%ED%96%89%ED%81%AC_%EC%8A%A4%EB%85%B8>
+- [ko] PT-76 <https://ko.wikipedia.org/wiki/PT-76>
+- [lo] ການບຸກ​ໂຈມ​ຕີ ອິສຣາ​ແອ​ລ ​ທີ່​ນຳພາ​ໂດຍ Hamas ​ປີ 2023 <https://lo.wikipedia.org/wiki/%E0%BA%81%E0%BA%B2%E0%BA%99%E0%BA%9A%E0%BA%B8%E0%BA%81%E2%80%8B%E0%BB%82%E0%BA%88%E0%BA%A1%E2%80%8B%E0%BA%95%E0%BA%B5_%E0%BA%AD%E0%BA%B4%E0%BA%AA%E0%BA%A3%E0%BA%B2%E2%80%8B%E0%BB%81%E0%BA%AD%E2%80%8B%E0%BA%A5_%E2%80%8B%E0%BA%97%E0%BA%B5%E0%BB%88%E2%80%8B%E0%BA%99%E0%BA%B3%E0%BA%9E%E0%BA%B2%E2%80%8B%E0%BB%82%E0%BA%94%E0%BA%8D_Hamas_%E2%80%8B%E0%BA%9B%E0%BA%B5_2023>
+- [lo] ຄາເມັນໄຣເດີ <https://lo.wikipedia.org/wiki/%E0%BA%84%E0%BA%B2%E0%BB%80%E0%BA%A1%E0%BA%B1%E0%BA%99%E0%BB%84%E0%BA%A3%E0%BB%80%E0%BA%94%E0%BA%B5>
+- [lo] ຈັງຫວັດແພ່ <https://lo.wikipedia.org/wiki/%E0%BA%88%E0%BA%B1%E0%BA%87%E0%BA%AB%E0%BA%A7%E0%BA%B1%E0%BA%94%E0%BB%81%E0%BA%9E%E0%BB%88>
+- [lo] ຊຶງລີ <https://lo.wikipedia.org/wiki/%E0%BA%8A%E0%BA%B6%E0%BA%87%E0%BA%A5%E0%BA%B5>
+- [lo] ປ້າປ້າສ ປໍຫຼ ຄອນເບເບເອັນສີຢອາ <https://lo.wikipedia.org/wiki/%E0%BA%9B%E0%BB%89%E0%BA%B2%E0%BA%9B%E0%BB%89%E0%BA%B2%E0%BA%AA_%E0%BA%9B%E0%BB%8D%E0%BA%AB%E0%BA%BC_%E0%BA%84%E0%BA%AD%E0%BA%99%E0%BB%80%E0%BA%9A%E0%BB%80%E0%BA%9A%E0%BB%80%E0%BA%AD%E0%BA%B1%E0%BA%99%E0%BA%AA%E0%BA%B5%E0%BA%A2%E0%BA%AD%E0%BA%B2>
+- [lo] ວັດພູສະເຫຼົາ <https://lo.wikipedia.org/wiki/%E0%BA%A7%E0%BA%B1%E0%BA%94%E0%BA%9E%E0%BA%B9%E0%BA%AA%E0%BA%B0%E0%BB%80%E0%BA%AB%E0%BA%BC%E0%BA%BB%E0%BA%B2>
+- [lo] ສະໂມສອນບານເຕະເຊົາແຮມຕັນ <https://lo.wikipedia.org/wiki/%E0%BA%AA%E0%BA%B0%E0%BB%82%E0%BA%A1%E0%BA%AA%E0%BA%AD%E0%BA%99%E0%BA%9A%E0%BA%B2%E0%BA%99%E0%BB%80%E0%BA%95%E0%BA%B0%E0%BB%80%E0%BA%8A%E0%BA%BB%E0%BA%B2%E0%BB%81%E0%BA%AE%E0%BA%A1%E0%BA%95%E0%BA%B1%E0%BA%99>
+- [lo] ຫລຸຍ​ສ໌ ປາສະ​ເຕີ <https://lo.wikipedia.org/wiki/%E0%BA%AB%E0%BA%A5%E0%BA%B8%E0%BA%8D%E2%80%8B%E0%BA%AA%E0%BB%8C_%E0%BA%9B%E0%BA%B2%E0%BA%AA%E0%BA%B0%E2%80%8B%E0%BB%80%E0%BA%95%E0%BA%B5>
+- [lo] ອະນຸທິນ ຊານວີຣະກູນ <https://lo.wikipedia.org/wiki/%E0%BA%AD%E0%BA%B0%E0%BA%99%E0%BA%B8%E0%BA%97%E0%BA%B4%E0%BA%99_%E0%BA%8A%E0%BA%B2%E0%BA%99%E0%BA%A7%E0%BA%B5%E0%BA%A3%E0%BA%B0%E0%BA%81%E0%BA%B9%E0%BA%99>
+- [lo] ອາຊີ <https://lo.wikipedia.org/wiki/%E0%BA%AD%E0%BA%B2%E0%BA%8A%E0%BA%B5>
+- [lo] ເກມກະຊັບມິດ <https://lo.wikipedia.org/wiki/%E0%BB%80%E0%BA%81%E0%BA%A1%E0%BA%81%E0%BA%B0%E0%BA%8A%E0%BA%B1%E0%BA%9A%E0%BA%A1%E0%BA%B4%E0%BA%94>
+- [lo] ເຄມີສາດ <https://lo.wikipedia.org/wiki/%E0%BB%80%E0%BA%84%E0%BA%A1%E0%BA%B5%E0%BA%AA%E0%BA%B2%E0%BA%94>
+- [lo] ໄສ້ກອກ <https://lo.wikipedia.org/wiki/%E0%BB%84%E0%BA%AA%E0%BB%89%E0%BA%81%E0%BA%AD%E0%BA%81>
+- [lo] Boeing AH-64 Apache <https://lo.wikipedia.org/wiki/Boeing_AH-64_Apache>
+- [lo] Krav Maga (ການຕິດຕໍ່ການຕໍ່ສູ້) <https://lo.wikipedia.org/wiki/Krav_Maga_(%E0%BA%81%E0%BA%B2%E0%BA%99%E0%BA%95%E0%BA%B4%E0%BA%94%E0%BA%95%E0%BB%8D%E0%BB%88%E0%BA%81%E0%BA%B2%E0%BA%99%E0%BA%95%E0%BB%8D%E0%BB%88%E0%BA%AA%E0%BA%B9%E0%BB%89)>
+- [lo] SARS-CoV-2 ສາຍພັນເດລຕ້າ <https://lo.wikipedia.org/wiki/SARS-CoV-2_%E0%BA%AA%E0%BA%B2%E0%BA%8D%E0%BA%9E%E0%BA%B1%E0%BA%99%E0%BB%80%E0%BA%94%E0%BA%A5%E0%BA%95%E0%BB%89%E0%BA%B2>
+- [ml] ആണ്ടൂർ <https://ml.wikipedia.org/wiki/%E0%B4%86%E0%B4%A3%E0%B5%8D%E0%B4%9F%E0%B5%82%E0%B5%BC>
+- [ml] ആശൗചാഷ്ടകം <https://ml.wikipedia.org/wiki/%E0%B4%86%E0%B4%B6%E0%B5%97%E0%B4%9A%E0%B4%BE%E0%B4%B7%E0%B5%8D%E0%B4%9F%E0%B4%95%E0%B4%82>
+- [ml] ഇന്ത്യൻ സൈന്യം <https://ml.wikipedia.org/wiki/%E0%B4%87%E0%B4%A8%E0%B5%8D%E0%B4%A4%E0%B5%8D%E0%B4%AF%E0%B5%BB_%E0%B4%B8%E0%B5%88%E0%B4%A8%E0%B5%8D%E0%B4%AF%E0%B4%82>
+- [ml] എന്റിക് അമൊറിം <https://ml.wikipedia.org/wiki/%E0%B4%8E%E0%B4%A8%E0%B5%8D%E0%B4%B1%E0%B4%BF%E0%B4%95%E0%B5%8D_%E0%B4%85%E0%B4%AE%E0%B5%8A%E0%B4%B1%E0%B4%BF%E0%B4%82>
+- [ml] ഒബ്‌സ്റ്റട്രിക്‌സ് & ഗൈനക്കോളജി (ജേണൽ) <https://ml.wikipedia.org/wiki/%E0%B4%92%E0%B4%AC%E0%B5%8D%E2%80%8C%E0%B4%B8%E0%B5%8D%E0%B4%B1%E0%B5%8D%E0%B4%B1%E0%B4%9F%E0%B5%8D%E0%B4%B0%E0%B4%BF%E0%B4%95%E0%B5%8D%E2%80%8C%E0%B4%B8%E0%B5%8D_%26_%E0%B4%97%E0%B5%88%E0%B4%A8%E0%B4%95%E0%B5%8D%E0%B4%95%E0%B5%8B%E0%B4%B3%E0%B4%9C%E0%B4%BF_(%E0%B4%9C%E0%B5%87%E0%B4%A3%E0%B5%BD)>
+- [ml] കെന്നത്ത് ഫ്രാൻസിസ് വാക്കർ <https://ml.wikipedia.org/wiki/%E0%B4%95%E0%B5%86%E0%B4%A8%E0%B5%8D%E0%B4%A8%E0%B4%A4%E0%B5%8D%E0%B4%A4%E0%B5%8D_%E0%B4%AB%E0%B5%8D%E0%B4%B0%E0%B4%BE%E0%B5%BB%E0%B4%B8%E0%B4%BF%E0%B4%B8%E0%B5%8D_%E0%B4%B5%E0%B4%BE%E0%B4%95%E0%B5%8D%E0%B4%95%E0%B5%BC>
+- [ml] ഖുസാർ <https://ml.wikipedia.org/wiki/%E0%B4%96%E0%B5%81%E0%B4%B8%E0%B4%BE%E0%B5%BC>
+- [ml] ചക്ക് ബെറി <https://ml.wikipedia.org/wiki/%E0%B4%9A%E0%B4%95%E0%B5%8D%E0%B4%95%E0%B5%8D_%E0%B4%AC%E0%B5%86%E0%B4%B1%E0%B4%BF>
+- [ml] ചെങ്കടൽ സർവ്വകലാശാല <https://ml.wikipedia.org/wiki/%E0%B4%9A%E0%B5%86%E0%B4%99%E0%B5%8D%E0%B4%95%E0%B4%9F%E0%B5%BD_%E0%B4%B8%E0%B5%BC%E0%B4%B5%E0%B5%8D%E0%B4%B5%E0%B4%95%E0%B4%B2%E0%B4%BE%E0%B4%B6%E0%B4%BE%E0%B4%B2>
+- [ml] ചെസ്സുകളിയിലെ അന്ത്യഘട്ടം <https://ml.wikipedia.org/wiki/%E0%B4%9A%E0%B5%86%E0%B4%B8%E0%B5%8D%E0%B4%B8%E0%B5%81%E0%B4%95%E0%B4%B3%E0%B4%BF%E0%B4%AF%E0%B4%BF%E0%B4%B2%E0%B5%86_%E0%B4%85%E0%B4%A8%E0%B5%8D%E0%B4%A4%E0%B5%8D%E0%B4%AF%E0%B4%98%E0%B4%9F%E0%B5%8D%E0%B4%9F%E0%B4%82>
+- [ml] പൂജപ്പുര സരസ്വതി ദേവീക്ഷേത്രം <https://ml.wikipedia.org/wiki/%E0%B4%AA%E0%B5%82%E0%B4%9C%E0%B4%AA%E0%B5%8D%E0%B4%AA%E0%B5%81%E0%B4%B0_%E0%B4%B8%E0%B4%B0%E0%B4%B8%E0%B5%8D%E0%B4%B5%E0%B4%A4%E0%B4%BF_%E0%B4%A6%E0%B5%87%E0%B4%B5%E0%B5%80%E0%B4%95%E0%B5%8D%E0%B4%B7%E0%B5%87%E0%B4%A4%E0%B5%8D%E0%B4%B0%E0%B4%82>
+- [ml] ഫസൽ അലി <https://ml.wikipedia.org/wiki/%E0%B4%AB%E0%B4%B8%E0%B5%BD_%E0%B4%85%E0%B4%B2%E0%B4%BF>
+- [ml] ബാൾട്ടിമോർ റേവൻസ് <https://ml.wikipedia.org/wiki/%E0%B4%AC%E0%B4%BE%E0%B5%BE%E0%B4%9F%E0%B5%8D%E0%B4%9F%E0%B4%BF%E0%B4%AE%E0%B5%8B%E0%B5%BC_%E0%B4%B1%E0%B5%87%E0%B4%B5%E0%B5%BB%E0%B4%B8%E0%B5%8D>
+- [ml] ഭീമൻ കോരിമൂക്കൻ ഗിത്താർമത്സ്യം <https://ml.wikipedia.org/wiki/%E0%B4%AD%E0%B5%80%E0%B4%AE%E0%B5%BB_%E0%B4%95%E0%B5%8B%E0%B4%B0%E0%B4%BF%E0%B4%AE%E0%B5%82%E0%B4%95%E0%B5%8D%E0%B4%95%E0%B5%BB_%E0%B4%97%E0%B4%BF%E0%B4%A4%E0%B5%8D%E0%B4%A4%E0%B4%BE%E0%B5%BC%E0%B4%AE%E0%B4%A4%E0%B5%8D%E0%B4%B8%E0%B5%8D%E0%B4%AF%E0%B4%82>
+- [ml] മെഴുകുതിരി <https://ml.wikipedia.org/wiki/%E0%B4%AE%E0%B5%86%E0%B4%B4%E0%B5%81%E0%B4%95%E0%B5%81%E0%B4%A4%E0%B4%BF%E0%B4%B0%E0%B4%BF>
+- [ml] റോബർട്ട് മോണ്ട്ഗോമറി <https://ml.wikipedia.org/wiki/%E0%B4%B1%E0%B5%8B%E0%B4%AC%E0%B5%BC%E0%B4%9F%E0%B5%8D%E0%B4%9F%E0%B5%8D_%E0%B4%AE%E0%B5%8B%E0%B4%A3%E0%B5%8D%E0%B4%9F%E0%B5%8D%E0%B4%97%E0%B5%8B%E0%B4%AE%E0%B4%B1%E0%B4%BF>
+- [ml] സൺസ് ആൻറ് ലവേർസ് <https://ml.wikipedia.org/wiki/%E0%B4%B8%E0%B5%BA%E0%B4%B8%E0%B5%8D_%E0%B4%86%E0%B5%BB%E0%B4%B1%E0%B5%8D_%E0%B4%B2%E0%B4%B5%E0%B5%87%E0%B5%BC%E0%B4%B8%E0%B5%8D>
+- [ml] ഹെലൻ ഷർമൻ <https://ml.wikipedia.org/wiki/%E0%B4%B9%E0%B5%86%E0%B4%B2%E0%B5%BB_%E0%B4%B7%E0%B5%BC%E0%B4%AE%E0%B5%BB>
+- [mni] ꯀꯃꯂꯥ ꯂꯥꯏꯔꯦꯝꯕꯤ <https://mni.wikipedia.org/wiki/%EA%AF%80%EA%AF%83%EA%AF%82%EA%AF%A5_%EA%AF%82%EA%AF%A5%EA%AF%8F%EA%AF%94%EA%AF%A6%EA%AF%9D%EA%AF%95%EA%AF%A4>
+- [mni] ꯃꯥꯏꯀꯣꯂꯥꯏꯚ ꯔꯤꯖꯅꯦꯜ ꯃ꯭ꯌꯨꯖꯤꯌꯝ ꯑꯣꯐ ꯂꯣꯀꯦꯜ ꯍꯤꯁ꯭ꯇꯔꯤ <https://mni.wikipedia.org/wiki/%EA%AF%83%EA%AF%A5%EA%AF%8F%EA%AF%80%EA%AF%A3%EA%AF%82%EA%AF%A5%EA%AF%8F%EA%AF%9A_%EA%AF%94%EA%AF%A4%EA%AF%96%EA%AF%85%EA%AF%A6%EA%AF%9C_%EA%AF%83%EA%AF%AD%EA%AF%8C%EA%AF%A8%EA%AF%96%EA%AF%A4%EA%AF%8C%EA%AF%9D_%EA%AF%91%EA%AF%A3%EA%AF%90_%EA%AF%82%EA%AF%A3%EA%AF%80%EA%AF%A6%EA%AF%9C_%EA%AF%8D%EA%AF%A4%EA%AF%81%EA%AF%AD%EA%AF%87%EA%AF%94%EA%AF%A4>
+- [mni] ꯊꯦꯌꯥ <https://mni.wikipedia.org/wiki/%EA%AF%8A%EA%AF%A6%EA%AF%8C%EA%AF%A5>
+- [mni] ꯑꯃꯦꯔꯤꯀꯥꯟ ꯑꯉꯧꯕ ꯏꯕꯤꯁ <https://mni.wikipedia.org/wiki/%EA%AF%91%EA%AF%83%EA%AF%A6%EA%AF%94%EA%AF%A4%EA%AF%80%EA%AF%A5%EA%AF%9F_%EA%AF%91%EA%AF%89%EA%AF%A7%EA%AF%95_%EA%AF%8F%EA%AF%95%EA%AF%A4%EA%AF%81>
+- [mni] ꯑꯥꯔꯇꯤꯅꯥ ꯊꯧꯗꯥꯝ <https://mni.wikipedia.org/wiki/%EA%AF%91%EA%AF%A5%EA%AF%94%EA%AF%87%EA%AF%A4%EA%AF%85%EA%AF%A5_%EA%AF%8A%EA%AF%A7%EA%AF%97%EA%AF%A5%EA%AF%9D>
+- [mni] ꯑꯦꯟꯗꯤꯌꯥꯟ ꯄꯦꯔꯥꯀꯤꯠ <https://mni.wikipedia.org/wiki/%EA%AF%91%EA%AF%A6%EA%AF%9F%EA%AF%97%EA%AF%A4%EA%AF%8C%EA%AF%A5%EA%AF%9F_%EA%AF%84%EA%AF%A6%EA%AF%94%EA%AF%A5%EA%AF%80%EA%AF%A4%EA%AF%A0>
+- [mni] ꯱꯱꯸꯸ <https://mni.wikipedia.org/wiki/%EA%AF%B1%EA%AF%B1%EA%AF%B8%EA%AF%B8>
+- [mni] ꯱꯳꯵꯴ <https://mni.wikipedia.org/wiki/%EA%AF%B1%EA%AF%B3%EA%AF%B5%EA%AF%B4>
+- [my] နားဟိုင်းရွာ၊ သီပေါမြို့နယ် <https://my.wikipedia.org/wiki/%E1%80%94%E1%80%AC%E1%80%B8%E1%80%9F%E1%80%AD%E1%80%AF%E1%80%84%E1%80%BA%E1%80%B8%E1%80%9B%E1%80%BD%E1%80%AC%E1%81%8A_%E1%80%9E%E1%80%AE%E1%80%95%E1%80%B1%E1%80%AB%E1%80%99%E1%80%BC%E1%80%AD%E1%80%AF%E1%80%B7%E1%80%94%E1%80%9A%E1%80%BA>
+- [my] ဖာပြန့်ရွာ၊ နမ့်ခမ်းမြို့နယ် <https://my.wikipedia.org/wiki/%E1%80%96%E1%80%AC%E1%80%95%E1%80%BC%E1%80%94%E1%80%B7%E1%80%BA%E1%80%9B%E1%80%BD%E1%80%AC%E1%81%8A_%E1%80%94%E1%80%99%E1%80%B7%E1%80%BA%E1%80%81%E1%80%99%E1%80%BA%E1%80%B8%E1%80%99%E1%80%BC%E1%80%AD%E1%80%AF%E1%80%B7%E1%80%94%E1%80%9A%E1%80%BA>
+- [my] မူးတိမ်ရွာ၊ တန့်ဆည်မြို့နယ် <https://my.wikipedia.org/wiki/%E1%80%99%E1%80%B0%E1%80%B8%E1%80%90%E1%80%AD%E1%80%99%E1%80%BA%E1%80%9B%E1%80%BD%E1%80%AC%E1%81%8A_%E1%80%90%E1%80%94%E1%80%B7%E1%80%BA%E1%80%86%E1%80%8A%E1%80%BA%E1%80%99%E1%80%BC%E1%80%AD%E1%80%AF%E1%80%B7%E1%80%94%E1%80%9A%E1%80%BA>
+- [my] မျက်ရှုရွာ၊ နွားထိုးကြီးမြို့နယ် <https://my.wikipedia.org/wiki/%E1%80%99%E1%80%BB%E1%80%80%E1%80%BA%E1%80%9B%E1%80%BE%E1%80%AF%E1%80%9B%E1%80%BD%E1%80%AC%E1%81%8A_%E1%80%94%E1%80%BD%E1%80%AC%E1%80%B8%E1%80%91%E1%80%AD%E1%80%AF%E1%80%B8%E1%80%80%E1%80%BC%E1%80%AE%E1%80%B8%E1%80%99%E1%80%BC%E1%80%AD%E1%80%AF%E1%80%B7%E1%80%94%E1%80%9A%E1%80%BA>
+- [my] ရေလယ်ရွာသစ်ရွာ၊ စလင်းမြို့နယ် <https://my.wikipedia.org/wiki/%E1%80%9B%E1%80%B1%E1%80%9C%E1%80%9A%E1%80%BA%E1%80%9B%E1%80%BD%E1%80%AC%E1%80%9E%E1%80%85%E1%80%BA%E1%80%9B%E1%80%BD%E1%80%AC%E1%81%8A_%E1%80%85%E1%80%9C%E1%80%84%E1%80%BA%E1%80%B8%E1%80%99%E1%80%BC%E1%80%AD%E1%80%AF%E1%80%B7%E1%80%94%E1%80%9A%E1%80%BA>
+- [my] သိန်းပြင်ရွာ၊ တနင်္သာရီမြို့နယ် <https://my.wikipedia.org/wiki/%E1%80%9E%E1%80%AD%E1%80%94%E1%80%BA%E1%80%B8%E1%80%95%E1%80%BC%E1%80%84%E1%80%BA%E1%80%9B%E1%80%BD%E1%80%AC%E1%81%8A_%E1%80%90%E1%80%94%E1%80%84%E1%80%BA%E1%80%B9%E1%80%9E%E1%80%AC%E1%80%9B%E1%80%AE%E1%80%99%E1%80%BC%E1%80%AD%E1%80%AF%E1%80%B7%E1%80%94%E1%80%9A%E1%80%BA>
+- [my] ဟူလောင်းကောင်ရွာ၊ တနိုင်းမြို့နယ် <https://my.wikipedia.org/wiki/%E1%80%9F%E1%80%B0%E1%80%9C%E1%80%B1%E1%80%AC%E1%80%84%E1%80%BA%E1%80%B8%E1%80%80%E1%80%B1%E1%80%AC%E1%80%84%E1%80%BA%E1%80%9B%E1%80%BD%E1%80%AC%E1%81%8A_%E1%80%90%E1%80%94%E1%80%AD%E1%80%AF%E1%80%84%E1%80%BA%E1%80%B8%E1%80%99%E1%80%BC%E1%80%AD%E1%80%AF%E1%80%B7%E1%80%94%E1%80%9A%E1%80%BA>
+- [my] အပူပိုင်း ဆိုင်ကလုန်း <https://my.wikipedia.org/wiki/%E1%80%A1%E1%80%95%E1%80%B0%E1%80%95%E1%80%AD%E1%80%AF%E1%80%84%E1%80%BA%E1%80%B8_%E1%80%86%E1%80%AD%E1%80%AF%E1%80%84%E1%80%BA%E1%80%80%E1%80%9C%E1%80%AF%E1%80%94%E1%80%BA%E1%80%B8>
+- [my] အဲဘဒီ (မျိုးရိုး) <https://my.wikipedia.org/wiki/%E1%80%A1%E1%80%B2%E1%80%98%E1%80%92%E1%80%AE_(%E1%80%99%E1%80%BB%E1%80%AD%E1%80%AF%E1%80%B8%E1%80%9B%E1%80%AD%E1%80%AF%E1%80%B8)>
+- [my] ဧကပုတ္တကသုတ် <https://my.wikipedia.org/wiki/%E1%80%A7%E1%80%80%E1%80%95%E1%80%AF%E1%80%90%E1%80%B9%E1%80%90%E1%80%80%E1%80%9E%E1%80%AF%E1%80%90%E1%80%BA>
+- [or] ଆଖି ପଲକରେ ତୁ <https://or.wikipedia.org/wiki/%E0%AC%86%E0%AC%96%E0%AC%BF_%E0%AC%AA%E0%AC%B2%E0%AC%95%E0%AC%B0%E0%AD%87_%E0%AC%A4%E0%AD%81>
+- [or] ଏଡା ଲଭ୍‌ଲେସ୍‌ <https://or.wikipedia.org/wiki/%E0%AC%8F%E0%AC%A1%E0%AC%BE_%E0%AC%B2%E0%AC%AD%E0%AD%8D%E2%80%8C%E0%AC%B2%E0%AD%87%E0%AC%B8%E0%AD%8D%E2%80%8C>
+- [or] ଦୀପକ ଦାସ <https://or.wikipedia.org/wiki/%E0%AC%A6%E0%AD%80%E0%AC%AA%E0%AC%95_%E0%AC%A6%E0%AC%BE%E0%AC%B8>
+- [or] ନାଉରୁ <https://or.wikipedia.org/wiki/%E0%AC%A8%E0%AC%BE%E0%AC%89%E0%AC%B0%E0%AD%81>
+- [or] ବୁପ୍ରେନର୍ଫିନ/ନାଲୋକ୍ସୋନ <https://or.wikipedia.org/wiki/%E0%AC%AC%E0%AD%81%E0%AC%AA%E0%AD%8D%E0%AC%B0%E0%AD%87%E0%AC%A8%E0%AC%B0%E0%AD%8D%E0%AC%AB%E0%AC%BF%E0%AC%A8/%E0%AC%A8%E0%AC%BE%E0%AC%B2%E0%AD%8B%E0%AC%95%E0%AD%8D%E0%AC%B8%E0%AD%8B%E0%AC%A8>
+- [or] ଲିରାଗ୍ଲୁଟାଇଡ <https://or.wikipedia.org/wiki/%E0%AC%B2%E0%AC%BF%E0%AC%B0%E0%AC%BE%E0%AC%97%E0%AD%8D%E0%AC%B2%E0%AD%81%E0%AC%9F%E0%AC%BE%E0%AC%87%E0%AC%A1>
+- [or] ଶାଗୁଫ୍ତା ଅଲ୍ଲୀ <https://or.wikipedia.org/wiki/%E0%AC%B6%E0%AC%BE%E0%AC%97%E0%AD%81%E0%AC%AB%E0%AD%8D%E0%AC%A4%E0%AC%BE_%E0%AC%85%E0%AC%B2%E0%AD%8D%E0%AC%B2%E0%AD%80>
+- [or] ସଞ୍ଚୟ ଖାତା <https://or.wikipedia.org/wiki/%E0%AC%B8%E0%AC%9E%E0%AD%8D%E0%AC%9A%E0%AD%9F_%E0%AC%96%E0%AC%BE%E0%AC%A4%E0%AC%BE>
+- [or] ହୀନା ସିଦ୍ଧୁ <https://or.wikipedia.org/wiki/%E0%AC%B9%E0%AD%80%E0%AC%A8%E0%AC%BE_%E0%AC%B8%E0%AC%BF%E0%AC%A6%E0%AD%8D%E0%AC%A7%E0%AD%81>
+- [or] ୧୯୭୮ <https://or.wikipedia.org/wiki/%E0%AD%A7%E0%AD%AF%E0%AD%AD%E0%AD%AE>
+- [pa] ਇਬਰਾਹਿਮ ਹਬੀਬੁੱਲਾ <https://pa.wikipedia.org/wiki/%E0%A8%87%E0%A8%AC%E0%A8%B0%E0%A8%BE%E0%A8%B9%E0%A8%BF%E0%A8%AE_%E0%A8%B9%E0%A8%AC%E0%A9%80%E0%A8%AC%E0%A9%81%E0%A9%B1%E0%A8%B2%E0%A8%BE>
+- [pa] ਈਸ਼ਵਰੀ <https://pa.wikipedia.org/wiki/%E0%A8%88%E0%A8%B8%E0%A8%BC%E0%A8%B5%E0%A8%B0%E0%A9%80>
+- [pa] ਕਰਿਸ਼ਮਾ ਅਲੀ <https://pa.wikipedia.org/wiki/%E0%A8%95%E0%A8%B0%E0%A8%BF%E0%A8%B8%E0%A8%BC%E0%A8%AE%E0%A8%BE_%E0%A8%85%E0%A8%B2%E0%A9%80>
+- [pa] ਕੁੱਕੜ <https://pa.wikipedia.org/wiki/%E0%A8%95%E0%A9%81%E0%A9%B1%E0%A8%95%E0%A9%9C>
+- [pa] ਗੋਆ ਸੈਂਡ ਆਰਟ ਫੈਸਟੀਵਲ <https://pa.wikipedia.org/wiki/%E0%A8%97%E0%A9%8B%E0%A8%86_%E0%A8%B8%E0%A9%88%E0%A8%82%E0%A8%A1_%E0%A8%86%E0%A8%B0%E0%A8%9F_%E0%A8%AB%E0%A9%88%E0%A8%B8%E0%A8%9F%E0%A9%80%E0%A8%B5%E0%A8%B2>
+- [pa] ਜਯੋਤਸਨਾ ਸ਼੍ਰੀਕਾਂਤ <https://pa.wikipedia.org/wiki/%E0%A8%9C%E0%A8%AF%E0%A9%8B%E0%A8%A4%E0%A8%B8%E0%A8%A8%E0%A8%BE_%E0%A8%B8%E0%A8%BC%E0%A9%8D%E0%A8%B0%E0%A9%80%E0%A8%95%E0%A8%BE%E0%A8%82%E0%A8%A4>
+- [pa] ਤਾਜੁੱਦੀਨ ਅਹਿਮਦ <https://pa.wikipedia.org/wiki/%E0%A8%A4%E0%A8%BE%E0%A8%9C%E0%A9%81%E0%A9%B1%E0%A8%A6%E0%A9%80%E0%A8%A8_%E0%A8%85%E0%A8%B9%E0%A8%BF%E0%A8%AE%E0%A8%A6>
+- [pa] ਨਰੰਗ <https://pa.wikipedia.org/wiki/%E0%A8%A8%E0%A8%B0%E0%A9%B0%E0%A8%97>
+- [pa] ਮਹਾਸੁੰਦਰੀ ਦੇਵੀ <https://pa.wikipedia.org/wiki/%E0%A8%AE%E0%A8%B9%E0%A8%BE%E0%A8%B8%E0%A9%81%E0%A9%B0%E0%A8%A6%E0%A8%B0%E0%A9%80_%E0%A8%A6%E0%A9%87%E0%A8%B5%E0%A9%80>
+- [pa] ਮਹੇਸ਼ੇਰੀ <https://pa.wikipedia.org/wiki/%E0%A8%AE%E0%A8%B9%E0%A9%87%E0%A8%B8%E0%A8%BC%E0%A9%87%E0%A8%B0%E0%A9%80>
+- [pa] ਮਾਈਕਰੋਸਾਫਟ ਆਫਿਸ <https://pa.wikipedia.org/wiki/%E0%A8%AE%E0%A8%BE%E0%A8%88%E0%A8%95%E0%A8%B0%E0%A9%8B%E0%A8%B8%E0%A8%BE%E0%A8%AB%E0%A8%9F_%E0%A8%86%E0%A8%AB%E0%A8%BF%E0%A8%B8>
+- [pa] ਰਾਬਰਟ ਹੰਟਰ (ਪੱਤਰਕਾਰ) <https://pa.wikipedia.org/wiki/%E0%A8%B0%E0%A8%BE%E0%A8%AC%E0%A8%B0%E0%A8%9F_%E0%A8%B9%E0%A9%B0%E0%A8%9F%E0%A8%B0_(%E0%A8%AA%E0%A9%B1%E0%A8%A4%E0%A8%B0%E0%A8%95%E0%A8%BE%E0%A8%B0)>
+- [pa] ਰਿਤੂ ਬੇਰੀ <https://pa.wikipedia.org/wiki/%E0%A8%B0%E0%A8%BF%E0%A8%A4%E0%A9%82_%E0%A8%AC%E0%A9%87%E0%A8%B0%E0%A9%80>
+- [pa] ਸਾਲਾਨਾ ਪੌਦਾ <https://pa.wikipedia.org/wiki/%E0%A8%B8%E0%A8%BE%E0%A8%B2%E0%A8%BE%E0%A8%A8%E0%A8%BE_%E0%A8%AA%E0%A9%8C%E0%A8%A6%E0%A8%BE>
+- [pa] ਸੁਦਾਮਾ ਪਾਂਡੇ "ਧੂਮਿਲ" <https://pa.wikipedia.org/wiki/%E0%A8%B8%E0%A9%81%E0%A8%A6%E0%A8%BE%E0%A8%AE%E0%A8%BE_%E0%A8%AA%E0%A8%BE%E0%A8%82%E0%A8%A1%E0%A9%87_%22%E0%A8%A7%E0%A9%82%E0%A8%AE%E0%A8%BF%E0%A8%B2%22>
+- [ru] Арсакий (архиепископ Константинопольский) <https://ru.wikipedia.org/wiki/%D0%90%D1%80%D1%81%D0%B0%D0%BA%D0%B8%D0%B9_(%D0%B0%D1%80%D1%85%D0%B8%D0%B5%D0%BF%D0%B8%D1%81%D0%BA%D0%BE%D0%BF_%D0%9A%D0%BE%D0%BD%D1%81%D1%82%D0%B0%D0%BD%D1%82%D0%B8%D0%BD%D0%BE%D0%BF%D0%BE%D0%BB%D1%8C%D1%81%D0%BA%D0%B8%D0%B9)>
+- [ru] Баринка, Петер <https://ru.wikipedia.org/wiki/%D0%91%D0%B0%D1%80%D0%B8%D0%BD%D0%BA%D0%B0,_%D0%9F%D0%B5%D1%82%D0%B5%D1%80>
+- [ru] Витебскэнерго <https://ru.wikipedia.org/wiki/%D0%92%D0%B8%D1%82%D0%B5%D0%B1%D1%81%D0%BA%D1%8D%D0%BD%D0%B5%D1%80%D0%B3%D0%BE>
+- [ru] Гармоническая раскраска <https://ru.wikipedia.org/wiki/%D0%93%D0%B0%D1%80%D0%BC%D0%BE%D0%BD%D0%B8%D1%87%D0%B5%D1%81%D0%BA%D0%B0%D1%8F_%D1%80%D0%B0%D1%81%D0%BA%D1%80%D0%B0%D1%81%D0%BA%D0%B0>
+- [ru] Давыденко, Николай Владимирович <https://ru.wikipedia.org/wiki/%D0%94%D0%B0%D0%B2%D1%8B%D0%B4%D0%B5%D0%BD%D0%BA%D0%BE,_%D0%9D%D0%B8%D0%BA%D0%BE%D0%BB%D0%B0%D0%B9_%D0%92%D0%BB%D0%B0%D0%B4%D0%B8%D0%BC%D0%B8%D1%80%D0%BE%D0%B2%D0%B8%D1%87>
+- [ru] Джаспер (национальный парк) <https://ru.wikipedia.org/wiki/%D0%94%D0%B6%D0%B0%D1%81%D0%BF%D0%B5%D1%80_(%D0%BD%D0%B0%D1%86%D0%B8%D0%BE%D0%BD%D0%B0%D0%BB%D1%8C%D0%BD%D1%8B%D0%B9_%D0%BF%D0%B0%D1%80%D0%BA)>
+- [ru] Доктрина Синатры <https://ru.wikipedia.org/wiki/%D0%94%D0%BE%D0%BA%D1%82%D1%80%D0%B8%D0%BD%D0%B0_%D0%A1%D0%B8%D0%BD%D0%B0%D1%82%D1%80%D1%8B>
+- [ru] Комавож <https://ru.wikipedia.org/wiki/%D0%9A%D0%BE%D0%BC%D0%B0%D0%B2%D0%BE%D0%B6>
+- [ru] Ла-Торре-де-Фонтаубелья <https://ru.wikipedia.org/wiki/%D0%9B%D0%B0-%D0%A2%D0%BE%D1%80%D1%80%D0%B5-%D0%B4%D0%B5-%D0%A4%D0%BE%D0%BD%D1%82%D0%B0%D1%83%D0%B1%D0%B5%D0%BB%D1%8C%D1%8F>
+- [ru] Лекторская премия Фарадея <https://ru.wikipedia.org/wiki/%D0%9B%D0%B5%D0%BA%D1%82%D0%BE%D1%80%D1%81%D0%BA%D0%B0%D1%8F_%D0%BF%D1%80%D0%B5%D0%BC%D0%B8%D1%8F_%D0%A4%D0%B0%D1%80%D0%B0%D0%B4%D0%B5%D1%8F>
+- [ru] Люди, места и вещи <https://ru.wikipedia.org/wiki/%D0%9B%D1%8E%D0%B4%D0%B8,_%D0%BC%D0%B5%D1%81%D1%82%D0%B0_%D0%B8_%D0%B2%D0%B5%D1%89%D0%B8>
+- [ru] Маньковка <https://ru.wikipedia.org/wiki/%D0%9C%D0%B0%D0%BD%D1%8C%D0%BA%D0%BE%D0%B2%D0%BA%D0%B0>
+- [ru] Нэрс, Джордж <https://ru.wikipedia.org/wiki/%D0%9D%D1%8D%D1%80%D1%81,_%D0%94%D0%B6%D0%BE%D1%80%D0%B4%D0%B6>
+- [ru] Питхорагарх <https://ru.wikipedia.org/wiki/%D0%9F%D0%B8%D1%82%D1%85%D0%BE%D1%80%D0%B0%D0%B3%D0%B0%D1%80%D1%85>
+- [ru] Пшеничные поля близ Овера <https://ru.wikipedia.org/wiki/%D0%9F%D1%88%D0%B5%D0%BD%D0%B8%D1%87%D0%BD%D1%8B%D0%B5_%D0%BF%D0%BE%D0%BB%D1%8F_%D0%B1%D0%BB%D0%B8%D0%B7_%D0%9E%D0%B2%D0%B5%D1%80%D0%B0>
+- [ru] Регулирование городской колористики в России <https://ru.wikipedia.org/wiki/%D0%A0%D0%B5%D0%B3%D1%83%D0%BB%D0%B8%D1%80%D0%BE%D0%B2%D0%B0%D0%BD%D0%B8%D0%B5_%D0%B3%D0%BE%D1%80%D0%BE%D0%B4%D1%81%D0%BA%D0%BE%D0%B9_%D0%BA%D0%BE%D0%BB%D0%BE%D1%80%D0%B8%D1%81%D1%82%D0%B8%D0%BA%D0%B8_%D0%B2_%D0%A0%D0%BE%D1%81%D1%81%D0%B8%D0%B8>
+- [ru] Слободка (Деражнянская городская община) <https://ru.wikipedia.org/wiki/%D0%A1%D0%BB%D0%BE%D0%B1%D0%BE%D0%B4%D0%BA%D0%B0_(%D0%94%D0%B5%D1%80%D0%B0%D0%B6%D0%BD%D1%8F%D0%BD%D1%81%D0%BA%D0%B0%D1%8F_%D0%B3%D0%BE%D1%80%D0%BE%D0%B4%D1%81%D0%BA%D0%B0%D1%8F_%D0%BE%D0%B1%D1%89%D0%B8%D0%BD%D0%B0)>
+- [ru] Соната для фортепиано № 7 (Прокофьев) <https://ru.wikipedia.org/wiki/%D0%A1%D0%BE%D0%BD%D0%B0%D1%82%D0%B0_%D0%B4%D0%BB%D1%8F_%D1%84%D0%BE%D1%80%D1%82%D0%B5%D0%BF%D0%B8%D0%B0%D0%BD%D0%BE_%E2%84%96_7_(%D0%9F%D1%80%D0%BE%D0%BA%D0%BE%D1%84%D1%8C%D0%B5%D0%B2)>
+- [ru] Тиглиновая кислота <https://ru.wikipedia.org/wiki/%D0%A2%D0%B8%D0%B3%D0%BB%D0%B8%D0%BD%D0%BE%D0%B2%D0%B0%D1%8F_%D0%BA%D0%B8%D1%81%D0%BB%D0%BE%D1%82%D0%B0>
+- [ru] Улица Красных Партизан <https://ru.wikipedia.org/wiki/%D0%A3%D0%BB%D0%B8%D1%86%D0%B0_%D0%9A%D1%80%D0%B0%D1%81%D0%BD%D1%8B%D1%85_%D0%9F%D0%B0%D1%80%D1%82%D0%B8%D0%B7%D0%B0%D0%BD>
+- [ru] Улицы Москвы (справочник) <https://ru.wikipedia.org/wiki/%D0%A3%D0%BB%D0%B8%D1%86%D1%8B_%D0%9C%D0%BE%D1%81%D0%BA%D0%B2%D1%8B_(%D1%81%D0%BF%D1%80%D0%B0%D0%B2%D0%BE%D1%87%D0%BD%D0%B8%D0%BA)>
+- [ru] Ханче-Ольсен, Андреас <https://ru.wikipedia.org/wiki/%D0%A5%D0%B0%D0%BD%D1%87%D0%B5-%D0%9E%D0%BB%D1%8C%D1%81%D0%B5%D0%BD,_%D0%90%D0%BD%D0%B4%D1%80%D0%B5%D0%B0%D1%81>
+- [sat] ᱚᱯᱚᱨᱱᱟ ᱯᱳᱯᱟᱛ <https://sat.wikipedia.org/wiki/%E1%B1%9A%E1%B1%AF%E1%B1%9A%E1%B1%A8%E1%B1%B1%E1%B1%9F_%E1%B1%AF%E1%B1%B3%E1%B1%AF%E1%B1%9F%E1%B1%9B>
+- [sat] ᱞᱚᱠᱷᱚᱱᱯᱟᱦᱟᱲᱤ <https://sat.wikipedia.org/wiki/%E1%B1%9E%E1%B1%9A%E1%B1%A0%E1%B1%B7%E1%B1%9A%E1%B1%B1%E1%B1%AF%E1%B1%9F%E1%B1%A6%E1%B1%9F%E1%B1%B2%E1%B1%A4>
+- [sat] ᱟᱵᱽᱫᱩᱞᱞᱟᱯᱩᱨᱢᱮᱴ <https://sat.wikipedia.org/wiki/%E1%B1%9F%E1%B1%B5%E1%B1%BD%E1%B1%AB%E1%B1%A9%E1%B1%9E%E1%B1%9E%E1%B1%9F%E1%B1%AF%E1%B1%A9%E1%B1%A8%E1%B1%A2%E1%B1%AE%E1%B1%B4>
+- [sat] ᱠᱟᱞᱤ ᱪᱚᱨᱚᱱ ᱢᱩᱱᱰᱟ <https://sat.wikipedia.org/wiki/%E1%B1%A0%E1%B1%9F%E1%B1%9E%E1%B1%A4_%E1%B1%AA%E1%B1%9A%E1%B1%A8%E1%B1%9A%E1%B1%B1_%E1%B1%A2%E1%B1%A9%E1%B1%B1%E1%B1%B0%E1%B1%9F>
+- [sat] ᱠᱩᱢᱮᱫᱽᱯᱩᱨ ᱡᱚᱸᱠᱥᱚᱱ ᱨᱮᱞᱣᱮ ᱥᱴᱮᱥᱚᱱ <https://sat.wikipedia.org/wiki/%E1%B1%A0%E1%B1%A9%E1%B1%A2%E1%B1%AE%E1%B1%AB%E1%B1%BD%E1%B1%AF%E1%B1%A9%E1%B1%A8_%E1%B1%A1%E1%B1%9A%E1%B1%B8%E1%B1%A0%E1%B1%A5%E1%B1%9A%E1%B1%B1_%E1%B1%A8%E1%B1%AE%E1%B1%9E%E1%B1%A3%E1%B1%AE_%E1%B1%A5%E1%B1%B4%E1%B1%AE%E1%B1%A5%E1%B1%9A%E1%B1%B1>
+- [sat] ᱠᱮ. ᱮᱢ. ᱵᱤᱱᱟᱢᱚᱞ <https://sat.wikipedia.org/wiki/%E1%B1%A0%E1%B1%AE._%E1%B1%AE%E1%B1%A2._%E1%B1%B5%E1%B1%A4%E1%B1%B1%E1%B1%9F%E1%B1%A2%E1%B1%9A%E1%B1%9E>
+- [sat] ᱡᱚᱭᱟ ᱥᱟᱨᱢᱟ <https://sat.wikipedia.org/wiki/%E1%B1%A1%E1%B1%9A%E1%B1%AD%E1%B1%9F_%E1%B1%A5%E1%B1%9F%E1%B1%A8%E1%B1%A2%E1%B1%9F>
+- [sat] ᱢᱟᱨᱣᱟᱲ ᱡᱚᱸᱠᱥᱚᱱ ᱨᱮᱞᱣᱮ ᱥᱴᱮᱥᱚᱱ <https://sat.wikipedia.org/wiki/%E1%B1%A2%E1%B1%9F%E1%B1%A8%E1%B1%A3%E1%B1%9F%E1%B1%B2_%E1%B1%A1%E1%B1%9A%E1%B1%B8%E1%B1%A0%E1%B1%A5%E1%B1%9A%E1%B1%B1_%E1%B1%A8%E1%B1%AE%E1%B1%9E%E1%B1%A3%E1%B1%AE_%E1%B1%A5%E1%B1%B4%E1%B1%AE%E1%B1%A5%E1%B1%9A%E1%B1%B1>
+- [sat] ᱢᱩᱜᱚᱞ ᱵᱟᱜᱟᱱ <https://sat.wikipedia.org/wiki/%E1%B1%A2%E1%B1%A9%E1%B1%9C%E1%B1%9A%E1%B1%9E_%E1%B1%B5%E1%B1%9F%E1%B1%9C%E1%B1%9F%E1%B1%B1>
+- [sat] ᱥᱟᱭᱟᱠᱟ ᱢᱩᱨᱟᱛᱟ <https://sat.wikipedia.org/wiki/%E1%B1%A5%E1%B1%9F%E1%B1%AD%E1%B1%9F%E1%B1%A0%E1%B1%9F_%E1%B1%A2%E1%B1%A9%E1%B1%A8%E1%B1%9F%E1%B1%9B%E1%B1%9F>
+- [sat] ᱥᱮᱢᱳᱨ ᱵᱟᱴᱥ <https://sat.wikipedia.org/wiki/%E1%B1%A5%E1%B1%AE%E1%B1%A2%E1%B1%B3%E1%B1%A8_%E1%B1%B5%E1%B1%9F%E1%B1%B4%E1%B1%A5>
+- [sat] ᱥᱮᱱᱴᱨᱟᱞ ᱡᱟᱢᱟᱛᱼᱮ ᱟᱦᱞᱮ ᱥᱩᱱᱱᱟᱛ <https://sat.wikipedia.org/wiki/%E1%B1%A5%E1%B1%AE%E1%B1%B1%E1%B1%B4%E1%B1%A8%E1%B1%9F%E1%B1%9E_%E1%B1%A1%E1%B1%9F%E1%B1%A2%E1%B1%9F%E1%B1%9B%E1%B1%BC%E1%B1%AE_%E1%B1%9F%E1%B1%A6%E1%B1%9E%E1%B1%AE_%E1%B1%A5%E1%B1%A9%E1%B1%B1%E1%B1%B1%E1%B1%9F%E1%B1%9B>
+- [sat] ᱥᱮᱸᱫᱩᱨ, ᱦᱟᱡᱟᱨᱵᱟᱜᱽ (ᱡᱷᱟᱨᱠᱷᱚᱸᱰ) <https://sat.wikipedia.org/wiki/%E1%B1%A5%E1%B1%AE%E1%B1%B8%E1%B1%AB%E1%B1%A9%E1%B1%A8,_%E1%B1%A6%E1%B1%9F%E1%B1%A1%E1%B1%9F%E1%B1%A8%E1%B1%B5%E1%B1%9F%E1%B1%9C%E1%B1%BD_(%E1%B1%A1%E1%B1%B7%E1%B1%9F%E1%B1%A8%E1%B1%A0%E1%B1%B7%E1%B1%9A%E1%B1%B8%E1%B1%B0)>
+- [sat] ᱦᱟᱣᱲᱟ-ᱫᱤᱞᱞᱤ ᱡᱚᱱᱛᱟ ᱮᱠᱥᱯᱨᱮᱥ <https://sat.wikipedia.org/wiki/%E1%B1%A6%E1%B1%9F%E1%B1%A3%E1%B1%B2%E1%B1%9F-%E1%B1%AB%E1%B1%A4%E1%B1%9E%E1%B1%9E%E1%B1%A4_%E1%B1%A1%E1%B1%9A%E1%B1%B1%E1%B1%9B%E1%B1%9F_%E1%B1%AE%E1%B1%A0%E1%B1%A5%E1%B1%AF%E1%B1%A8%E1%B1%AE%E1%B1%A5>
+- [sat] ᱨᱚᱱᱮ ᱫᱮᱠᱟᱨᱛ <https://sat.wikipedia.org/wiki/%E1%B1%A8%E1%B1%9A%E1%B1%B1%E1%B1%AE_%E1%B1%AB%E1%B1%AE%E1%B1%A0%E1%B1%9F%E1%B1%A8%E1%B1%9B>
+- [sat] ᱨᱟᱫᱷᱟᱢᱳᱦᱚᱱᱯᱩᱨ <https://sat.wikipedia.org/wiki/%E1%B1%A8%E1%B1%9F%E1%B1%AB%E1%B1%B7%E1%B1%9F%E1%B1%A2%E1%B1%B3%E1%B1%A6%E1%B1%9A%E1%B1%B1%E1%B1%AF%E1%B1%A9%E1%B1%A8>
+- [sat] ᱫᱤᱯᱚᱠ ᱡᱳᱥᱤ <https://sat.wikipedia.org/wiki/%E1%B1%AB%E1%B1%A4%E1%B1%AF%E1%B1%9A%E1%B1%A0_%E1%B1%A1%E1%B1%B3%E1%B1%A5%E1%B1%A4>
+- [sat] ᱭᱚᱥᱚᱥ ᱯᱟᱞᱟᱠᱥᱟ <https://sat.wikipedia.org/wiki/%E1%B1%AD%E1%B1%9A%E1%B1%A5%E1%B1%9A%E1%B1%A5_%E1%B1%AF%E1%B1%9F%E1%B1%9E%E1%B1%9F%E1%B1%A0%E1%B1%A5%E1%B1%9F>
+- [sat] ᱯᱮᱠᱤᱝ ᱡᱮᱜᱮᱫ ᱵᱤᱨᱫᱟᱹᱜᱟᱲ <https://sat.wikipedia.org/wiki/%E1%B1%AF%E1%B1%AE%E1%B1%A0%E1%B1%A4%E1%B1%9D_%E1%B1%A1%E1%B1%AE%E1%B1%9C%E1%B1%AE%E1%B1%AB_%E1%B1%B5%E1%B1%A4%E1%B1%A8%E1%B1%AB%E1%B1%9F%E1%B1%B9%E1%B1%9C%E1%B1%9F%E1%B1%B2>
+- [si] උපරිගමන් උත්සවය <https://si.wikipedia.org/wiki/%E0%B6%8B%E0%B6%B4%E0%B6%BB%E0%B7%92%E0%B6%9C%E0%B6%B8%E0%B6%B1%E0%B7%8A_%E0%B6%8B%E0%B6%AD%E0%B7%8A%E0%B7%83%E0%B7%80%E0%B6%BA>
+- [si] එක්සත් කිරීමේ දිනය (කැමරූන්) <https://si.wikipedia.org/wiki/%E0%B6%91%E0%B6%9A%E0%B7%8A%E0%B7%83%E0%B6%AD%E0%B7%8A_%E0%B6%9A%E0%B7%92%E0%B6%BB%E0%B7%93%E0%B6%B8%E0%B7%9A_%E0%B6%AF%E0%B7%92%E0%B6%B1%E0%B6%BA_(%E0%B6%9A%E0%B7%90%E0%B6%B8%E0%B6%BB%E0%B7%96%E0%B6%B1%E0%B7%8A)>
+- [si] චිත්‍රක මාදුකාංග <https://si.wikipedia.org/wiki/%E0%B6%A0%E0%B7%92%E0%B6%AD%E0%B7%8A%E2%80%8D%E0%B6%BB%E0%B6%9A_%E0%B6%B8%E0%B7%8F%E0%B6%AF%E0%B7%94%E0%B6%9A%E0%B7%8F%E0%B6%82%E0%B6%9C>
+- [si] ජෝසෆ් හෙන්රි <https://si.wikipedia.org/wiki/%E0%B6%A2%E0%B7%9D%E0%B7%83%E0%B7%86%E0%B7%8A_%E0%B7%84%E0%B7%99%E0%B6%B1%E0%B7%8A%E0%B6%BB%E0%B7%92>
+- [si] සුර්ය විචලනය <https://si.wikipedia.org/wiki/%E0%B7%83%E0%B7%94%E0%B6%BB%E0%B7%8A%E0%B6%BA_%E0%B7%80%E0%B7%92%E0%B6%A0%E0%B6%BD%E0%B6%B1%E0%B6%BA>
+- [ta] அது அந்தக்காலம் <https://ta.wikipedia.org/wiki/%E0%AE%85%E0%AE%A4%E0%AF%81_%E0%AE%85%E0%AE%A8%E0%AF%8D%E0%AE%A4%E0%AE%95%E0%AF%8D%E0%AE%95%E0%AE%BE%E0%AE%B2%E0%AE%AE%E0%AF%8D>
+- [ta] அப்கொட் <https://ta.wikipedia.org/wiki/%E0%AE%85%E0%AE%AA%E0%AF%8D%E0%AE%95%E0%AF%8A%E0%AE%9F%E0%AF%8D>
+- [ta] அல்கா தொமர் <https://ta.wikipedia.org/wiki/%E0%AE%85%E0%AE%B2%E0%AF%8D%E0%AE%95%E0%AE%BE_%E0%AE%A4%E0%AF%8A%E0%AE%AE%E0%AE%B0%E0%AF%8D>
+- [ta] ஆலன் ஆஷ்ஃபோர்ட் <https://ta.wikipedia.org/wiki/%E0%AE%86%E0%AE%B2%E0%AE%A9%E0%AF%8D_%E0%AE%86%E0%AE%B7%E0%AF%8D%E0%AE%83%E0%AE%AA%E0%AF%8B%E0%AE%B0%E0%AF%8D%E0%AE%9F%E0%AF%8D>
+- [ta] எழுதிங்கள் <https://ta.wikipedia.org/wiki/%E0%AE%8E%E0%AE%B4%E0%AF%81%E0%AE%A4%E0%AE%BF%E0%AE%99%E0%AF%8D%E0%AE%95%E0%AE%B3%E0%AF%8D>
+- [ta] கார்ல் இசுமிட் நினைவுச்சின்னம் <https://ta.wikipedia.org/wiki/%E0%AE%95%E0%AE%BE%E0%AE%B0%E0%AF%8D%E0%AE%B2%E0%AF%8D_%E0%AE%87%E0%AE%9A%E0%AF%81%E0%AE%AE%E0%AE%BF%E0%AE%9F%E0%AF%8D_%E0%AE%A8%E0%AE%BF%E0%AE%A9%E0%AF%88%E0%AE%B5%E0%AF%81%E0%AE%9A%E0%AF%8D%E0%AE%9A%E0%AE%BF%E0%AE%A9%E0%AF%8D%E0%AE%A9%E0%AE%AE%E0%AF%8D>
+- [ta] காவ்யா கீரன் <https://ta.wikipedia.org/wiki/%E0%AE%95%E0%AE%BE%E0%AE%B5%E0%AF%8D%E0%AE%AF%E0%AE%BE_%E0%AE%95%E0%AF%80%E0%AE%B0%E0%AE%A9%E0%AF%8D>
+- [ta] கிருஷ்ணதாசி <https://ta.wikipedia.org/wiki/%E0%AE%95%E0%AE%BF%E0%AE%B0%E0%AF%81%E0%AE%B7%E0%AF%8D%E0%AE%A3%E0%AE%A4%E0%AE%BE%E0%AE%9A%E0%AE%BF>
+- [ta] சுகோத்கா மூவலந்தீவு <https://ta.wikipedia.org/wiki/%E0%AE%9A%E0%AF%81%E0%AE%95%E0%AF%8B%E0%AE%A4%E0%AF%8D%E0%AE%95%E0%AE%BE_%E0%AE%AE%E0%AF%82%E0%AE%B5%E0%AE%B2%E0%AE%A8%E0%AF%8D%E0%AE%A4%E0%AF%80%E0%AE%B5%E0%AF%81>
+- [ta] செல்லியம்பட்டி <https://ta.wikipedia.org/wiki/%E0%AE%9A%E0%AF%86%E0%AE%B2%E0%AF%8D%E0%AE%B2%E0%AE%BF%E0%AE%AF%E0%AE%AE%E0%AF%8D%E0%AE%AA%E0%AE%9F%E0%AF%8D%E0%AE%9F%E0%AE%BF>
+- [ta] நஞ்சை இடயார் ஊராட்சி <https://ta.wikipedia.org/wiki/%E0%AE%A8%E0%AE%9E%E0%AF%8D%E0%AE%9A%E0%AF%88_%E0%AE%87%E0%AE%9F%E0%AE%AF%E0%AE%BE%E0%AE%B0%E0%AF%8D_%E0%AE%8A%E0%AE%B0%E0%AE%BE%E0%AE%9F%E0%AF%8D%E0%AE%9A%E0%AE%BF>
+- [ta] நிதின் அக்ரவால் <https://ta.wikipedia.org/wiki/%E0%AE%A8%E0%AE%BF%E0%AE%A4%E0%AE%BF%E0%AE%A9%E0%AF%8D_%E0%AE%85%E0%AE%95%E0%AF%8D%E0%AE%B0%E0%AE%B5%E0%AE%BE%E0%AE%B2%E0%AF%8D>
+- [ta] பத்தூர் ஏரி <https://ta.wikipedia.org/wiki/%E0%AE%AA%E0%AE%A4%E0%AF%8D%E0%AE%A4%E0%AF%82%E0%AE%B0%E0%AF%8D_%E0%AE%8F%E0%AE%B0%E0%AE%BF>
+- [ta] பாணினி <https://ta.wikipedia.org/wiki/%E0%AE%AA%E0%AE%BE%E0%AE%A3%E0%AE%BF%E0%AE%A9%E0%AE%BF>
+- [ta] மத்திய களரி <https://ta.wikipedia.org/wiki/%E0%AE%AE%E0%AE%A4%E0%AF%8D%E0%AE%A4%E0%AE%BF%E0%AE%AF_%E0%AE%95%E0%AE%B3%E0%AE%B0%E0%AE%BF>
+- [ta] மனகுளி மல்லப்பா சன்னவீரப்பா <https://ta.wikipedia.org/wiki/%E0%AE%AE%E0%AE%A9%E0%AE%95%E0%AF%81%E0%AE%B3%E0%AE%BF_%E0%AE%AE%E0%AE%B2%E0%AF%8D%E0%AE%B2%E0%AE%AA%E0%AF%8D%E0%AE%AA%E0%AE%BE_%E0%AE%9A%E0%AE%A9%E0%AF%8D%E0%AE%A9%E0%AE%B5%E0%AF%80%E0%AE%B0%E0%AE%AA%E0%AF%8D%E0%AE%AA%E0%AE%BE>
+- [ta] மரீன் லெ பென் <https://ta.wikipedia.org/wiki/%E0%AE%AE%E0%AE%B0%E0%AF%80%E0%AE%A9%E0%AF%8D_%E0%AE%B2%E0%AF%86_%E0%AE%AA%E0%AF%86%E0%AE%A9%E0%AF%8D>
+- [ta] மாலைக்கண் <https://ta.wikipedia.org/wiki/%E0%AE%AE%E0%AE%BE%E0%AE%B2%E0%AF%88%E0%AE%95%E0%AF%8D%E0%AE%95%E0%AE%A3%E0%AF%8D>
+- [ta] வின்ஸ் வுகஹன் <https://ta.wikipedia.org/wiki/%E0%AE%B5%E0%AE%BF%E0%AE%A9%E0%AF%8D%E0%AE%B8%E0%AF%8D_%E0%AE%B5%E0%AF%81%E0%AE%95%E0%AE%B9%E0%AE%A9%E0%AF%8D>
+- [te] అమ్మపాలెం (కొణిజర్ల) <https://te.wikipedia.org/wiki/%E0%B0%85%E0%B0%AE%E0%B1%8D%E0%B0%AE%E0%B0%AA%E0%B0%BE%E0%B0%B2%E0%B1%86%E0%B0%82_(%E0%B0%95%E0%B1%8A%E0%B0%A3%E0%B0%BF%E0%B0%9C%E0%B0%B0%E0%B1%8D%E0%B0%B2)>
+- [te] ఖేడ్ లోక్‌సభ నియోజకవర్గం <https://te.wikipedia.org/wiki/%E0%B0%96%E0%B1%87%E0%B0%A1%E0%B1%8D_%E0%B0%B2%E0%B1%8B%E0%B0%95%E0%B1%8D%E2%80%8C%E0%B0%B8%E0%B0%AD_%E0%B0%A8%E0%B0%BF%E0%B0%AF%E0%B1%8B%E0%B0%9C%E0%B0%95%E0%B0%B5%E0%B0%B0%E0%B1%8D%E0%B0%97%E0%B0%82>
+- [te] టెక్ బాల్ <https://te.wikipedia.org/wiki/%E0%B0%9F%E0%B1%86%E0%B0%95%E0%B1%8D_%E0%B0%AC%E0%B0%BE%E0%B0%B2%E0%B1%8D>
+- [te] డి.జయకాంతన్ <https://te.wikipedia.org/wiki/%E0%B0%A1%E0%B0%BF.%E0%B0%9C%E0%B0%AF%E0%B0%95%E0%B0%BE%E0%B0%82%E0%B0%A4%E0%B0%A8%E0%B1%8D>
+- [te] పంచ్‌కులా జిల్లా <https://te.wikipedia.org/wiki/%E0%B0%AA%E0%B0%82%E0%B0%9A%E0%B1%8D%E2%80%8C%E0%B0%95%E0%B1%81%E0%B0%B2%E0%B0%BE_%E0%B0%9C%E0%B0%BF%E0%B0%B2%E0%B1%8D%E0%B0%B2%E0%B0%BE>
+- [te] భలీంద్ర సింగ్ <https://te.wikipedia.org/wiki/%E0%B0%AD%E0%B0%B2%E0%B1%80%E0%B0%82%E0%B0%A6%E0%B1%8D%E0%B0%B0_%E0%B0%B8%E0%B0%BF%E0%B0%82%E0%B0%97%E0%B1%8D>
+- [te] మజ్జి సుందరయ్య పాత్రుడు <https://te.wikipedia.org/wiki/%E0%B0%AE%E0%B0%9C%E0%B1%8D%E0%B0%9C%E0%B0%BF_%E0%B0%B8%E0%B1%81%E0%B0%82%E0%B0%A6%E0%B0%B0%E0%B0%AF%E0%B1%8D%E0%B0%AF_%E0%B0%AA%E0%B0%BE%E0%B0%A4%E0%B1%8D%E0%B0%B0%E0%B1%81%E0%B0%A1%E0%B1%81>
+- [th] ค็อนราท ชูมัน <https://th.wikipedia.org/wiki/%E0%B8%84%E0%B9%87%E0%B8%AD%E0%B8%99%E0%B8%A3%E0%B8%B2%E0%B8%97_%E0%B8%8A%E0%B8%B9%E0%B8%A1%E0%B8%B1%E0%B8%99>
+- [th] จีทีเอชออนแอร์ <https://th.wikipedia.org/wiki/%E0%B8%88%E0%B8%B5%E0%B8%97%E0%B8%B5%E0%B9%80%E0%B8%AD%E0%B8%8A%E0%B8%AD%E0%B8%AD%E0%B8%99%E0%B9%81%E0%B8%AD%E0%B8%A3%E0%B9%8C>
+- [th] ถนนศรีอยุธยา <https://th.wikipedia.org/wiki/%E0%B8%96%E0%B8%99%E0%B8%99%E0%B8%A8%E0%B8%A3%E0%B8%B5%E0%B8%AD%E0%B8%A2%E0%B8%B8%E0%B8%98%E0%B8%A2%E0%B8%B2>
+- [th] นางาโนะ <https://th.wikipedia.org/wiki/%E0%B8%99%E0%B8%B2%E0%B8%87%E0%B8%B2%E0%B9%82%E0%B8%99%E0%B8%B0>
+- [th] ประเทศบรูไน <https://th.wikipedia.org/wiki/%E0%B8%9B%E0%B8%A3%E0%B8%B0%E0%B9%80%E0%B8%97%E0%B8%A8%E0%B8%9A%E0%B8%A3%E0%B8%B9%E0%B9%84%E0%B8%99>
+- [th] รักวุ่น วัยรุ่นแสบ <https://th.wikipedia.org/wiki/%E0%B8%A3%E0%B8%B1%E0%B8%81%E0%B8%A7%E0%B8%B8%E0%B9%88%E0%B8%99_%E0%B8%A7%E0%B8%B1%E0%B8%A2%E0%B8%A3%E0%B8%B8%E0%B9%88%E0%B8%99%E0%B9%81%E0%B8%AA%E0%B8%9A>
+- [th] รายชื่อบุคคลจากจุฬาลงกรณ์มหาวิทยาลัย <https://th.wikipedia.org/wiki/%E0%B8%A3%E0%B8%B2%E0%B8%A2%E0%B8%8A%E0%B8%B7%E0%B9%88%E0%B8%AD%E0%B8%9A%E0%B8%B8%E0%B8%84%E0%B8%84%E0%B8%A5%E0%B8%88%E0%B8%B2%E0%B8%81%E0%B8%88%E0%B8%B8%E0%B8%AC%E0%B8%B2%E0%B8%A5%E0%B8%87%E0%B8%81%E0%B8%A3%E0%B8%93%E0%B9%8C%E0%B8%A1%E0%B8%AB%E0%B8%B2%E0%B8%A7%E0%B8%B4%E0%B8%97%E0%B8%A2%E0%B8%B2%E0%B8%A5%E0%B8%B1%E0%B8%A2>
+- [th] ศาลาว่าการเมืองสต็อกโฮล์ม <https://th.wikipedia.org/wiki/%E0%B8%A8%E0%B8%B2%E0%B8%A5%E0%B8%B2%E0%B8%A7%E0%B9%88%E0%B8%B2%E0%B8%81%E0%B8%B2%E0%B8%A3%E0%B9%80%E0%B8%A1%E0%B8%B7%E0%B8%AD%E0%B8%87%E0%B8%AA%E0%B8%95%E0%B9%87%E0%B8%AD%E0%B8%81%E0%B9%82%E0%B8%AE%E0%B8%A5%E0%B9%8C%E0%B8%A1>
+- [th] สวนเซ็นญี่ปุ่น <https://th.wikipedia.org/wiki/%E0%B8%AA%E0%B8%A7%E0%B8%99%E0%B9%80%E0%B8%8B%E0%B9%87%E0%B8%99%E0%B8%8D%E0%B8%B5%E0%B9%88%E0%B8%9B%E0%B8%B8%E0%B9%88%E0%B8%99>
+- [th] Cnismatocentrum <https://th.wikipedia.org/wiki/Cnismatocentrum>
+- [zh] 世纪珑腾 <https://zh.wikipedia.org/wiki/%E4%B8%96%E7%BA%AA%E7%8F%91%E8%85%BE>
+- [zh] 大為國 <https://zh.wikipedia.org/wiki/%E5%A4%A7%E7%82%BA%E5%9C%8B>
+- [zh] 奇妙家庭變形豆 <https://zh.wikipedia.org/wiki/%E5%A5%87%E5%A6%99%E5%AE%B6%E5%BA%AD%E8%AE%8A%E5%BD%A2%E8%B1%86>
+- [zh] 帕果帕果國際機場 <https://zh.wikipedia.org/wiki/%E5%B8%95%E6%9E%9C%E5%B8%95%E6%9E%9C%E5%9C%8B%E9%9A%9B%E6%A9%9F%E5%A0%B4>
+- [zh] 廁所飯 <https://zh.wikipedia.org/wiki/%E5%BB%81%E6%89%80%E9%A3%AF>
+- [zh] 新市場站 <https://zh.wikipedia.org/wiki/%E6%96%B0%E5%B8%82%E5%A0%B4%E7%AB%99>
+- [zh] 无理之人 <https://zh.wikipedia.org/wiki/%E6%97%A0%E7%90%86%E4%B9%8B%E4%BA%BA>
+- [zh] 董若翰 <https://zh.wikipedia.org/wiki/%E8%91%A3%E8%8B%A5%E7%BF%B0>
+- [zh] 越南高速公路 <https://zh.wikipedia.org/wiki/%E8%B6%8A%E5%8D%97%E9%AB%98%E9%80%9F%E5%85%AC%E8%B7%AF>
+- [zh] 達克·奇特漢 <https://zh.wikipedia.org/wiki/%E9%81%94%E5%85%8B%C2%B7%E5%A5%87%E7%89%B9%E6%BC%A2>
+- [zh] 邦希田园 <https://zh.wikipedia.org/wiki/%E9%82%A6%E5%B8%8C%E7%94%B0%E5%9B%AD>

@@ -16,7 +16,7 @@ This test asks whether no table cell holds block markup.
 cell and its neighbors). It catches a parser that puts paragraphs, lists or whole tables inside cells. The
 published dataset holds no tests of this type yet. A table inside a `<figure>` is skipped, as in [`max_tables`](max_tables.md) (the one proposition for the three table guards).
 
-Family: tables. Reads: `html`. Tests in the dataset: <!-- count:type.no_block_in_cell -->0<!-- /count -->.
+Family: tables. Reads: `html`. Tests in the dataset: <!-- count:type.no_block_in_cell -->499<!-- /count -->.
 
 The container propositions that govern it, in [laws.md section 7b](laws.md#7b-containers-tables-format-and-layout): [The table guards judge slots of tables outside figures](laws.md#the-table-guards-judge-slots-of-tables-outside-figures).
 

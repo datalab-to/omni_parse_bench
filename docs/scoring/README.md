@@ -47,29 +47,29 @@ case that is run against the scorer in CI.
 
 | test type | asks | family | tests in the dataset | page |
 |---|---|---|---:|---|
-| `present`, text arg | this string is on the page | text | <!-- count:type.present_text -->3,684<!-- /count --> | [present-text.md](present-text.md) |
-| `present`, number arg | this number is on the page | text | <!-- count:type.present_number -->323<!-- /count --> | [present-number.md](present-number.md) |
-| `present`, latex arg | this equation is in the page's math | text | <!-- count:type.present_latex -->3,268<!-- /count --> | [present-latex.md](present-latex.md) |
-| `order` | this string comes before that one | text | <!-- count:type.order -->1,189<!-- /count --> | [order.md](order.md) |
-| `repeat` | this line appears exactly N times | text | <!-- count:type.repeat -->35<!-- /count --> | [repeat.md](repeat.md) |
-| `page_near_empty` | a blank page holds at most N characters | text | <!-- count:type.page_near_empty -->0<!-- /count --> | [page_near_empty.md](page_near_empty.md) |
-| `no_excess_repeats` | no passage is repeated more often than the page prints its words | text | <!-- count:type.no_excess_repeats -->0<!-- /count --> | [no_excess_repeats.md](no_excess_repeats.md) |
-| `no_invented_text` | no run of 40 letters of the output is text the page does not hold | text | <!-- count:type.no_invented_text -->0<!-- /count --> | [no_invented_text.md](no_invented_text.md) |
-| `absent` | a reading the page does not print is not in the output | text | <!-- count:type.present_absent -->0<!-- /count --> | [present-absent.md](present-absent.md) |
-| `table_cell` | a table has this cell, with these neighbors and headings | tables | <!-- count:type.table_cell -->5,386<!-- /count --> | [table_cell.md](table_cell.md) |
-| `max_tables` | the output holds no more than N tables | tables | <!-- count:type.max_tables -->0<!-- /count --> | [max_tables.md](max_tables.md) |
-| `empty_cell_ratio` | each table of 20 or more slots is not mostly blank slots | tables | <!-- count:type.empty_cell_ratio -->0<!-- /count --> | [empty_cell_ratio.md](empty_cell_ratio.md) |
-| `no_block_in_cell` | no cell holds block markup | tables | <!-- count:type.no_block_in_cell -->0<!-- /count --> | [no_block_in_cell.md](no_block_in_cell.md) |
+| `present`, text arg | this string is on the page | text | <!-- count:type.present_text -->17,199<!-- /count --> | [present-text.md](present-text.md) |
+| `present`, number arg | this number is on the page | text | <!-- count:type.present_number -->3,974<!-- /count --> | [present-number.md](present-number.md) |
+| `present`, latex arg | this equation is in the page's math | text | <!-- count:type.present_latex -->4,175<!-- /count --> | [present-latex.md](present-latex.md) |
+| `order` | this string comes before that one | text | <!-- count:type.order -->5,575<!-- /count --> | [order.md](order.md) |
+| `repeat` | this line appears exactly N times | text | <!-- count:type.repeat -->4,933<!-- /count --> | [repeat.md](repeat.md) |
+| `page_near_empty` | a blank page holds at most N characters | text | <!-- count:type.page_near_empty -->144<!-- /count --> | [page_near_empty.md](page_near_empty.md) |
+| `no_excess_repeats` | no passage is repeated more often than the page prints its words | text | <!-- count:type.no_excess_repeats -->1,456<!-- /count --> | [no_excess_repeats.md](no_excess_repeats.md) |
+| `no_invented_text` | no run of 40 letters of the output is text the page does not hold | text | <!-- count:type.no_invented_text -->271<!-- /count --> | [no_invented_text.md](no_invented_text.md) |
+| `absent` | a reading the page does not print is not in the output | text | <!-- count:type.present_absent -->236<!-- /count --> | [present-absent.md](present-absent.md) |
+| `table_cell` | a table has this cell, with these neighbors and headings | tables | <!-- count:type.table_cell -->10,530<!-- /count --> | [table_cell.md](table_cell.md) |
+| `max_tables` | the output holds no more than N tables | tables | <!-- count:type.max_tables -->350<!-- /count --> | [max_tables.md](max_tables.md) |
+| `empty_cell_ratio` | each table of 20 or more slots is not mostly blank slots | tables | <!-- count:type.empty_cell_ratio -->351<!-- /count --> | [empty_cell_ratio.md](empty_cell_ratio.md) |
+| `no_block_in_cell` | no cell holds block markup | tables | <!-- count:type.no_block_in_cell -->499<!-- /count --> | [no_block_in_cell.md](no_block_in_cell.md) |
 | `table_shape` | the table holding the anchors has its columns and rows in range | tables | <!-- count:type.table_shape -->0<!-- /count --> | [table_shape.md](table_shape.md) |
-| `heading_levels` | these headings keep their relative levels: a parent above its child, siblings at one level | format | <!-- count:type.heading_levels -->0<!-- /count --> | [heading_levels.md](heading_levels.md) |
-| `layout_kind` | the layout block on this line has this label | layout | <!-- count:type.layout_kind -->2,403<!-- /count --> | [layout_kind.md](layout_kind.md) |
-| `layout_absent` | no layout block on the page has one of these labels | layout | <!-- count:type.layout_absent -->0<!-- /count --> | [layout_absent.md](layout_absent.md) |
-| `format` | this span carries (or lacks) these marks | format | <!-- count:type.format -->0<!-- /count --> | [format.md](format.md) |
+| `heading_levels` | these headings keep their relative levels: a parent above its child, siblings at one level | format | <!-- count:type.heading_levels -->60<!-- /count --> | [heading_levels.md](heading_levels.md) |
+| `layout_kind` | the layout block on this line has this label | layout | <!-- count:type.layout_kind -->6,189<!-- /count --> | [layout_kind.md](layout_kind.md) |
+| `layout_absent` | no layout block on the page has one of these labels | layout | <!-- count:type.layout_absent -->1,218<!-- /count --> | [layout_absent.md](layout_absent.md) |
+| `format` | this span carries (or lacks) these marks | format | <!-- count:type.format -->537<!-- /count --> | [format.md](format.md) |
 | `list_markers` | a numbered list keeps its numbers (an ordered list, or written bullets) | format | <!-- count:type.list_markers -->0<!-- /count --> | [list_markers.md](list_markers.md) |
 | `figure_text` | text printed inside a figure is found, in the page text or in an image's alt text | figure | <!-- count:type.figure_text -->0<!-- /count --> | [figure_text.md](figure_text.md) |
 | `alt_text` | every image carries alt text | figure | <!-- count:type.alt_text -->0<!-- /count --> | [alt_text.md](alt_text.md) |
 
-Counts are of the published dataset: <!-- count:tests -->16,288<!-- /count --> tests on <!-- count:pages -->2,937<!-- /count --> pages. Every row but `layout_kind` and
+Counts are of the published dataset: <!-- count:tests -->57,697<!-- /count --> tests on <!-- count:pages -->4,532<!-- /count --> pages. Every row but `layout_kind` and
 `layout_absent` reads the page's `html` output; those two read its `blocks`.
 
 <!-- cases:readme-scoring -->
@@ -84,11 +84,11 @@ Counts are of the published dataset: <!-- count:tests -->16,288<!-- /count --> t
 
 What this means for a reader of scores:
 
-- **A test type's weight follows its count inside its family.** The text family has <!-- count:family.text -->8,499<!-- /count --> tests, of which <!-- count:type.present_latex -->3,268<!-- /count -->
-  are equations, so equations are about <!-- count:share.latex_of_text -->38%<!-- /count --> of the text score and about <!-- count:share.latex_of_headline -->12.8%<!-- /count --> of the headline.
+- **A test type's weight follows its count inside its family.** The text family has <!-- count:family.text -->37,963<!-- /count --> tests, of which <!-- count:type.present_latex -->4,175<!-- /count -->
+  are equations, so equations are about <!-- count:share.latex_of_text -->11%<!-- /count --> of the text score and about <!-- count:share.latex_of_headline -->3.7%<!-- /count --> of the headline.
 - **The headline is not the share of all tests passed.** A system that passes only the layout tests has a
-  headline of 33.3% but passes <!-- count:share.layout_of_tests -->14.8%<!-- /count --> of the tests. One that passes only the equation tests has a headline of <!-- count:share.latex_of_headline -->12.8%<!-- /count -->
-  and passes <!-- count:share.latex_of_tests -->20.1%<!-- /count --> of the tests.
+  headline of 33.3% but passes <!-- count:share.layout_of_tests -->12.8%<!-- /count --> of the tests. One that passes only the equation tests has a headline of <!-- count:share.latex_of_headline -->3.7%<!-- /count -->
+  and passes <!-- count:share.latex_of_tests -->7.2%<!-- /count --> of the tests.
 - **A missing output costs only the tests that read it.** The scorer gives a system with no layout output 0 on
   layout, which is a third of its headline. The leaderboard shows no headline for such a system and lists its text
   and table scores apart ([leaderboard](../leaderboard.md#no-layout-output-no-headline)).

@@ -1,0 +1,11 @@
+USCIS forms (United States) - statute
+
+Source: https://www.law.cornell.edu/uscode/text/17/105
+Producer: USCIS
+Basis: statute (confidence: high)
+Evidence: 17 USC 105(a) (read at https://www.law.cornell.edu/uscode/text/17/105): "Copyright protection under this title is not available for any work of the United States Government". 17 USC 101 defines it: "a work prepared by an officer or employee of the United States Government as part of that person's official duties". Form authored by a federal agency. USCIS site policy (https://www.uscis.gov/website-policies): "Information presented on this WWW site is considered public information and may be distributed or copied." (the same page says licensed IMAGES are not public domain; the forms contain none).
+Statute: 17 USC 105(a)
+Attribution: byline requested, not required
+Checked on: 2026-12-03
+Suites: forms_filled (v2; pages filled by us, synthetic values on the official blank forms).
+Forms used: https://www.uscis.gov/sites/default/files/document/forms/ar-11.pdf; https://www.uscis.gov/sites/default/files/document/forms/g-28.pdf; https://www.uscis.gov/sites/default/files/document/forms/i-129.pdf; https://www.uscis.gov/sites/default/files/document/forms/i-130.pdf; https://www.uscis.gov/sites/default/files/document/forms/i-131.pdf; https://www.uscis.gov/sites/default/files/document/forms/i-485.pdf; https://www.uscis.gov/sites/default/files/document/forms/i-539.pdf; https://www.uscis.gov/sites/default/files/document/forms/i-693.pdf; https://www.uscis.gov/sites/default/files/document/forms/i-751.pdf; https://www.uscis.gov/sites/default/files/document/forms/i-765.pdf; https://www.uscis.gov/sites/default/files/document/forms/i-821.pdf; https://www.uscis.gov/sites/default/files/document/forms/i-864.pdf; https://www.uscis.gov/sites/default/files/document/forms/i-90.pdf; https://www.uscis.gov/sites/default/files/document/forms/i-912.pdf; https://www.uscis.gov/sites/default/files/document/forms/n-400.pdf; https://www.uscis.gov/sites/default/files/document/forms/n-565.pdf
