@@ -18,8 +18,6 @@ _TAG_NAME_CHARS = _ASCII_ALPHA | frozenset("0123456789:-")
 _WHITESPACE = frozenset(" \t\n\r\f")
 # Formatting elements governed by MAX_UNCLOSED (not counted toward MAX_DEPTH).
 _UNCLOSED_DEPTH_EXEMPT = FORMATTING_TAGS | frozenset(("nobr", "strike"))
-# Closing tags that HTML5 can synthesize elements for even when no matching start tag is tracked.
-_KEEP_STRAY_CLOSE = frozenset(("p", "br"))
 
 
 class Markup(NamedTuple):
@@ -157,7 +155,7 @@ def _scan_markup(value: str, collect_stray: bool = False) -> tuple[Markup, list[
                 continue
             # If an unquoted attribute contains `<` (e.g. `<y aaa <b>`), `htmltree._STRAY_LT` turns the
             # earlier `<` into `&lt;`, so treat it as stray text and rescan from `lt + 1`.
-            if "<" in value[q:end] and '"' not in value[q:end] and "'" not in value[q:end]:
+            if find("<", q, end) != -1 and find('"', q, end) == -1 and find("'", q, end) == -1:
                 i = lt + 1
                 continue
         chars += end - lt
@@ -186,7 +184,7 @@ def _scan_markup(value: str, collect_stray: bool = False) -> tuple[Markup, list[
                     if name == "p":
                         # In HTML5, a stray `</p>` inserts an empty `<p></p>` element at depth + 1.
                         deepest = max(deepest, depth + 1)
-            if collect_stray and is_stray and name not in _KEEP_STRAY_CLOSE:
+            if collect_stray and is_stray and name in _UNCLOSED_DEPTH_EXEMPT:
                 stray_spans.append((lt, end))
         elif not void_close and name not in VOID_TAGS:
             if name not in _UNCLOSED_DEPTH_EXEMPT:

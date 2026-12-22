@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import html5lib
 import pytest
-from hypothesis import given, settings
+from hypothesis import example, given, settings
 from hypothesis import strategies as st
 from support.answers import answer, fixture_tests
 from support.work_lines import assert_linear_work
@@ -221,6 +221,10 @@ def _html5lib_body_depth(html: str) -> int:
                 "</i>",
                 "<em>",
                 "</em>",
+                "<nobr>",
+                "</nobr>",
+                "<strike>",
+                "</strike>",
                 "<p>",
                 "</p>",
                 "<br>",
@@ -228,6 +232,36 @@ def _html5lib_body_depth(html: str) -> int:
                 "<br/>",
                 "<a href='x'>",
                 "</a>",
+                "<h1>",
+                "</h1>",
+                "<h2>",
+                "</h2>",
+                "<h3>",
+                "</h3>",
+                "<h4>",
+                "</h4>",
+                "<h5>",
+                "</h5>",
+                "<h6>",
+                "</h6>",
+                "<table>",
+                "</table>",
+                "<thead>",
+                "</thead>",
+                "<tbody>",
+                "</tbody>",
+                "<tr>",
+                "</tr>",
+                "<td>",
+                "</td>",
+                "<li>",
+                "</li>",
+                "<dt>",
+                "</dt>",
+                "<dd>",
+                "</dd>",
+                "<option>",
+                "</option>",
                 '<div title="a<b">',
                 "<!-- </i> -->",
                 "<script></div></script>",
@@ -239,7 +273,10 @@ def _html5lib_body_depth(html: str) -> int:
         max_size=40,
     )
 )
-@settings(max_examples=200, deadline=None)
+@example(["<h1>", "foo", "</h2>", "bar"])
+@example(["<table>", "<tr>", "<td>", "x", "</tbody>", "</table>"])
+@example(["</tbody>"])
+@settings(max_examples=250, deadline=None)
 def test_strip_stray_end_tags_preserves_html5_dom(pieces: list[str]) -> None:
     from omni_parse_bench.reading.reader.htmltree import serialize_body
 
