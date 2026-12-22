@@ -796,6 +796,7 @@ def _search_step(
                     relax(new, j, c + del_c, nf_d)
             elif not (
                 g.kind in BLANKS
+                and g.kind != "w"
                 and j < n
                 and b[j].bond
                 and (b[j].bond not in _SEAMS or i >= m or sub_fn(a[i], b[j], space_charged) > 0)
@@ -1332,7 +1333,7 @@ def _numbered(sym: str) -> bool:
     return any(ucd.isalnum(ch) for ch in sym)
 
 
-def _renumbers_the_marker(marker: Cell, out: list[Token], first: int) -> bool:
+def renumbers_the_marker(marker: Cell, out: list[Token], first: int) -> bool:
     """Whether a window that leaves out the claim's numbered marker starts where the page writes another
     numeral in the marker's place: the stretch of its line before the window is symbols, blanks and a number
     that is not the marker's (`(+5) and`, `2024 x` for the claim `(5) and`, `2025. x`). No edit changes the
@@ -1641,7 +1642,7 @@ def _place_iter(
         if not toks:
             continue
         w = Window(toks[0], toks[-1], cost, lo + s, lo + e)
-        if keep_head and _renumbers_the_marker(a[0], out, w.first):
+        if keep_head and renumbers_the_marker(a[0], out, w.first):
             continue
         # a window that starts or ends inside a word (glued words) is told apart by where it sits
         inside = (lo + s > 0 and b[lo + s - 1].tok == b[lo + s].tok) or (

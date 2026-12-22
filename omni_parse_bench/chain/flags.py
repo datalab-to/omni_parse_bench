@@ -101,10 +101,10 @@ class Flags:
         renum_cache: dict[int, bool] = {}
         renum_fn = None
         if self.keep_head:
-            from .search import _renumbers_the_marker
+            from .search import renumbers_the_marker
 
             head_marker = a[0]
-            renum_fn = lambda tok: _renumbers_the_marker(head_marker, out, tok)
+            renum_fn = lambda tok: renumbers_the_marker(head_marker, out, tok)
         seen_non_space = prev_is_j
         for x, c in enumerate(b):
             t = out[c.tok]
