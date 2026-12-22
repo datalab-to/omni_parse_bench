@@ -334,3 +334,56 @@ def test_differential_fixture_suite_present_absent() -> None:
         if v_new.result != v_old.result:
             diffs.append((t.id, t.test_type, v_old.result, v_new.result))
     assert not diffs, diffs[:10]
+
+
+# --- 8. _search_k0 vs general flagged DP parity audit
+
+
+@pytest.mark.parametrize(
+    "label,gold_text,html,point",
+    [
+        # 1. Wrap-hyphen (`kind == "w"`) deleted at bonded position `b[j].bond`
+        ("wrap_hyphen_at_bond", "w0x-\ny0", "<p>start w0xy0 end</p>", "Cased"),
+        # 2. Free blank (`kind == "s"`) beside a bonded token
+        ("free_space_at_bond", "10 mg", "<p>10mg</p>", WORDS),
+        # 3. Multi-codepoint ligature / run-fold (`_spells`) at k=0
+        ("run_fold_ligature", "ﬁle", "<p>file</p>", WORDS),
+        ("run_fold_reverse", "file", "<p>ﬁle</p>", WORDS),
+        # 4. Caps / plain-char fast path in _k0_step vs sub()
+        ("caps_fold", "Alpha", "<p>ALPHA</p>", WORDS),
+        # 5. Bonded gold token with free raised mark inside output
+        ("free_mark_inside_bonded", "12mg", "<p>12<sup>1</sup>mg</p>", WORDS),
+        # 6. Glued letter run with free break/mark between letters
+        ("glued_run_with_free_mark", "ab", "<p>a<sup>1</sup>b</p>", WORDS),
+        # 7. Bundle deletion guard (space_charged=False skips _search_k0 anyway)
+        ("plain_word_k0", "total due", "<p>prefix total due suffix</p>", WORDS),
+    ],
+)
+def test_k0_vs_flagged_dp_parity(label: str, gold_text: str, html: str, point: str) -> None:
+    gold_toks = chain.tokens_of_gold(gold_text)
+    out_toks = chain.tokens_of_output(html)
+    new_hit = bool(chain_windows.windows(gold_toks, out_toks, point, 0, first=True))
+    old_hit = _old_exists(gold_toks, out_toks, point, 0)
+    assert new_hit is old_hit, f"{label}: flagged={new_hit} vs k0={old_hit}"
+
+
+def test_k0_flagged_collapses_starts_on_free_runs() -> None:
+    html = "<p>" + "<sup>1</sup> " * 300 + "target</p>"
+    gold_toks = chain.tokens_of_gold("target")
+    out_toks = chain.tokens_of_output(html)
+    a = chain.align.cells(gold_toks, WORDS, gold=True)
+    b = chain.align.cells(out_toks, WORDS, gold=False)
+    from omni_parse_bench.chain.flags import Flags
+
+    fl = Flags(b, out_toks, None, a, None)
+    work.reset()
+    flagged_res = search.search(a, b, 0, whole=False, osa=True, collapse=True, flags=fl, early_exit=fl.stands)
+    flagged_states = work.snapshot().get("search_states", 0)
+    assert any(fl.stands(st, c) for st, _, c in flagged_res)
+
+    work.reset()
+    k0_res = search.search(a, b, 0, whole=False, osa=True)
+    k0_states = work.snapshot().get("search_states", 0)
+    assert k0_res
+    assert flagged_states <= k0_states
+
