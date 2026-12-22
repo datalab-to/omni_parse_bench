@@ -18,8 +18,8 @@ _TAG_NAME_CHARS = _ASCII_ALPHA | frozenset("0123456789:-")
 _WHITESPACE = frozenset(" \t\n\r\f")
 # Formatting elements governed by MAX_UNCLOSED (not counted toward MAX_DEPTH).
 _UNCLOSED_DEPTH_EXEMPT = FORMATTING_TAGS | frozenset(("nobr", "strike"))
-# Closing tags that HTML5 can synthesize elements for or act on even when no matching start tag is tracked.
-_KEEP_STRAY_CLOSE = frozenset(("p", "br", "nobr", "strike"))
+# Closing tags that HTML5 can synthesize elements for even when no matching start tag is tracked.
+_KEEP_STRAY_CLOSE = frozenset(("p", "br"))
 
 
 class Markup(NamedTuple):
@@ -161,7 +161,7 @@ def _scan_markup(value: str, collect_stray: bool = False) -> tuple[Markup, list[
         if not close:
             elements += 1
         is_stray = False
-        if name in FORMATTING_TAGS and not void_close:
+        if name in _UNCLOSED_DEPTH_EXEMPT and not void_close:
             if close:
                 if unclosed[name] > 0:
                     unclosed[name] -= 1

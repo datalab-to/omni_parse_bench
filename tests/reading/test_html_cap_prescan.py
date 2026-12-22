@@ -117,6 +117,8 @@ def test_fixture_suite_under_caps_and_preserves_views() -> None:
         "<b/>" * 2500 + "x",
         '<div a=1"b>' + "<div>" * 210 + "x",
         "<div a=1'b>" + "<div>" * 210 + "x",
+        "<nobr>" * 2500 + "x",
+        "<strike>" * 2500 + "x",
     ],
     ids=[
         "div_dquote_lt",
@@ -127,6 +129,8 @@ def test_fixture_suite_under_caps_and_preserves_views() -> None:
         "b_selfclose",
         "unquoted_dquote_bypass",
         "unquoted_squote_bypass",
+        "nobr_unclosed",
+        "strike_unclosed",
     ],
 )
 def test_rawscan_adversarial_bypasses_caught_without_html5lib(monkeypatch, html: str) -> None:
