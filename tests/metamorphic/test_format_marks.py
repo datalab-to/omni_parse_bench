@@ -563,10 +563,25 @@ def test_a_page_of_tens_of_thousands_of_unclosed_or_crossed_tags_is_read_in_boun
         if degenerate.check(html) is None:
             assert passes(fmt("", "x", "", kind="bold"), html) in (True, False)
 
-    # Work counted in lines run, at 1/20, 1/10 and 1/5 of the page: linear in its length (measured 3.6 to
-    # 5.3 lines a character; 11 allowed, the guard answers before any reader runs)
-    pages = {len(make_page(k)): make_page(k) for k in (20, 10, 5)}
-    assert_linear_work(lambda n: lambda: verdict(pages[n]), sizes=sorted(pages), per_unit=11)
+    # Split into the two regimes of the cap law so neither fit straddles MAX_UNCLOSED:
+    # (a) Over the cap (guard regime): every size is rejected before any reader runs (~4 to 8 lines/char;
+    #     11 allowed).
+    over_pages = {len(make_page(k)): make_page(k) for k in (3, 2, 1)}
+    for p in over_pages.values():
+        assert degenerate.check(p) is not None
+    assert_linear_work(lambda n: lambda: verdict(over_pages[n]), sizes=sorted(over_pages), per_unit=11)
+    # (b) Under the cap (reader regime): every size runs the full reader + format check linearly
+    #     (measured up to ~261 lines/char on '<b>x' * 1000 + '</i>' * 1000 with stray end tags stripped;
+    #     400 allowed).
+    under_pages = {len(make_page(k)): make_page(k) for k in (80, 40, 20)}
+    for p in under_pages.values():
+        assert degenerate.check(p) is None
+    assert_linear_work(
+        lambda n: lambda: verdict(under_pages[n]),
+        sizes=sorted(under_pages),
+        per_unit=400,
+        ratio=1.4,
+    )
     html = make_page(1)
     verdict(html)  # the page whole answers, for the same guard
 

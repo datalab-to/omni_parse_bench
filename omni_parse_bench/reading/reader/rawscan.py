@@ -155,6 +155,11 @@ def _scan_markup(value: str, collect_stray: bool = False) -> tuple[Markup, list[
             if end == -1:
                 i = lt + 1
                 continue
+            # If an unquoted attribute contains `<` (e.g. `<y aaa <b>`), `htmltree._STRAY_LT` turns the
+            # earlier `<` into `&lt;`, so treat it as stray text and rescan from `lt + 1`.
+            if "<" in value[q:end] and '"' not in value[q:end] and "'" not in value[q:end]:
+                i = lt + 1
+                continue
         chars += end - lt
         i = end
         void_close = selfclose and name in VOID_TAGS
