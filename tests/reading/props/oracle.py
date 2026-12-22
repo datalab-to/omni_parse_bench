@@ -18,6 +18,7 @@ from omni_parse_bench.reading.classes import NONCHARACTER_DROP
 SEP = "\x00sep"  # a line or cell edge in the drawn stream (a str no page character equals)
 
 _DROP_TAGS = frozenset({"script", "style", "template", "noscript", "head", "title"})
+_DRAWN_FIGURES = frozenset({"svg", "canvas", "object", "embed", "video"})
 _LINE_BREAKING_TAGS = frozenset(
     {
         "p",
@@ -113,6 +114,10 @@ def _walk(el, out: Drawn, cell: list[str] | None) -> None:
         if cell is not None:
             cell.append(" ")
         return
+    if tag in _DRAWN_FIGURES and not (tag == "svg" and not len(el) and not (el.text or "").strip()):
+        out.items.append(" ")
+        if cell is not None:
+            cell.append(" ")
     edge = tag in _LINE_BREAKING_TAGS or tag == "br"
     if tag in ("td", "th"):
         cell = []

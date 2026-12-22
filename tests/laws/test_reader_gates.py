@@ -12,7 +12,7 @@ import inspect
 from pathlib import Path
 
 import pytest
-from hypothesis import given, settings
+from hypothesis import example, given, settings
 from hypothesis import strategies as st
 
 from omni_parse_bench.reading import classes, reader, ucd
@@ -95,14 +95,17 @@ def check_lossless(doc: Document, src: str) -> None:
 
 
 def check_markup(doc: Document, src: str | None = None) -> None:
+    drawn_chars = (
+        frozenset(ch for ch in oracle.drawn(src).items if len(ch) == 1) if src is not None else None
+    )
     for tok in doc.tokens:
         assert tok.cls in CLASSES, f"{_here()} [markup-only-marks] Token.cls {tok.cls!r} not in {CLASSES}"
         for ch in tok.text:
             is_c0_sentinel = ord(ch) < 0x20 and ch not in ("\t", "\n", "\r")
             is_pua_or_obj = ("\ue000" <= ch <= "\uf8ff" or ch == "\ufffc") and (
-                src is not None and ch not in src
+                drawn_chars is not None and ch not in drawn_chars
             )
-            if (is_c0_sentinel and (src is None or ch not in src)) or is_pua_or_obj:
+            if (is_c0_sentinel and (drawn_chars is None or ch not in drawn_chars)) or is_pua_or_obj:
                 raise AssertionError(
                     f"{_here()} [markup-only-marks] in-band sentinel {ch!r} in token {tok.text!r}"
                 )
@@ -137,6 +140,36 @@ def test_lossless_extra_constructs(src: str):
 
 
 # ------------------------------------------------------------------ markup holds only rendering marks
+@example(
+    (
+        (g.T("\ue000 A"),),
+        g.Style(
+            entity="dec",
+            upper_tags=False,
+            single_quotes=False,
+            self_close=False,
+            drop_end_tags=False,
+            wide_space=False,
+            tbody=False,
+            seed=0,
+        ),
+    )
+)
+@example(
+    (
+        (g.T("\x1f **"),),
+        g.Style(
+            entity="dec",
+            upper_tags=False,
+            single_quotes=False,
+            self_close=False,
+            drop_end_tags=False,
+            wide_space=False,
+            tbody=False,
+            seed=0,
+        ),
+    )
+)
 @settings(derandomize=True)
 @given(PAGES)
 def test_token_markup_only_rendering_marks(pair):
@@ -152,11 +185,32 @@ def test_token_markup_only_rendering_marks(pair):
         "<svg><text>alpha</text></svg>",
         "<select><option>one</option></select>",
         "<title>Title</title><p>Body</p>",
+        "<p>&#57344; A</p>",
+        "<p>&#31; **</p>",
+        "&#57344;&#32;&#65;",
     ],
 )
 def test_token_markup_extra_constructs(src: str):
-    """Markup check over HTML constructs outside `pagegen.PAGES`."""
+    """Markup check over HTML constructs outside `pagegen.PAGES`, including entity-encoded PUA/C0."""
     check_markup(reader.read(src), src)
+
+
+def test_pua_and_c0_between_words_never_merge():
+    """Metamorphic relation: inserting any non-Wingdings BMP PUA (U+E000..U+F8FF) or C0 control
+    (excluding \\t, \\n, \\r) between two space-separated words never merges them and keeps canon tokens."""
+    from omni_parse_bench.reading.classes import WINGDINGS_MAP
+
+    base = reader.read("<p>foo bar</p>")
+    base_sig = [(t.cls, t.canon) for t in base.tokens]
+    assert base_sig == [(WORD, "foo"), (SPACE, " "), (WORD, "bar")]
+    for cp in [*range(0x00, 0x20), *range(0xE000, 0xF900)]:
+        ch = chr(cp)
+        if ch in "\t\n\r" or ch in WINGDINGS_MAP:
+            continue
+        src = f"<p>foo {ch} bar</p>"
+        doc = reader.read(src)
+        assert [(t.cls, t.canon) for t in doc.tokens] == base_sig, f"U+{cp:04X}: {doc.tokens!r}"
+        check_markup(doc, src)
 
 
 def test_no_literal_markup_writes():
