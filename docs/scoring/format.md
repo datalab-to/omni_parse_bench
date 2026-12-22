@@ -18,7 +18,7 @@ are not. It is the only test type that
 reads the output's styling marks: the other text tests read the page's text through the normalizer chain, which drops them (the styling row of the
 [blind spots](README.md#what-the-tests-cannot-see)).
 
-Family: format (reported beside the headline, and excluded from it when any headline family is present). Reads: `html`. Tests in the dataset: <!-- count:type.format -->0<!-- /count -->.
+Family: format (reported beside the headline, and excluded from it when any headline family is present). Reads: `html`. Tests in the dataset: <!-- count:type.format -->537<!-- /count -->.
 
 The container propositions that govern it, in [laws.md section 7b](laws.md#7b-containers-tables-format-and-layout): [A format attribute is not part of a cell's identity](laws.md#a-format-attribute-is-not-part-of-a-cells-identity); [One attribute has one form](laws.md#one-attribute-has-one-form); [A format claim is a claim on an attribute of located cells](laws.md#a-format-claim-is-a-claim-on-an-attribute-of-located-cells); [A negative format claim is not a positive one](laws.md#a-negative-format-claim-is-not-a-positive-one); [Splitting a bold run at a blank keeps a format verdict](laws.md#splitting-a-bold-run-at-a-blank-keeps-a-format-verdict).
 

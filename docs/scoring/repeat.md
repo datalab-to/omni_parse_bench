@@ -15,7 +15,7 @@ This test asks whether a line appears exactly N times on the page, no fewer and 
 **Asks:** this line, or this number, appears exactly N times on the page, no fewer and no more; N may be 0, so the test also asks that something is absent. It is the test for loops, duplicated headers,
 dropped repeats and a figure merged or invented in a table.
 
-Family: text. Reads: `html`. Tests in the dataset: <!-- count:type.repeat -->35<!-- /count --> with a text arg, none with a number arg.
+Family: text. Reads: `html`. Tests in the dataset: <!-- count:type.repeat -->4,933<!-- /count --> (3,836 with a text arg and 1,097 with a number arg).
 
 ## How it reads
 

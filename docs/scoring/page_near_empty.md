@@ -16,7 +16,7 @@ This test asks whether a blank page yields at most `max` content cells.
 
 **Propositions:** [A blank page yields at most max_cells content cells](laws.md#a-blank-page-yields-at-most-max_cells-content-cells); [The text guards judge the page outside figure regions](laws.md#the-text-guards-judge-the-page-outside-figure-regions). This page says how the reader gives the test its cells; the propositions say what it asks.
 
-Family: text. Reads: `html`. Tests in the dataset: <!-- count:type.page_near_empty -->0<!-- /count -->.
+Family: text. Reads: `html`. Tests in the dataset: <!-- count:type.page_near_empty -->144<!-- /count -->.
 
 ## How it reads
 

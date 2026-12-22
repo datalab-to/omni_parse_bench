@@ -18,7 +18,7 @@ the passages to watch.
 
 **Propositions:** [A page repeats excessively when a run is written twice and each of its cells exceeds the gold](laws.md#a-page-repeats-excessively-when-a-run-is-written-twice-and-each-of-its-cells-exceeds-the-gold); [The text guards judge the page outside figure regions](laws.md#the-text-guards-judge-the-page-outside-figure-regions). This page says how the reader gives the test its cells; the propositions say what it asks.
 
-Family: text. Reads: `html`. Tests in the dataset: <!-- count:type.no_excess_repeats -->0<!-- /count -->.
+Family: text. Reads: `html`. Tests in the dataset: <!-- count:type.no_excess_repeats -->1,456<!-- /count -->.
 
 ## Gold example
 

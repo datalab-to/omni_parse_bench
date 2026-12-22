@@ -17,7 +17,7 @@ test for a page that holds nothing a reader would mark up: a blank page, a plate
 a folio or a stain, where a system that invents a heading, a table or an equation is wrong. The published
 dataset holds no tests of this type yet.
 
-Family: layout. Reads: `blocks`. Tests in the dataset: <!-- count:type.layout_absent -->0<!-- /count -->.
+Family: layout. Reads: `blocks`. Tests in the dataset: <!-- count:type.layout_absent -->1,218<!-- /count -->.
 
 The container propositions that govern it, in [laws.md section 7b](laws.md#7b-containers-tables-format-and-layout): [Layout absence is the dual of presence and reads no text](laws.md#layout-absence-is-the-dual-of-presence-and-reads-no-text).
 

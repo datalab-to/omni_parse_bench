@@ -15,7 +15,7 @@ This test asks whether a number appears on the page, digit for digit and separat
 **Asks:** this number appears somewhere on the page, digit for digit and separator for separator, as the gold
 writes it, with its sign and its percent sign or unit.
 
-Family: text. Reads: `html`. Tests in the dataset: <!-- count:type.present_number -->323<!-- /count -->.
+Family: text. Reads: `html`. Tests in the dataset: <!-- count:type.present_number -->3,974<!-- /count -->.
 
 ## How it reads
 
