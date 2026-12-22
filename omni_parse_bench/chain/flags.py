@@ -21,9 +21,35 @@ from .cell_build.roles import digit_run
 from .cell_build.cell import Cell
 from .cost import PAGE, free_for
 
-# State tuple fields (kept as a small int through `Flags.code`): ph, S, C/M/Q/E/H, pending p*, all A*,
-# R, W, B.
-_FIELDS = ("ph", "S", "C", "M", "Q", "E", "H", "pC", "pM", "pQ", "pE", "AC", "AM", "AQ", "AE", "SA", "HA")
+# State tuple fields (kept as a small int through `Flags.code`): ph, S, C/M/Q/E/H, MK, NR, NRM,
+# pending p*, all A*, SA, HA, MKA, ANR, ANRM, R, W, B.
+_FIELDS = (
+    "ph",
+    "S",
+    "C",
+    "M",
+    "Q",
+    "E",
+    "H",
+    "MK",
+    "NR",
+    "NRM",
+    "pC",
+    "pM",
+    "pQ",
+    "pE",
+    "pNR",
+    "pNRM",
+    "AC",
+    "AM",
+    "AQ",
+    "AE",
+    "SA",
+    "HA",
+    "MKA",
+    "ANR",
+    "ANRM",
+)
 _IDX = {f: i for i, f in enumerate(_FIELDS)}
 _R = len(_FIELDS)  # where the tail of a state starts: R, W, B
 _EMPTY = (False,) * (len(_FIELDS) + 1) + (False, 0, 0)
@@ -41,10 +67,13 @@ class Flags:
         held: tuple[int, int] | bool | None,
         a: list[Cell] | None = None,
         gold: list[Token] | None = None,
+        prev_is_j: bool = False,
     ) -> None:
         self.n = len(b)
         self.out = out
         self.b = b
+        self.keep_head = bool(a) and a[0].kind == "j"
+        self.keep_tail = bool(a) and a[-1].kind == "j"
         # Mark law: `want[i]` holds the Marks after gold cell `i`; `lead` holds leading Marks.
         self.want: dict[int, list[str]] = {}
         self.lead: list[str] = []
@@ -59,6 +88,15 @@ class Flags:
         # Gold words with Marks price blanks beside them as a wholly deleted word pays.
         self.priced = bool(self.want or self.lead)
         self.gold = a if self.priced else []
+        self.bracket_marks: frozenset[int] = (
+            frozenset(
+                i
+                for i, c in enumerate(a)
+                if c.kind == "m" and 0 <= c.tok < len(gold) and gold[c.tok].text.startswith("[")
+            )
+            if self.priced and a is not None and gold is not None
+            else frozenset()
+        )
         self.first_cell = [i == 0 or a[i - 1].tok != c.tok for i, c in enumerate(self.gold)]
         self.last_cell = [
             i + 1 == len(self.gold) or self.gold[i + 1].tok != c.tok for i, c in enumerate(self.gold)
@@ -68,8 +106,31 @@ class Flags:
         self.sigs: dict[tuple, int] = {}
         self.cell_sig: list[int] = []
         self.start_ok: list[bool] = []
+        self.marker_ok: list[bool] = []
+        renum_cache: dict[int, bool] = {}
+        renum_fn = None
+        if self.keep_head:
+            from .search import renumbers_the_marker
+
+            head_marker = a[0]
+            renum_fn = lambda tok: renumbers_the_marker(head_marker, out, tok)
+        seen_non_space = prev_is_j
         for x, c in enumerate(b):
             t = out[c.tok]
+            is_j = c.kind == "j"
+            if self.keep_head:
+                mk_ok = True if is_j else not seen_non_space
+                if c.kind != "s":
+                    seen_non_space = is_j
+                if t.cls in CONTENT or t.cls == MARK:
+                    nr_ok = renum_cache.get(c.tok)
+                    if nr_ok is None:
+                        nr_ok = renum_cache[c.tok] = not renum_fn(c.tok)
+                else:
+                    nr_ok = True
+            else:
+                mk_ok = True
+                nr_ok = True
             facts = (
                 free_for(PAGE, c),
                 bool(c.optional),
@@ -79,9 +140,13 @@ class Flags:
                 "enumerator" in t.markup,
                 self._start_ok(b, x, held) if self.spanning else True,
                 self._end_ok(b, x, held) if self.spanning else True,
+                is_j if self.keep_head or self.keep_tail else False,
+                mk_ok,
+                nr_ok,
             )
             self.cell_sig.append(self.sigs.setdefault(facts, len(self.sigs)))
             self.start_ok.append(facts[6])
+            self.marker_ok.append(mk_ok)
         self.facts = list(self.sigs)
         self.codes: dict[tuple, int] = {}
         self.states: list[tuple] = []
@@ -114,17 +179,84 @@ class Flags:
         """The state without what no later read of it can tell apart: the Mark bit is read only with the
         content bit (`C or M`), so it holds both; the facts of a window of free cells alone (`A..`,
         `SA`, `HA`) are read only until a cell is committed; the start and end facts of a spanning
-        window are no fact of another."""
-        ph, S, C, M, Q, E, H, pC, pM, pQ, pE, AC, AM, AQ, AE, SA, HA, *tail = s
+        window are no fact of another; marker bits are kept only when the claim opens on a marker."""
+        (
+            ph,
+            S,
+            C,
+            M,
+            Q,
+            E,
+            H,
+            MK,
+            NR,
+            NRM,
+            pC,
+            pM,
+            pQ,
+            pE,
+            pNR,
+            pNRM,
+            AC,
+            AM,
+            AQ,
+            AE,
+            SA,
+            HA,
+            MKA,
+            ANR,
+            ANRM,
+            *tail,
+        ) = s
         M, pM = M or C, pM or pC
         if ph:
-            AC = AM = AQ = AE = SA = HA = False
+            AC = AM = AQ = AE = SA = HA = MKA = ANR = ANRM = False
         else:
             AM = AM or AC
-            S = H = False
+            S = H = MK = NR = NRM = pNR = pNRM = False
         if not self.spanning:
             S = H = SA = HA = False
-        return (ph, S, C, M, Q, E, H, pC, pM, pQ, pE, AC, AM, AQ, AE, SA, HA, *tail)
+        if not self.keep_head:
+            MK = NR = NRM = pNR = pNRM = MKA = ANR = ANRM = False
+        else:
+            if C:
+                NRM = pNRM = False
+            else:
+                NR = False
+            if not pC:
+                pNR = False
+            if not pM or pC:
+                pNRM = False
+            if AC:
+                ANRM = False
+        return (
+            ph,
+            S,
+            C,
+            M,
+            Q,
+            E,
+            H,
+            MK,
+            NR,
+            NRM,
+            pC,
+            pM,
+            pQ,
+            pE,
+            pNR,
+            pNRM,
+            AC,
+            AM,
+            AQ,
+            AE,
+            SA,
+            HA,
+            MKA,
+            ANR,
+            ANRM,
+            *tail,
+        )
 
     def code(self, state: tuple) -> int:
         state = self._canonical(state)
@@ -141,6 +273,7 @@ class Flags:
             return None
         s = list(_EMPTY)
         s[_IDX["SA"]] = self.start_ok[j] if j < self.n else True
+        s[_IDX["MKA"]] = self.marker_ok[j] if j < self.n else True
         return self.code(tuple(s))
 
     def _leading(self, j: int) -> list[str]:
@@ -197,12 +330,16 @@ class Flags:
             return self._gone_priced(st, i, dg)
         return self.consume(st, i, j, None), dg
 
+    def is_bracket_mark(self, i: int) -> bool:
+        """Whether gold cell `i` is a bracket Mark enforced by the Mark law (`want`/`lead`)."""
+        return i in self.bracket_marks
+
     def _gone_priced(self, st: int, i: int, dg: int) -> tuple[int | None, int]:
         if i in self.want:
             return None, dg  # (the base of a gold Mark is never deleted)
         c = self.gold[i]
-        if c.kind == "m":
-            return st, dg  # (a gold Mark is held by the page's Marks, never a deleted word: it pays no blank)
+        if self.is_bracket_mark(i):
+            return st, dg  # (a gold bracket Mark is held by the page's Marks, never a deleted word)
         s = self.states[st]
         run, w, b = s[_R], s[_R + 1], s[_R + 2]
         price = dg
@@ -248,7 +385,7 @@ class Flags:
         key = (st, self.cell_sig[x], self.last_of_word[x])
         got = self.table.get(key)
         if got is None:
-            s = self._take(self.states[st], self.facts[key[1]])
+            s = self._take(self.states[st], self.facts[key[1]], self.keep_head, self.keep_tail)
             if s[_R] and self.last_of_word[x]:
                 s = (
                     *s[:_R],
@@ -271,31 +408,130 @@ class Flags:
         return got
 
     @staticmethod
-    def _take(s: tuple, f: tuple) -> tuple:
-        ph, S, C, M, Q, E, H, pC, pM, pQ, pE, AC, AM, AQ, AE, SA, HA, *tail = s
-        free, opt, cont, mark, qual, enum, oks, oke = f
+    def _take(s: tuple, f: tuple, keep_head: bool = False, keep_tail: bool = False) -> tuple:
+        (
+            ph,
+            S,
+            C,
+            M,
+            Q,
+            E,
+            H,
+            MK,
+            NR,
+            NRM,
+            pC,
+            pM,
+            pQ,
+            pE,
+            pNR,
+            pNRM,
+            AC,
+            AM,
+            AQ,
+            AE,
+            SA,
+            HA,
+            MKA,
+            ANR,
+            ANRM,
+            *tail,
+        ) = s
+        free, opt, cont, mark, qual, enum, oks, oke, is_j, mk_ok, nr_ok = f
+        if not AC and cont:
+            ANR = nr_ok
+        if not AM and mark:
+            ANRM = nr_ok
         AC, AM, AQ = AC or cont, AM or mark, AQ or qual
         AE = enum if cont else AE
         HA = oke
-        if free and not ph:  # a leading free cell: left out of the trimmed window
-            return (ph, S, C, M, Q, E, H, pC, pM, pQ, pE, AC, AM, AQ, AE, SA, HA, *tail)
-        if not free:
-            if not ph:
-                ph, S = True, oks
+        stops_lead = not free or (not ph and keep_head and is_j)
+        if not stops_lead and not ph:  # a leading free cell: left out of the trimmed window
+            return (
+                ph,
+                S,
+                C,
+                M,
+                Q,
+                E,
+                H,
+                MK,
+                NR,
+                NRM,
+                pC,
+                pM,
+                pQ,
+                pE,
+                pNR,
+                pNRM,
+                AC,
+                AM,
+                AQ,
+                AE,
+                SA,
+                HA,
+                MKA,
+                ANR,
+                ANRM,
+                *tail,
+            )
+        if stops_lead and not ph:
+            ph, S, MK = True, oks, mk_ok
+            commit = True
+        elif not free:
             commit = True
         else:
-            commit = opt  # an optional free cell stays at the right edge
+            commit = opt or (keep_tail and is_j)  # an optional (or tail marker) free cell stays at right edge
         if commit:
+            if not C and pC:
+                NR = pNR
+            if not M and pM:
+                NRM = pNRM
             C, M, Q = C or pC, M or pM, Q or pQ
             E = pE if pC else E
-            pC = pM = pQ = pE = False
+            pC = pM = pQ = pE = pNR = pNRM = False
+            if not C and cont:
+                NR = nr_ok
+            if not M and mark:
+                NRM = nr_ok
             C, M, Q = C or cont, M or mark, Q or qual
             E = enum if cont else E
             H = oke
         else:
+            if not pC and cont:
+                pNR = nr_ok
+            if not pM and mark:
+                pNRM = nr_ok
             pC, pM, pQ = pC or cont, pM or mark, pQ or qual
             pE = enum if cont else pE
-        return (ph, S, C, M, Q, E, H, pC, pM, pQ, pE, AC, AM, AQ, AE, SA, HA, *tail)
+        return (
+            ph,
+            S,
+            C,
+            M,
+            Q,
+            E,
+            H,
+            MK,
+            NR,
+            NRM,
+            pC,
+            pM,
+            pQ,
+            pE,
+            pNR,
+            pNRM,
+            AC,
+            AM,
+            AQ,
+            AE,
+            SA,
+            HA,
+            MKA,
+            ANR,
+            ANRM,
+            *tail,
+        )
 
     def pending(self, st: int) -> bool:
         """Whether the window ends inside the page word a gold Mark rests on."""
@@ -303,14 +539,54 @@ class Flags:
 
     def stands(self, st: int, cost: int) -> bool:
         """Whether a window that ends in state `st` at `cost` passes the filters."""
-        ph, S, C, M, Q, E, H, _, _, _, _, AC, AM, AQ, AE, SA, HA, run, _, _, _ = self.states[st]
+        (
+            ph,
+            S,
+            C,
+            M,
+            Q,
+            E,
+            H,
+            MK,
+            NR,
+            NRM,
+            _,
+            _,
+            _,
+            _,
+            _,
+            _,
+            AC,
+            AM,
+            AQ,
+            AE,
+            SA,
+            HA,
+            MKA,
+            ANR,
+            ANRM,
+            run,
+            _,
+            _,
+            _,
+        ) = self.states[st]
         if run:
             return False  # the window ends inside the page word a gold Mark rests on
         if ph:
             has, word, enum, left, right = C or M, Q, E and C, S, H
+            mk_ok = MK
+            rn_ok = NR if C else (NRM if M else True)
         else:
             has, word, enum, left, right = AC or AM, AQ, AE and AC, SA, HA
-        return bool(has and (cost == 0 or word) and not enum and (not self.spanning or (left and right)))
+            mk_ok = MKA
+            rn_ok = ANR if AC else (ANRM if AM else True)
+        return bool(
+            has
+            and (cost == 0 or word)
+            and not enum
+            and (not self.spanning or (left and right))
+            and (not self.keep_head or (mk_ok and rn_ok))
+        )
 
 
 def _held_to(want: list[str], page: list[str], start: int) -> int | None:

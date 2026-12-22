@@ -41,6 +41,11 @@ def enforcing(enabled: bool = True):
         _ENFORCE.reset(token)
 
 
+def is_enforcing() -> bool:
+    """Whether `WorkBoundExceeded` is currently enforced (raised) in this context."""
+    return _ENFORCE.get()
+
+
 def breach(msg: str) -> None:
     """A work bound was exceeded: raised where the bounds are enforced (the test suite), else listed."""
     if _ENFORCE.get():
