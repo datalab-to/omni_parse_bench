@@ -260,22 +260,68 @@ class LineEnds:
         with the blanks after it: its printed text, its markup and its canon (the marker and one blank). The
         marker is the line's first word read by the line scanner (`itemmarks.is_typed_bullet`). A line that
         starts with text in a maths span, a code span or a raised or lowered run has none."""
-        lead_parts: list[str] = []
+        stop_tags = {MATH_SEG_TAG, CODE_TEXT, "sup", "sub"}
+        # Find the first character of the unformatted prefix in O(1) without joining the whole line.
+        ch0 = ""
         for text, markup in line:
-            if markup & {MATH_SEG_TAG, CODE_TEXT, "sup", "sub"}:
+            if markup & stop_tags:
+                break
+            if text:
+                ch0 = text[0]
+                break
+        if not ch0:
+            return None
+        if ch0 in BOX_FILLS:
+            full_text = "".join(text for text, _ in line)
+            if bullet_box(full_text):
+                lead_parts: list[str] = []
+                for text, markup in line:
+                    if markup & stop_tags:
+                        break
+                    lead_parts.append(text)
+                    # Once we have ch0 + any trailing blanks + a non-blank, _take_marker needs no more.
+                    if any(not is_blank(c) for c in text[1 if len(lead_parts) == 1 else 0 :]):
+                        break
+                lead = "".join(lead_parts)
+                return self._take_marker(line, fline, lead, 1, f"{BULLETS[0]} ", rline)
+        if not itemmarks.may_open_typed_bullet(ch0):
+            return None
+        # Collect only enough of the leading prefix to find `word`, trailing blanks, and (if leader) run end.
+        is_leader_ch = ch0 in leaders.WEIGHTS
+        lead_parts = []
+        word: int | None = None
+        seen_after_word_nonblank = False
+        leader_done = not is_leader_ch
+        total_len = 0
+        for text, markup in line:
+            if markup & stop_tags:
                 break
             lead_parts.append(text)
-        lead = "".join(lead_parts)
-        if lead[:1] and lead[0] in BOX_FILLS and bullet_box("".join(text for text, _ in line)):
-            # a filled square that opens a line with text after it, spaced or glued, is a bullet (the fold
-            # reads it as the list bullet), not a box
-            return self._take_marker(line, fline, lead, 1, f"{BULLETS[0]} ", rline)
-        word = next((k for k, ch in enumerate(lead) if is_blank(ch)), None)
-        if not word or not itemmarks.may_open_typed_bullet(lead[0]):
+            if word is None:
+                for off, ch in enumerate(text):
+                    if is_blank(ch):
+                        word = total_len + off
+                        break
+            if word is not None and not seen_after_word_nonblank:
+                start_off = max(0, word - total_len)
+                for ch in text[start_off:]:
+                    if not is_blank(ch):
+                        seen_after_word_nonblank = True
+                        break
+            if not leader_done:
+                for ch in text:
+                    if ch != ch0 and not is_blank(ch):
+                        leader_done = True
+                        break
+            total_len += len(text)
+            if word is not None and seen_after_word_nonblank and leader_done:
+                break
+        if not word:
             return None
-        if lead[0] in leaders.WEIGHTS:
+        lead = "".join(lead_parts)
+        if is_leader_ch:
             k_run = 0
-            while k_run < len(lead) and (lead[k_run] == lead[0] or is_blank(lead[k_run])):
+            while k_run < len(lead) and (lead[k_run] == ch0 or is_blank(lead[k_run])):
                 k_run += 1
             if leaders.is_leader(lead[:k_run]):
                 return None
