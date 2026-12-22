@@ -23,9 +23,10 @@ def rescore_run(
     *,
     limit_pages: int = 0,
 ) -> dict:
-    pred_name = run_name.removesuffix("-rg811e")
+    pred_dir = preds_root / run_name / "predictions"
+    if not pred_dir.exists():
+        pred_dir = preds_root / run_name.removesuffix("-rg811e") / "predictions"
     detail_dir = regrade_root / run_name / "unit_tests" / "details"
-    pred_dir = preds_root / pred_name / "predictions"
     files = sorted(detail_dir.glob("*.jsonl"))
     if limit_pages > 0:
         files = files[:limit_pages]
