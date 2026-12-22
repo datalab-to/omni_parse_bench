@@ -13,6 +13,7 @@ regrade of saved predictions. Each PR used its own set of systems, so the counts
 
 ### Fixed
 - Existence searches (`present`, `absent`) use the flagged start-collapsed search at every group size with exact early exits and a binding deterministic work bound (reason prefix `bounded:`); non-bracket footnote marks (`*`, `†`, `‡`, `§`, `¶`) are no longer deleted free on short groups.
+- Scoring reuses one page cache per page (`page_run`) with token-identity keying; no verdict change.
 
 ## [1.13.1] - 2026-12-20
 
