@@ -213,6 +213,23 @@ def _extend_window_scripts(out: Sequence[Token], w: Window) -> tuple[int, int]:
     return first, last
 
 
+def _word_hyphen(out: Sequence[Token], edge: int, j: int, step: int) -> bool:
+    """Whether token `j`, glued to the maths at `edge`, is a hyphen of the text that joins the expression to a
+    word glued on its far side (`$n^2$-dimensional`, `non-$x+y$`): a compound, not a sign or an operator."""
+    k = j + step
+    return (
+        out[edge].math
+        and not out[j].math
+        and out[j].cls == SYM
+        and out[j].canon in classes.HYPHENS
+        and 0 <= k < len(out)
+        and not out[k].math
+        and out[k].cls == WORD
+        and min(out[j].end, out[k].end) == max(out[j].start, out[k].start)
+        and min(out[edge].end, out[j].end) == max(out[edge].start, out[j].start)
+    )
+
+
 def _edges_bounded(out: Sequence[Token], first: int, last: int) -> bool:
     """Whether no operand, operator, or matrix-cell seam continues the expression past `first..last`."""
     barred = any(out[i].canon == classes.VERTICAL_BAR for i in range(first, last + 1))
@@ -233,6 +250,8 @@ def _edges_bounded(out: Sequence[Token], first: int, last: int) -> bool:
                 step < 0 and _sign(out[edge]) and out[j].cls in (WORD, QTY)
             ):
                 return False  # (a leading sign after an operand is the binary one)
+        elif _word_hyphen(out, edge, j, step):
+            continue  # (`$n^2$-dimensional`: a hyphen outside the maths joins it to a word, no sign of it)
         elif out[left].end == out[right].start and (
             (_glued_operand(out[j]) and not (barred and out[j].canon == classes.VERTICAL_BAR))
             or _product_dot(out, j, step)

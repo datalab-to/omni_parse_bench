@@ -126,10 +126,10 @@ def windows_paired(
     if first and found:
         return found
     if not whole:
-        found = _with_cuts(found, gold, out, point, k, pol)
+        found = _with_cuts(found, gold, out, point, k, pol, first=first)
         if first and found:
             return found
-    found = _with_leader_blank(found, gold, out, point, k, whole, pol)
+    found = _with_leader_blank(found, gold, out, point, k, whole, pol, first=first)
     if first and found:
         return found
     return found
@@ -197,10 +197,12 @@ def _windows_read_base(
         more = _split_decimals_out(
             gold,
             out,
-            _windows(other, out, point, k, whole, pol),
+            _windows(other, out, point, k, whole, pol, first=first),
         )
-        if whole:
+        if whole or first:
             found = found or more
+            if found:
+                return found
         else:
             have = {(w.first, w.last, w.lo) for w in found}
             found = sorted(
@@ -418,20 +420,18 @@ def _windows_once(
     )
 
 
-EXISTENCE_BY_FLAGS = True
-
-
 def _by_flags(rules: Policy, keep: bool, a: list, b: list, k: int, marks: bool) -> bool:
-    """Whether an existence search reads the window filters as a state of the one search (`flags`): not for a
-    gold of marks alone, not for a gold of Marks on cells with forks, not in a group read in slices."""
-    if not EXISTENCE_BY_FLAGS or keep:
+    """Whether a window-list search (`first=False`) reads the window filters as a state of the one search
+    (`flags`): not for a gold of marks alone, not for marker claims, not at `k = 0`, not in a group read in
+    slices."""
+    if keep:
         return False
     if any(c.kind == "j" for c in a):
         return False  # (a claim's marker is met in the windows themselves: `markers_met`)
     if marks:
         return True  # (the Mark law is read at every budget, in groups of any size)
     if k == 0:
-        return False  # (k = 0 has its own exact search, linear in the cells)
+        return False  # (k = 0 has its own exact search)
     return not any(len(g) >= chain_search._SLICE_MIN_CELLS for _, _, g in chain_search._groups(b))
 
 
@@ -467,16 +467,22 @@ def _windows_within(
     ):
         return []  # a window that covers the whole cell cannot be within `k` of a gold this short
 
+    # (a window's offsets are those of the page as the claim reads its numbered markers, `numbered_markers`)
+    marked = chain_search.numbered_markers(a, read)
+
+    # (a spanning claim's cell bounds in the same offsets as the windows found on `marked`)
+    held_m = (held_bounds(marked, out) or False) if spanning and marked is not read else held
+
     def stands(w: Window) -> bool:
         return (
             not ends_on_enumerator(w, out)
-            and markers_met(a, read, w)
-            and (not spanning or spans_output(w, read, out, held))
+            and markers_met(a, marked, w)
+            and (not spanning or spans_output(w, marked, out, held_m))
         )
 
-    if first and _by_flags(rules, keep, a, b, k, marks):
+    if first and not keep:
         hit = chain_search.window_exists(
-            a, read, out, k, rules.space_charged, held, gold if marks else None
+            a, marked, out, k, rules.space_charged, held_m, gold if marks else None
         )
         return [Window(-1, -1, 0, 0, len(b))] if hit else []
     if _by_flags(rules, keep, a, b, k, marks):
@@ -488,9 +494,9 @@ def _windows_within(
         a, b, out, k, whole, rules.space_charged, stands, edges, early_stop=first
     )
     wins = sorted(found.values(), key=lambda w: (w.first, -w.last))
-    wins = [w for w in wins if not ends_on_enumerator(w, out) and markers_met(a, read, w)]
+    wins = [w for w in wins if not ends_on_enumerator(w, out) and markers_met(a, marked, w)]
     if spanning:
-        wins = [w for w in wins if spans_output(w, read, out, held)]
+        wins = [w for w in wins if spans_output(w, marked, out, held_m)]
     if not keep:
         # a window of free marks, blanks and breaks alone holds no content cell: only a claim that is that
         # mark itself, with no edit, is found in it; no budget finds a claim in what is not text
@@ -530,6 +536,8 @@ def _with_leader_blank(
     k: int,
     whole: bool,
     rules: Policy | None,
+    *,
+    first: bool = False,
 ) -> list[Window]:
     """An interior leader run of the page is also read as the blank the gold writes there (add-only)."""
     pol = Policy() if rules is None else rules
@@ -539,7 +547,11 @@ def _with_leader_blank(
         _blank_leader_cells(cells(gold, point, gold=True), gold_spans) if gold_spans else None
     )
     if gold_bare is not None:
-        more = _split_decimals_out(gold, out, _windows(gold, out, point, k, whole, pol, a_cells=gold_bare))
+        more = _split_decimals_out(
+            gold, out, _windows(gold, out, point, k, whole, pol, first=first, a_cells=gold_bare)
+        )
+        if first and more:
+            return more
         seen = {(f.first, f.last) for f in found}
         found = found + [w for w in more if (w.first, w.last) not in seen]
     if not out_spans:
@@ -555,11 +567,15 @@ def _with_leader_blank(
             if ksp:
                 blanks.append(_blank_leader_cells(base_b, ksp))
     golds: list[Cells | None] = [None] if gold_bare is None else [None, gold_bare]
-    more_all = [
-        _split_decimals_out(gold, out, _windows(gold, out, point, k, whole, pol, a_cells=ga, b_cells=bb))
-        for bb in blanks
-        for ga in golds
-    ]
+    more_all = []
+    for bb in blanks:
+        for ga in golds:
+            m = _split_decimals_out(
+                gold, out, _windows(gold, out, point, k, whole, pol, first=first, a_cells=ga, b_cells=bb)
+            )
+            if first and m:
+                return m
+            more_all.append(m)
     if whole:
         return found or next((m for m in more_all if m), [])
     have = {(w.first, w.last) for w in found}
@@ -574,6 +590,8 @@ def _with_cuts(
     point: str,
     k: int,
     rules: Policy | None,
+    *,
+    first: bool = False,
 ) -> list[Window]:
     """`found` and the windows of the cut readings of `out`, placed on the page's tokens by their offsets."""
     pol = Policy() if rules is None else rules
@@ -586,11 +604,15 @@ def _with_cuts(
     for c1, alt in cut_parts(out):
         key = tuple(alt)
         if key not in matches:
-            matches[key] = _windows_read(gold, alt, point, k, rules=pol)
+            matches[key] = _windows_read(gold, alt, point, k, rules=pol, first=first)
+        if first:
+            if matches[key]:
+                return matches[key]
+            continue
         for w in matches[key]:
-            first = max(bisect.bisect_right(starts, c1 + alt[w.first].start) - 1, 0)
-            last = max(bisect.bisect_right(starts, c1 + alt[w.last].end - 1) - 1, 0)
-            if (first, last) not in have:
-                have.add((first, last))
-                more.append(Window(first, last, w.cost, w.lo, w.hi))
+            first_t = max(bisect.bisect_right(starts, c1 + alt[w.first].start) - 1, 0)
+            last_t = max(bisect.bisect_right(starts, c1 + alt[w.last].end - 1) - 1, 0)
+            if (first_t, last_t) not in have:
+                have.add((first_t, last_t))
+                more.append(Window(first_t, last_t, w.cost, w.lo, w.hi))
     return sorted(found + more, key=lambda w: (w.first, -w.last)) if more else found

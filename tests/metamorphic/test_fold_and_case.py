@@ -858,11 +858,11 @@ def _lint_order(before: str, after: str):
 
 WRITTEN = ["​", "‍", "­", "⁠", "‎", "‪", "⁦", "﻿", "", ""]
 
-SINGLE = ["‘", "’", "‛", "ʼ", "`", "´", "′"]
+SINGLE = ["‘", "’", "‛", "ʼ", "`", "´", "′", "ꞌ", "Ꞌ"]
 
 DOUBLE = ["“", "”", "‟", "″"]
 
-SINGLE_STAYS = ["‚", "ꞌ", "Ꞌ", "ˈ", "ʻ", "ʿ", "ʾ"]
+SINGLE_STAYS = ["‚", "ˈ", "ʻ", "ʿ", "ʾ"]
 
 DOUBLE_STAYS = ["„", "«", "»"]
 
@@ -933,7 +933,7 @@ def test_quote_glyphs_of_a_family_read_as_one_quote():
     family (curly, reversed, prime, grave, modifier apostrophe, and the acute accent between two letters,
     for `'`;
     the curly and the double prime for `"`), and a test written with the glyph passes on the ASCII page; the
-    low quotes `‚ „`, the guillemets, the saltillo and the modifier letters `ʻ ʿ ʾ ˈ` stay their own marks;
+    low quotes `‚ „`, the guillemets and the modifier letters `ʻ ʿ ʾ ˈ` stay their own marks;
     two of the single quotes in a row (`''`, ``` `` ```) read as the double quote; the single and the double
     family do not read as each other.
     Why it matters for a score: a system may print typographic quotes where the gold has plain ones, or the

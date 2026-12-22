@@ -65,7 +65,7 @@ def _fold_leader_run(
     i: int,
 ) -> tuple[int, list[tuple]] | None:
     cls, _, canon, lo, hi, sc = recs[i]
-    if cls != SYM or not _is_leader_sym(canon):
+    if cls != SYM or not _is_leader_sym(canon) or (lo > 0 and u[lo - 1] in leaders.WEIGHTS):
         return None
     m, sym_count = i + 1, 1
     while m < len(recs):
@@ -83,7 +83,7 @@ def _fold_leader_run(
         return None
     _, _, _, _, hi_end, _ = recs[m - 1]
     lo0 = lo
-    if (lo0 > 0 and u[lo0 - 1] in leaders.WEIGHTS) or (hi_end < len(u) and u[hi_end] in leaders.WEIGHTS):
+    if hi_end < len(u) and u[hi_end] in leaders.WEIGHTS:
         return None
     chunk = "".join(rc for _, _, rc, _, _, _ in recs[i:m])
     _, _, _, _, prev_hi, _ = recs[i - 1] if i > 0 else (None, None, None, None, -1, None)
@@ -99,10 +99,17 @@ def _fold_leader_run(
             return m, [(SYM, u[lo0:hi_end], folded, lo0, hi_end, sc)]
         if any(is_edge(u, x) for x in range(lo0, hi_end)):
             return None
+        sym = folded[0]
+        sym_recs = [r for r in recs[i:m] if r[0] == SYM]
+        if len(sym_recs) >= leaders.MIN_WEIGHT:
+            tail = sym_recs[-(leaders.MIN_WEIGHT - 1) :]
+            cut = tail[0][3]
+            out = [(SYM, u[lo0:cut], sym, lo0, cut, sc)]
+            out.extend((SYM, rr, sym, rlo, rhi, rsc) for _, rr, _, rlo, rhi, rsc in tail)
+            return m, out
         if hi_end - lo0 < leaders.MIN_WEIGHT:
             return m, [(SYM, u[lo0:hi_end], folded, lo0, hi_end, sc)]
         cut = hi_end - (leaders.MIN_WEIGHT - 1)
-        sym = folded[0]
         out = [(SYM, u[lo0:cut], sym, lo0, cut, sc)]
         out.extend((SYM, u[p : p + 1], sym, p, p + 1, sc) for p in range(cut, hi_end))
         return m, out

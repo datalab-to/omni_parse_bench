@@ -7,16 +7,21 @@ import uuid
 from pathlib import Path
 
 import pytest
+from hypothesis import given, settings
+from hypothesis import strategies as st
+from support.matching import collect_windows_reference
 from support.witness import witness_check
 from support.work_lines import assert_linear_work
 
 from omni_parse_bench import chain, score, work
 from omni_parse_bench.chain import search
 from omni_parse_bench.chain.cell_build import roles
-from omni_parse_bench.chain.cell_build.cell import Cells
+from omni_parse_bench.chain.cell_build.cell import Cell, Cells
 from omni_parse_bench.chain.cuts import cut_parts
+from omni_parse_bench.chain.flags import Flags
 from omni_parse_bench.reading import views
-from omni_parse_bench.scorers.unit_tests import ops, schema, text_claims
+from omni_parse_bench.reading.reader import WORD, Token
+from omni_parse_bench.scorers.unit_tests import compare, ops, schema, text_claims
 from omni_parse_bench.scorers.unit_tests import tests as gold_tests
 
 # --- Reader + search deterministic work bounds
@@ -321,3 +326,201 @@ def test_a_million_character_word_and_its_memory_stay_fast_and_linear():
     print(f"MEMNUM half {half} full {full}")
     assert full <= 4 * half, f"half {half} full {full}"
     assert full < 1_000_000_000, f"full {full}"
+
+
+# --- Search bound enforcement, inner-loop closures, anchor indexing, and early exits
+
+
+def _present_or_absent_test(test_type: str, text: str, max_diffs: int = 0) -> gold_tests.Test:
+    spec = {
+        "id": "t1",
+        "test_type": test_type,
+        "output_type": "html",
+        "derivation": "publisher_markup",
+        "tags": [],
+        "args": {"content": {"text": text, "max_diffs": max_diffs}},
+        "settings": {},
+    }
+    [t] = gold_tests.parse("p", {"tests": [spec]})
+    return t
+
+
+def test_an_early_exit_does_not_fire_at_a_fork_midpoint():
+    """An early exit never accepts a fork midpoint that `flags.stands` rejects (D3; chain.md)."""
+    out = [
+        Token(WORD, "a", "a", 0, 1, 0, 0, frozenset()),
+        Token(WORD, "1.", "1.", 2, 4, 0, 0, frozenset({"enumerator"})),
+    ]
+    a = [Cell("a", "c", 0, True, True, False, 0)]
+    b = Cells(
+        [Cell("a", "c", 0, True, True, False, 0), Cell("b", "c", 1, True, True, False, 0)],
+        forks=((0, 1, 2),),
+    )
+    fl1 = Flags(b, out, None, a, None)
+    fl2 = Flags(b, out, None, a, None)
+    no_ee = [
+        r
+        for r in search.search(a, b, 0, whole=False, osa=True, collapse=True, flags=fl1)
+        if fl1.stands(r[0], r[2])
+    ]
+    with_ee = [
+        r
+        for r in search.search(
+            a, b, 0, whole=False, osa=True, collapse=True, flags=fl2, early_exit=fl2.stands
+        )
+        if fl2.stands(r[0], r[2])
+    ]
+    assert with_ee == no_ee == []
+
+
+def test_a_tied_window_list_search_over_the_bound_fails_with_bounded_prefix(monkeypatch):
+    """A tied window-list search over the cell-pair bound raises and scores as `bounded:` (laws.md)."""
+    html = f"<p>{'a ' * 1100}</p>"
+    gold_toks = chain.tokens_of_gold("a a a")
+    out_toks = chain.tokens_of_output(html)
+    monkeypatch.setitem(work.BOUNDS, "states_per_cell_pair", 1)
+    with pytest.raises(work.WorkBoundExceeded, match="search work over its bound"):
+        chain.windows(gold_toks, out_toks, chain.WORDS, 4, first=False)
+
+    spec = {
+        "id": "o1",
+        "test_type": "order",
+        "output_type": "html",
+        "derivation": "publisher_markup",
+        "tags": [],
+        "args": {
+            "before": {"text": "a a a", "max_diffs": 4},
+            "after": {"text": "a a a", "max_diffs": 4},
+        },
+        "settings": {},
+    }
+    [t] = gold_tests.parse("p", {"tests": [spec]})
+    [v] = compare.score({"html": html}, [t], enforce_work=False)
+    assert v.result == "fail"
+    assert v.why.startswith(f"{compare.BOUNDED}: ")
+    assert not v.why.startswith(compare.SCORER_ERROR)
+
+
+@pytest.mark.parametrize("test_type", ["present", "absent"])
+def test_a_lowered_search_bound_fails_with_bounded_prefix(monkeypatch, test_type: str):
+    """Exceeding a lowered search bound fails both `present` and `absent` with `bounded:` (laws.md)."""
+    t = _present_or_absent_test(test_type, "alpha beta", max_diffs=0)
+    monkeypatch.setitem(work.BOUNDS, "states_per_cell_pair", 0)
+    [v] = compare.score({"html": "<p>alpha beta gamma</p>"}, [t], enforce_work=False)
+    assert v.result == "fail"
+    assert v.why.startswith(f"{compare.BOUNDED}: ")
+    assert not v.why.startswith(compare.SCORER_ERROR)
+
+
+def test_row_closure_stops_at_the_bound_inside_its_inner_loop(monkeypatch):
+    """`search._Rows.close` raises as soon as its inner loop crosses the search bound (laws.md)."""
+    b = [Cell("\n", "b", i, True, True, True, 0) for i in range(100)]
+    monkeypatch.setitem(work.BOUNDS, "states_per_cell_pair", 1)
+    dp = search._Rows(b, 0, True, m=0)
+    # bound = 1 * (0 + 1) * (100 + 1) = 101; 50 starts each walking up to 64 free cells exceeds it.
+    row = {j: {j: 0} for j in range(50)}
+    with pytest.raises(work.WorkBoundExceeded, match="search work over its bound"):
+        dp.close(row, cap=64)
+    assert dp.states == dp.bound + 1
+
+
+def test_exact_search_closure_stops_at_the_bound_inside_its_inner_loop():
+    """`search._k0_close` raises as soon as its inner loop crosses the search bound (laws.md)."""
+    b = [Cell("\n", "b", i, True, True, True, 0) for i in range(100)]
+    row = {j: {j: None} for j in range(50)}
+    bound = 10
+    with pytest.raises(work.WorkBoundExceeded, match="search work over its bound"):
+        search._k0_close(row, b, [0] * len(b), {}, {}, cap=64, states=0, bound=bound, m=0)
+
+
+def test_building_the_anchor_index_counts_and_bounds_its_cells(monkeypatch):
+    """Building the anchor index counts visited cells and enforces the cell-pair bound (laws.md)."""
+    b = [Cell("a", "c", i, True, True, False, 0) for i in range(2500)]
+    work.reset()
+    search._build_anchor_index(b, m=5)
+    assert work.snapshot().get("anchor_index_cells", 0) == 2500
+    monkeypatch.setitem(work.BOUNDS, "states_per_cell_pair", 0)
+    with pytest.raises(work.WorkBoundExceeded, match="search work over its bound"):
+        search._build_anchor_index(b, m=5)
+
+
+@pytest.mark.parametrize(
+    "html,claim,k,must_run_dp",
+    [
+        # Repetitive ASCII, long group (>= 2000 cells), k > 0 (alphabet covers claim so DP actually runs)
+        ("<p>" + ("ab cd ef " * 5_600) + "</p>", "ef ef ef ef ef ef ef", 4, True),
+        # Repetitive optional/free noise, k = 0 (alphabet covers claim so DP actually runs)
+        ("<p>" + ("a <s>x</s> b " * 3_900) + "</p>", "a a b", 0, True),
+        # Repetitive marker claim on 50k chars
+        ("<p>" + ("1. a " * 10_000) + "</p>", "1. never present here", 4, True),
+        # Multi-script repetitive 50k output (CJK / Arabic / Devanagari / Thai / Greek)
+        ("<p>" + ("漢字 العربية हिन्दी ไทย αβγ " * 2_000) + "</p>", "αβγ ไทย हिन्दी العربية 漢字", 2, True),
+        # Long noisy dots/letters with a large edit budget (pruned by lower bound)
+        (
+            "<p>" + (". , - a b c d e f " * 2_800) + "</p>",
+            "Quarterly financial report consolidated balance sheet summary.",
+            19,
+            False,
+        ),
+    ],
+    ids=["long_ascii_k4", "k0_opt", "marker_50k", "multi_script_50k", "noisy_pruned"],
+)
+def test_repetitive_50k_outputs_stay_within_the_search_bound(
+    html: str, claim: str, k: int, must_run_dp: bool
+):
+    """Repetitive 50k-character outputs stay within the search state bound without exceeding it (laws.md)."""
+    gold_toks = chain.tokens_of_gold(claim)
+    out_toks = chain.tokens_of_output(html)
+    a = chain.align.cells(gold_toks, chain.WORDS, gold=True)
+    b = chain.align.cells(out_toks, chain.WORDS, gold=False)
+    bound = work.BOUNDS["states_per_cell_pair"] * (len(a) + 1) * (len(b) + 1)
+    work.reset()
+    with work.enforcing(True):
+        got = chain.windows(gold_toks, out_toks, chain.WORDS, k, first=True)
+    states = work.snapshot().get("search_states", 0)
+    assert got == []
+    assert states <= bound
+    if must_run_dp:
+        assert states > 0
+
+
+@given(
+    claim=st.text(alphabet="abcde12345 ", min_size=1, max_size=16),
+    page=st.text(alphabet="abcde12345 ", min_size=1, max_size=40),
+    k=st.integers(min_value=0, max_value=4),
+)
+@settings(max_examples=150, deadline=None)
+def test_the_existence_search_agrees_with_scanning_all_windows(claim: str, page: str, k: int):
+    """Lower-bound pruning and early exit in `first=True` agree with `collect_windows` (D3; chain.md)."""
+    gold_toks = chain.tokens_of_gold(claim)
+    out_toks = chain.tokens_of_output(f"<p>{page}</p>")
+    if not gold_toks or not out_toks:
+        return
+    fast_hit = bool(chain.windows(gold_toks, out_toks, chain.WORDS, k, first=True))
+    ref_hit = bool(collect_windows_reference(gold_toks, out_toks, chain.WORDS, k, first=True))
+    assert fast_hit is ref_hit
+
+
+def test_the_existence_early_exit_stops_before_scanning_the_whole_page():
+    """Passing `early_exit=flags.stands` returns a valid match with fewer states than scanning all (D3)."""
+    target = "unique sentinel phrase"
+    gold_toks = chain.tokens_of_gold(target)
+    # Use k=1 with trailing noise so row m runs dp.close across the page unless early_exit stops it.
+    tail = " ".join(f"filler{i}" for i in range(80))
+    out_toks = chain.tokens_of_output(f"<p>{target} {tail}</p>")
+    a = chain.align.cells(gold_toks, chain.WORDS, gold=True)
+    b = chain.align.cells(out_toks, chain.WORDS, gold=False)
+
+    fl1 = Flags(b, out_toks, None, a, None)
+    work.reset()
+    hit_ee = search.search(a, b, 1, whole=False, osa=True, collapse=True, flags=fl1, early_exit=fl1.stands)
+    early_states = work.snapshot().get("search_states", 0)
+
+    fl2 = Flags(b, out_toks, None, a, None)
+    work.reset()
+    hit_full = search.search(a, b, 1, whole=False, osa=True, collapse=True, flags=fl2)
+    full_states = work.snapshot().get("search_states", 0)
+
+    assert any(fl1.stands(st, c) for st, _, c in hit_ee)
+    assert any(fl2.stands(st, c) for st, _, c in hit_full)
+    assert early_states < full_states

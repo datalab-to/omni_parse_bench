@@ -1865,11 +1865,11 @@ _fs_LETTERS = st.text(string.ascii_lowercase, min_size=2, max_size=5)
 
 _fs_WRITTEN = ["​", "‍", "­", "⁠", "‎", "‪", "⁦", "﻿", "", ""]
 
-_fs_SINGLE = ["‘", "’", "‛", "ʼ", "`", "´", "′"]
+_fs_SINGLE = ["‘", "’", "‛", "ʼ", "`", "´", "′", "ꞌ", "Ꞌ"]
 
 _fs_DOUBLE = ["“", "”", "‟", "″"]
 
-_fs_SINGLE_STAYS = ["‚", "ꞌ", "Ꞌ", "ˈ", "ʻ", "ʿ", "ʾ"]
+_fs_SINGLE_STAYS = ["‚", "ˈ", "ʻ", "ʿ", "ʾ"]
 
 _fs_DOUBLE_STAYS = ["„", "«", "»"]
 

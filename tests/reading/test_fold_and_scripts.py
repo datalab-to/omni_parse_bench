@@ -469,6 +469,8 @@ def test_a_reserved_ignorable_character_is_invisible_as_a_format_character_is(po
         ("Mu\u00a8ller", "M\u00fcller"),
         ("Cuo\u00b4 and Mu\u00a8ller", "Cuo' and M\u00fcller"),
         ("it\u00b4s", "it's"),
+        ("re\ua78c anmatoom", "re' anmatoom"),  # a saltillo is an apostrophe (either case)
+        ("Re\ua78b anmatoom", "re' anmatoom"),
     ],
 )
 def test_fold_equates_both_sides(a, b):
@@ -479,12 +481,10 @@ def test_fold_equates_both_sides(a, b):
     "a, b",
     [
         ("\u21e8 Post-deal", "\u21d2 post-deal"),
-        ("re\ua78c anmatoom", "re' anmatoom"),
-        ("Re\ua78b anmatoom", "re' anmatoom"),
         ("/\u02c8m\u026an\u026at/", "/'m\u026an\u026at/"),
     ],
 )
-def test_saltillo_ipa_stress_and_a_single_arrow_stay_distinct(a, b):
+def test_ipa_stress_and_a_single_arrow_stay_distinct(a, b):
     assert chain.fold_text(views.text(a)) != chain.fold_text(views.text(b))
 
 

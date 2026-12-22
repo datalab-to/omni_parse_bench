@@ -895,3 +895,59 @@ _PRICES = ["$5", r"\$5", r"$\$5$", r"\(\$5\)", r"$\text{\$}5$"]
 def test_a_price_is_the_same_quantity_however_it_is_written(claim, page):
     got = text_claims.present(schema.Present(schema.Text(claim, 0)), views.html(f"<p>{page}</p>"))[0]
     assert got is True, (claim, page)
+
+
+# A hyphen of the text that joins a formula to a word is a compound, not a sign that continues the formula
+# (`$x^2$-dimensional`, `$(\lambda_1, \lambda_2)$-MT code`); a sign or operand glued to it still does.
+@pytest.mark.parametrize(
+    "gold,page,found",
+    [
+        ("x^2", r"<p>a $x^2$-dimensional space</p>", True),
+        (
+            r"\left(\lambda_1^{-1}, \lambda_2^{-1}\right)",
+            r"<p>a $\left(\lambda_1^{-1}, \lambda_2^{-1}\right)$-MT code</p>",
+            True,
+        ),
+        ("a=b^2", r"<p>the $a=b^2$-case</p>", True),
+        ("x+1", r"<p>$x+1$-2</p>", False),
+        ("x+1", r"<p>$x+1-y$</p>", False),
+        ("x", r"<p>$x$-$y$</p>", False),
+        ("x^3", r"<p>a $x^2$-dimensional space</p>", False),
+    ],
+)
+def test_a_text_hyphen_after_a_formula_is_no_sign_of_it(gold, page, found):
+    from omni_parse_bench.scorers.unit_tests import ops
+
+    assert ops.match_math(gold, page)[0] is found
+
+
+
+# A colon-equals is one sign however it is written: `\coloneqq`, `\colonequals`, `≔` and `:=` (and `=:` its
+# reverse); neither is `=`, `:-` or the other order, and `\coloneq` stays the mathtools `:−`.
+@pytest.mark.parametrize("gold", [r"x \coloneqq 1", r"x \colonequals 1", "x ≔ 1", "x := 1"])
+@pytest.mark.parametrize(
+    "page,found",
+    [
+        ("x := 1", True),
+        (r"x \coloneqq 1", True),
+        ("x ≔ 1", True),
+        ("x = 1", False),
+        ("x =: 1", False),
+        ("x :- 1", False),
+    ],
+)
+def test_a_colon_equals_is_one_sign_however_written(gold, page, found):
+    assert ops.match_math(gold, f"<p>$${page}$$</p>")[0] is found
+
+
+@pytest.mark.parametrize(
+    "claim,page,found",
+    [
+        (r"x \coloneqq 1", "<p>x ≔ 1</p>", True),
+        (r"x \coloneqq 1", "<p>x := 1</p>", True),
+        (r"x \eqqcolon 1", "<p>x ≕ 1</p>", True),
+        (r"x \coloneqq 1", "<p>x =: 1</p>", False),
+    ],
+)
+def test_a_colon_equals_claim_finds_the_sign_in_plain_text(claim, page, found):
+    assert ops.match_math(claim, page)[0] is found

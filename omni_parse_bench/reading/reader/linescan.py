@@ -988,6 +988,7 @@ class _LineScan:
             j != i + 1
             or self.u[i] not in leaders.WEIGHTS
             or self._in_math_reading(i)
+            or (i > 0 and self.u[i - 1] in leaders.WEIGHTS and not self._in_math_reading(i - 1))
         ):
             return None
         c = self.u[i]
@@ -996,9 +997,7 @@ class _LineScan:
             k += 1
         if k - i < leaders.MIN_WEIGHT:
             return None
-        if (i > 0 and self.u[i - 1] in leaders.WEIGHTS and not self._in_math_reading(i - 1)) or (
-            k < self.n and self.u[k] in leaders.WEIGHTS and not self._in_math_reading(k)
-        ):
+        if k < self.n and self.u[k] in leaders.WEIGHTS and not self._in_math_reading(k):
             return None
         # Collapse a glued run of 4+ identical leader glyphs into MIN_WEIGHT SYM tokens in O(n).
         cut = k - (leaders.MIN_WEIGHT - 1)

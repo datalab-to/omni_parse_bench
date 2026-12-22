@@ -324,6 +324,7 @@ def apply_optional_sites(
     has_struck = any(c.struck for c in out if not c.block)
     if not (opt_toks or has_struck or leader_cells):
         return out
+    bare_mark_toks = mark_toks - struck_toks
     opt_cells: set[int] = set()
     for x, c in enumerate(out):
         if c.block:
@@ -343,7 +344,7 @@ def apply_optional_sites(
                 tokens[c.tok].cls in (SPACE, BREAK)
                 and (c.tok - 1 in opt_toks or c.tok + 1 in opt_toks)
                 and not digit_mark_seam(tokens, c.tok)
-                and not _mark_alone_beside(tokens, c.tok, mark_toks - struck_toks)
+                and not _mark_alone_beside(tokens, c.tok, bare_mark_toks)
             )
         )
         else c
@@ -358,7 +359,7 @@ def apply_optional_sites(
     # A quantity inside a mark site is left out with the site whole (`[0036]` in `[00369]`).
     out = [
         c._replace(tail=True)
-        if x in opt_cells and tokens[c.tok].cls == QTY and c.tok in mark_toks - struck_toks
+        if x in opt_cells and tokens[c.tok].cls == QTY and c.tok in bare_mark_toks
         else c
         for x, c in enumerate(out)
     ]

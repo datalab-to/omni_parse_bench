@@ -189,9 +189,8 @@ def test_work_stays_within_the_bound():
                 return mismatch("10^9 states", "flagged", "unflagged", "work.check_search missed 10^9 states")
             work.BREACHES.clear()
             # End-to-end behavioural check: with a forced tiny work bound, scoring a real page must not
-            # drop the page, keep the verdict it computes and add the reason 'bounded' to it.
+            # drop the page, must stop deterministically and fail with reason prefix 'bounded: '.
             real_page = "<p>Alpha Beta " + " ".join(f"word{i}" for i in range(64)) + "</p>"
-            expected = scorer.score({"html": real_page}, [case["claim"]], enforce_work=False)
             saved_bounds = dict(work.BOUNDS)
             work.BOUNDS.update(
                 diff_cells_per_char=0, diff_cells_floor=0, emit_runs_per_char=0, states_per_cell_pair=0
@@ -210,12 +209,12 @@ def test_work_stays_within_the_bound():
             )
         v = verdicts[0]
         why = (getattr(v, "why", None) or "").lower()
-        if v.result != expected[0].result or "bounded" not in why:
+        if v.result != "fail" or not why.startswith("bounded: "):
             return mismatch(
                 real_page[:40],
-                f"{expected[0].result} with a 'bounded' reason",
+                "fail with reason starting 'bounded: '",
                 f"{v.result} ({why!r})",
-                "forced tiny work bound changed the verdict or did not add the 'bounded' reason",
+                "forced tiny work bound did not fail with reason prefix 'bounded: '",
             )
         return None
 

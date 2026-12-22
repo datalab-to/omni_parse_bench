@@ -208,7 +208,7 @@ def mark_nary_and_group_only(records: tuple[stacks.Record, ...]) -> tuple[stacks
 
 
 def mark_wrap_ok(tokens: list[PendingToken]) -> None:
-    """Mark the hyphen `Sym` and `Break` of `WORD + hyphen + BREAK + WORD` with `wrap_ok=True`
+    """Mark the hyphen `Sym` and `Break` of `WORD + hyphen + BREAK + WORD` of one block with `wrap_ok=True`
     using the reader's own `wrap_case_ok` / `word_base`."""
     for i in range(1, len(tokens) - _WRAP_TAIL):
         a, b, c, d = tokens[i - 1], tokens[i], tokens[i + 1], tokens[i + 2]
@@ -221,6 +221,7 @@ def mark_wrap_ok(tokens: list[PendingToken]) -> None:
             and a.end == b.start
             and c.cls == BREAK
             and d.cls == WORD
+            and d.block == b.block  # a line of one block; a block break is no wrap
             and a.text
             and d.text
             and wrap_case_ok(d.text[:1], word_base(a.text))

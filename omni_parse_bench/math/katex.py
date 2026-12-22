@@ -12,6 +12,8 @@ from omni_parse_bench.reading import caps
 from omni_parse_bench.reading.classes import (
     LATEX_DISPLAY_MARKERS,
     ANGSTROM_SIGN,
+    COLON_EQUALS,
+    EQUALS_COLON,
     CHECKED_KEY,
     DOUBLE_PRIME,
     INTEGRAL,
@@ -79,6 +81,14 @@ class KaTeX:
                 "\\circled": "\\text{#1}\\ \\text{" + CHECKED_KEY + "}",
                 "\\textcircled": "\\text{#1}\\ \\text{" + CHECKED_KEY + "}",
                 "\\angstrom": ANGSTROM_SIGN,
+                # a defining colon-equals is its two signs, as a page writes it (`:=`), and the reverse `=:`;
+                # `\\coloneq` stays the mathtools `:−` and `\\eqcolon` its reverse
+                "\\coloneqq": ":=",
+                "\\colonequals": ":=",
+                COLON_EQUALS: ":=",
+                "\\eqqcolon": "=:",
+                "\\equalscolon": "=:",
+                EQUALS_COLON: "=:",
             }
         )
         self.macros = {

@@ -428,3 +428,98 @@ def test_a_number_claim_is_not_found_across_cells():
     assert _found_claim(Number(grouped), "<p>123\u00a0456</p>")
     assert not repeat.repeat(repeat.Repeat(Number(grouped), 1), views.html(_CELLS.format("123", "456")))[0]
     assert repeat.repeat(repeat.Repeat(Text("123 456", 0), 1), views.html(_CELLS.format("123", "456")))[0]
+
+
+# --- A hyphen at the end of a block is no wrap (laws.md blank cost: a wrap joins only inside one block)
+
+_BLOCK_JOINS = ["<p>{a}</p>\n\n<p>{b}</p>", "<p>{a}</p><p>{b}</p>", "<div>{a}</div><div>{b}</div>"]
+
+
+@pytest.mark.parametrize("join", _BLOCK_JOINS)
+@pytest.mark.parametrize(
+    ("end", "start"),
+    [("SIR-", "JUST A LINE"), ("sir-", "just a line"), ("Sir-", "just a line"), ("СЭР-", "ЛИШЬ СТРОКА")],
+)
+def test_the_text_after_a_block_ending_hyphen_is_found_whole(join, end, start):
+    # the repro: a claim that starts the second block is found whatever the case of the hyphenated word
+    assert _present(start, join.format(a=end, b=start + " OF GOOD WISHES"))
+    assert _present(start + " OF GOOD", join.format(a=end, b=start + " OF GOOD WISHES"))
+
+
+@pytest.mark.parametrize("join", _BLOCK_JOINS)
+def test_the_text_after_a_block_ending_hyphen_still_fails_when_it_differs(join):
+    page = join.format(a="SIR-", b="JUST A LINE OF GOOD WISHES")
+    assert not _present("JUST A LINE OF GOOD WISHEZ", page)
+    assert not _present("JUST A LINE OF BAD WISHES", page)
+    assert not _present("DEAR JUST A LINE", page)  # (the first block's word does not join the second's)
+
+
+@pytest.mark.parametrize("join", _BLOCK_JOINS)
+def test_a_word_is_not_wrapped_across_a_block_break(join):
+    page = join.format(a="develop-", b="ers of it")
+    assert not _present("developers", page)  # (the seam is a charged blank, not a free join)
+    assert _present("developers", page, 2)
+    assert _present("ers of it", page)  # (the second half is a word of its own)
+    assert _present("ers of it", "<p>develop-<br>ers of it</p>") is False  # (a line wrap keeps it one word)
+
+
+# --- A marker at the start of a table cell is in its cell's group (D12; chain.md `cell_windows`)
+
+_ROW_BEFORE = [
+    "<table><tr><td>Foo</td></tr><tr><td>{c}</td></tr></table>",
+    "<table><tr><td>Foo</td></tr></table><p>{c}</p>",
+    "<table><tr><td>Foo</td><td>x</td></tr><tr><td>y</td><td>{c}</td></tr></table>",
+    "<table><tr><td>Foo</td></tr><tr><td>x</td></tr><tr><td>{c}</td></tr></table>",
+    "<table><tr><td>Foo<br>{c}</td></tr></table>",
+    "<table><tr><td>{c}</td></tr><tr><td>Foo</td></tr></table>",
+    "<p>Foo</p><p>{c}</p>",
+]
+
+
+@pytest.mark.parametrize("page", _ROW_BEFORE)
+@pytest.mark.parametrize("marker", ["3.", "3)", "A.", "-", "•"])
+def test_a_cell_that_starts_with_a_marker_is_found_after_any_content(page, marker):
+    # a claim that passes in a paragraph by itself passes in a cell after other content
+    claim = f"{marker} Wind direction across incident"
+    assert _present(claim, f"<p>{claim}</p>")
+    assert _present(claim, page.format(c=claim + " Away"))
+    assert _present(claim + " Away", page.format(c=claim + " Away"))
+
+
+@pytest.mark.parametrize("page", _ROW_BEFORE)
+def test_a_cell_that_starts_with_a_marker_still_fails_when_it_differs(page):
+    cell = page.format(c="3. Wind direction Away")
+    assert not _present("4. Wind direction Away", cell)  # (a numeral is never edited)
+    assert not _present("3. Wind direction Awaz", cell)
+    assert not _present("- Wind direction Away", cell)  # (a symbol marker is not a numbered one)
+
+
+# --- A saltillo is an apostrophe (laws.md quotes fold; reader.md word-inner marks)
+
+
+@pytest.mark.parametrize("mark", ["'", "’", "ʼ", "ꞌ", "Ꞌ"])
+@pytest.mark.parametrize("other", ["'", "’", "ʼ", "ꞌ", "Ꞌ"])
+@pytest.mark.parametrize("exact", [False, True])
+def test_every_apostrophe_reads_as_every_other_inside_a_word(mark, other, exact):
+    claim = schema.Present(schema.Text(f"na{mark}ko Pa{mark}ulus", 0, exact_case=exact))
+    assert text_claims.present(claim, views.html(f"<p>na{other}ko Pa{other}ulus</p>"))[0]
+
+
+@pytest.mark.parametrize("stays", ["ʻ", "ˈ", "‚", "ʾ", ""])
+def test_an_okina_a_stress_mark_or_no_apostrophe_is_still_another_spelling(stays):
+    claim = schema.Present(schema.Text("naꞌko", 0))
+    assert not text_claims.present(claim, views.html(f"<p>na{stays}ko</p>"))[0]
+
+
+_WITHIN = ["<p>develop-<br>ers of it</p>", "<p>develop-\ners of it</p>", "<p>develop- ers of it</p>"]
+
+
+@pytest.mark.parametrize("within", _WITHIN)
+def test_a_hyphen_wrap_inside_one_block_still_joins(within):
+    # the other direction of the block-break relation: inside one block the word is wrapped and joins
+    assert _present("developers of it", within)
+    assert _present("develop-ers of it", within)
+    assert not _present("ers of it", within)  # (a half of a wrapped word is no word edge)
+    across = "<p>develop-</p><p>ers of it</p>"
+    assert not _present("developers of it", across)  # (across blocks it is two words)
+    assert _present("ers of it", across)

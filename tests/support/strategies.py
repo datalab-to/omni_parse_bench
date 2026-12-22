@@ -31,3 +31,11 @@ MARKS = [
     " ",
 ]
 MARK = st.sampled_from(MARKS)
+
+DIGIT_SCRIPTS = {
+    "ascii": "0123456789",
+    "arabic_indic": "٠١٢٣٤٥٦٧٨٩",
+    "persian": "۰۱۲۳۴۵۶۷۸۹",
+    "devanagari": "०१२३४५६७८९",
+    "thai": "๐๑๒๓४५६७८९",
+}

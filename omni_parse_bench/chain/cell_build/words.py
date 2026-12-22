@@ -44,7 +44,6 @@ from .units import (
     signed_after_unit,
 )
 from .roles import inside_word, sign_of_word
-from .breaks import block_wrap
 from omni_parse_bench.reading.classes import CODE_LOOKALIKES
 from omni_parse_bench.reading.classes import SCRIPT_PUNCT
 from omni_parse_bench.reading.classes import (
@@ -344,16 +343,11 @@ def _cluster_edges(
         first = first and not (j == 0 and i > 0 and tokens[i - 1].cls == WRAP)
         nxt = tokens[i + 1].cls if i + 1 < len(tokens) else ""
         last = last and not (j == len(parts) - 1 and nxt == WRAP)
-        if space_charged:
-            first = first and not (j == 0 and block_wrap(tokens, i - 3))
-            last = last and not (j == len(parts) - 1 and block_wrap(tokens, i))
     if word and space_charged:
         if j + 1 < len(parts) - 1 and _inner_hyphen_edge(parts, j + 1):
             last = True
         if j > 1 and _inner_hyphen_edge(parts, j - 1):
             first = True
-    if t.cls == SYM and space_charged and block_wrap(tokens, i - 1):
-        first = False
     return first, last
 
 
@@ -821,8 +815,8 @@ def dash_and_code_flags(
                 and ucd.isdigit(c.sym)
                 and c.tok >= PAIR_SPAN
                 and tokens[c.tok].cls == QTY
-                and ucd.isdigit(tokens[c.tok].text)
                 and len(tokens[c.tok].text) <= caps.MARK_CHARS
+                and ucd.isdigit(tokens[c.tok].text)
                 and tokens[c.tok - 1].cls == SPACE
                 and _standalone_word(tokens, c.tok - 2)
                 and not _blank_is_free(out, x, c.tok - 1)

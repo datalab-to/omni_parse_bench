@@ -158,12 +158,28 @@ def is_struck_or_blank(t: Token) -> bool:
 PAGE_RUN: contextvars.ContextVar[dict | None] = contextvars.ContextVar("chain_page_run", default=None)
 
 
+def token_cache_key(page: dict, tokens) -> int:
+    """O(1) identity key for `tokens` inside an active `page_run()` cache.
+
+    Retains a strong reference to `tokens` in `page` for the lifetime of the `page_run()` context so Python
+    cannot garbage-collect `tokens` and reuse its `id()` for a later list in the same page run.
+    """
+    tid = id(tokens)
+    refs = page.get("_refs")
+    if refs is None:
+        refs = {}
+        page["_refs"] = refs
+    if tid not in refs:
+        refs[tid] = tokens
+    return tid
+
+
 def page_reading(name, tokens, build, *args):
     """Reuse a deterministic alternate reading of these tokens within one page."""
     page = PAGE_RUN.get()
     if page is None:
         return build(tokens, *args)
-    key = (name, tuple(tokens), *args)
+    key = (name, token_cache_key(page, tokens), *args)
     cached = page.get(key)
     if cached is not None:
         return cached

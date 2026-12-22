@@ -7,7 +7,7 @@ from support.matching import found
 from support.witness import witness_check
 
 from omni_parse_bench import chain
-from omni_parse_bench.reading import reader, views
+from omni_parse_bench.reading import classes, reader, views
 from omni_parse_bench.scorers.unit_tests import (
     schema,
     table_cells,
@@ -1604,3 +1604,14 @@ def test_deleting_the_space_between_a_structured_quantity_and_a_code_fails(gold,
 def test_a_digit_run_after_a_separator_is_exposed_underscore_included(gold, page):
     # a bare `12` is exposed after `_`, not after `-`; a spaced unit differs from a glued one
     assert _p(gold, page, 0) is (gold == page or page in ("A_12b", "FY_2023", "x_5_y"))
+
+
+@pytest.mark.parametrize("text", ["$", "€", "₹", "円"])
+def test_a_currency_sign_is_a_currency_symbol(text):
+    assert classes.is_currency_symbol(text)
+
+
+@pytest.mark.parametrize("text", ["$5", "ๆู", "कि", "é", "US$"])
+def test_a_text_of_several_code_points_is_no_currency_symbol_and_does_not_raise(text):
+    # a cell's text may be a cluster of several code points; the check reads it, never raises on it
+    assert not classes.is_currency_symbol(text)

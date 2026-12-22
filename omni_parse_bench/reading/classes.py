@@ -67,8 +67,9 @@ def _class_body(chars) -> str:
 
 def is_currency_symbol(ch: str) -> bool:
     """Whether `ch` is a currency sign: a Unicode currency symbol (General Category `Sc`, e.g. `$`, `€`,
-    `£`, `¥`, `₹`) or a currency character of `CURRENCY_IDEOGRAPHS`."""
-    return ucd.category(ch) == "Sc" or ch in CURRENCY_IDEOGRAPHS
+    `£`, `¥`, `₹`) or a currency character of `CURRENCY_IDEOGRAPHS`. A text of several code points (a cell's
+    cluster, `$5`) is none."""
+    return (len(ch) == 1 and ucd.category(ch) == "Sc") or ch in CURRENCY_IDEOGRAPHS
 
 
 def digit_script(digit: str) -> str:
@@ -496,7 +497,7 @@ def _build_dash_and_leader_sets():
     WRAP_HYPHENS = "-‐‑‒–—\xad﹣－"
     # docs/scoring/reader.md#tokens: "a hyphen or apostrophe between two letters is not one: it stays in the
     # word"
-    WORD_INNER_MARKS = "-‐‑'’ʼ"
+    WORD_INNER_MARKS = "-‐‑'’ʼꞌꞋ"
     # docs/scoring/chain.md#digit-runs-rule-digit_runs: "separators (`-`, `,`, `.`, `:`, `;`, `、`"
     DIGIT_RUN_SEPARATORS = "-,.:;\u2010\u2011\u3001"
     ITEM_NUMBER_STOPS = ".)\u3001"
@@ -572,7 +573,7 @@ def _build_space_and_quote_sets():
     # docs/scoring/reader.md#what-a-quantity-is: "a thin or narrow no-break space"
     THIN_SPACES, GROUP_SPACES = "\u2009\u202f", " \xa0\u2009\u202f"
     NON_ASCII_GROUP_SPACES, PLAIN_SPACES = "\xa0\u2009\u202f", " \xa0"
-    SINGLE_QUOTES, DOUBLE_QUOTES = "‘’‛ʼ`´′", "“”‟"
+    SINGLE_QUOTES, DOUBLE_QUOTES = "‘’‛ʼ`´′ꞌꞋ", "“”‟"
     QUOTES = "\"'" + SINGLE_QUOTES + DOUBLE_QUOTES + "\u201a\u201e\u00ab\u00bb\u2039\u203a"
     MATH_LEADER_GLYPHS = ELLIPSIS + "⋯"
     MATH_DELIMITER_FOLD = str.maketrans(
@@ -2268,7 +2269,7 @@ HYPHENS = "-\u2010\u2011"
 
 WRAP_HYPHENS = "-\u2010\u2011\u2012\u2013\u2014\u00ad\ufe63\uff0d"
 
-WORD_INNER_MARKS = "-\u2010\u2011'\u2019\u02bc"
+WORD_INNER_MARKS = "-\u2010\u2011'\u2019\u02bc\ua78c\ua78b"
 
 ITEM_NUMBER_STOPS = ".)\u3001"
 
@@ -3166,3 +3167,5 @@ RAISED_RING_FOLD = str.maketrans({RING_OPERATOR: DEGREE_SIGN})  # `^\circ` draws
 SCRIPT_SIGN_FOLD = str.maketrans({MINUS_SIGN: HYPHEN_MINUS})
 # a root's spacing draws nothing
 AFTER_ROOT_SPACING_DROP = str.maketrans("", "", MATH_SPACE_WIDE + MATH_SPACE_NARROW)
+# the defining colon-equals and its reverse, one sign each (`≔`, `≕`); a page writes them `:=` and `=:`
+COLON_EQUALS, EQUALS_COLON = "\u2254", "\u2255"

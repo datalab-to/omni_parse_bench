@@ -8,6 +8,8 @@ from hypothesis import strategies as st
 from metamorphic.gate1 import number as gate_number
 from metamorphic.gate1 import para as gate_para
 from metamorphic.gate1 import present as gate_present
+from support.matching import collect_windows_reference
+from support.strategies import DIGIT_SCRIPTS
 from support.witness import witness_check
 
 from omni_parse_bench import chain
@@ -1074,3 +1076,30 @@ def _numeral_verdicts(prefix: str, digit: str, exact: bool) -> list[bool]:
 def test_punctuation_and_script_forms_follow_the_same_numeral_law(prefix, exact, digit):
     """The 5x5 script-form verdict matrix for non-ASCII numerals equals ASCII `"1"` (A5)."""
     assert _numeral_verdicts(prefix, digit, exact) == _numeral_verdicts(prefix, "1", exact)
+
+
+def _trans_digits(text: str, script: str) -> str:
+    return text.translate(str.maketrans("0123456789", DIGIT_SCRIPTS[script]))
+
+
+@given(
+    num=st.integers(min_value=10, max_value=99999),
+    script=st.sampled_from(list(DIGIT_SCRIPTS)),
+    match=st.booleans(),
+)
+@settings(max_examples=80, deadline=None)
+def test_window_existence_is_invariant_across_digit_scripts(num: int, script: str, match: bool):
+    """Window existence gives the same verdict across decimal digit scripts and agrees cross-script (A5)."""
+    page_num = num if match else num + 1
+    ascii_gold = chain.tokens_of_gold(f"Invoice {num}")
+    ascii_out = chain.tokens_of_output(f"<p>Invoice {page_num}</p>")
+    script_gold = chain.tokens_of_gold(f"Invoice {_trans_digits(str(num), script)}")
+    script_out = chain.tokens_of_output(f"<p>Invoice {_trans_digits(str(page_num), script)}</p>")
+    ascii_got = bool(chain.windows(ascii_gold, ascii_out, chain.WORDS, 0, first=True))
+    script_got = bool(chain.windows(script_gold, script_out, chain.WORDS, 0, first=True))
+    assert script_got is ascii_got
+    assert script_got is match
+    # Cross-script (ASCII claim vs non-ASCII page) also agrees with collect_windows.
+    cross_fast = bool(chain.windows(ascii_gold, script_out, chain.WORDS, 0, first=True))
+    cross_ref = bool(collect_windows_reference(ascii_gold, script_out, chain.WORDS, 0, first=True))
+    assert cross_fast is cross_ref
