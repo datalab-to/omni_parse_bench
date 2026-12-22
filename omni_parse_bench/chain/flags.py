@@ -432,7 +432,7 @@ class Flags:
         AC, AM, AQ = AC or cont, AM or mark, AQ or qual
         AE = enum if cont else AE
         HA = oke
-        stops_lead = not free or (keep_head and is_j)
+        stops_lead = not free or (not ph and keep_head and is_j)
         if not stops_lead and not ph:  # a leading free cell: left out of the trimmed window
             return (
                 ph,
@@ -462,9 +462,10 @@ class Flags:
                 ANRM,
                 *tail,
             )
-        if stops_lead:
-            if not ph:
-                ph, S, MK = True, oks, mk_ok
+        if stops_lead and not ph:
+            ph, S, MK = True, oks, mk_ok
+            commit = True
+        elif not free:
             commit = True
         else:
             commit = opt or (keep_tail and is_j)  # an optional (or tail marker) free cell stays at right edge

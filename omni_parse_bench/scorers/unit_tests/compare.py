@@ -119,7 +119,7 @@ def _score_page(
             if over:
                 why = f"{why}; {BOUNDED}: {over[0]}" if why else f"{BOUNDED}: {over[0]}"
         except work.WorkBoundExceeded as e:
-            if enforce_work and raise_errors:
+            if work.is_enforcing() and raise_errors:
                 raise
             out.append(Verdict(t.id, "fail", f"{BOUNDED}: {e}"))
             continue

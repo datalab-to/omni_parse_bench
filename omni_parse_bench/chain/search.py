@@ -124,6 +124,7 @@ class _Rows:
         if (
             self.final_row
             and self.early_exit is not None
+            and j not in self.fork_exit
             and (j == 0 or self.b[j - 1].end)
             and self.early_exit(st, c)
         ):
@@ -761,7 +762,7 @@ def _search_step(
 ) -> Row:
     m, n = len(a), len(b)
     g = a[i - 1]
-    dg = 0 if (flags is not None and g.kind == "m") else _gone(True, g)
+    dg = 0 if (flags is not None and flags.priced and g.kind == "m") else _gone(True, g)
     relax, over = dp.relax, dp.over
     new: Row = {}
     if i < m:
@@ -1534,8 +1535,9 @@ def window_exists(
     if not isinstance(held, tuple):
         b = numbered_markers(a, b)
     osa = True
+    flags_marks = bool(gold) and any(t.cls == MARK and t.text.startswith("[") for t in gold)
     for lo, _, group in _groups(b):
-        if _no_window_possible(a, group, k, space_charged, flags_marks=gold is not None):
+        if _no_window_possible(a, group, k, space_charged, flags_marks=flags_marks):
             continue
         local = held if not isinstance(held, tuple) else (held[0] - lo, held[1] - lo)
         fl = Flags(group, out, local, a, gold, prev_is_j=_prev_is_j(b, lo))

@@ -491,7 +491,7 @@ def _windows_within(
 
     if first and _exists_by_flags(keep):
         hit = chain_search.window_exists(
-            a, read, out, k, rules.space_charged, held, gold if marks else None
+            a, marked, out, k, rules.space_charged, held_m, gold if marks else None
         )
         return [Window(-1, -1, 0, 0, len(b))] if hit else []
     if _by_flags(rules, keep, a, b, k, marks):
