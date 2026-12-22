@@ -208,7 +208,12 @@ def _sub_words_prep(g: Cell, o: Cell, space_charged: bool) -> tuple[Cell, Cell, 
     gk, ok = g.kind, o.kind
     if gk == "j" or ok == "j":
         return g, o, _marker_sub(g, o)
-    if ((gk == "c" and ok == "q") or (gk == "q" and ok == "c")) and g.sym == o.sym and len(g.sym) == 1 and g.sym in CJK_MAGNITUDES:
+    if (
+        ((gk == "c" and ok == "q") or (gk == "q" and ok == "c"))
+        and g.sym == o.sym
+        and len(g.sym) == 1
+        and g.sym in CJK_MAGNITUDES
+    ):
         return g, o, 0
     if (
         ((gk == "d" and ok == "m") or (gk == "m" and ok == "d"))
@@ -622,7 +627,10 @@ def sub(g: Cell, o: Cell, space_charged: bool = True) -> int:
             ):
                 return INF
         elif ok == "n":
-            if not (g.up or o.up or g.low or o.low or g.apart or o.apart or g.glue or o.glue or g.seam or o.seam):
+            if not (
+                g.up or o.up or g.low or o.low or g.apart or o.apart
+                or g.glue or o.glue or g.seam or o.seam
+            ):
                 gs, os_ = g.sym, o.sym
                 if type(gs) is str and type(os_) is str and gs.isascii() and os_.isascii():
                     return 0 if gs == os_ else INF
@@ -738,7 +746,8 @@ def open_edges(b: list[Cell], level: int) -> list[Cell]:
                 start=c.start or bool(level & EDGE_START and c.num_edge & 1),
                 end=c.end or bool(level & EDGE_END and c.num_edge & 2),
                 free=c.free or bool(level & EDGE_LEAD and c.num_edge & EDGE_LEAD_CELL),
-                optional=c.optional or bool(level & EDGE_LEAD and c.num_edge & EDGE_LEAD_CELL and c.kind == "s"),
+                optional=c.optional
+                or bool(level & EDGE_LEAD and c.num_edge & EDGE_LEAD_CELL and c.kind == "s"),
             )
             if c.num_edge
             else c

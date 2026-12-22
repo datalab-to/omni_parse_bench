@@ -1223,9 +1223,10 @@ def _anchor_slices(
                 if _is_plain_sym_cell(gk):
                     s = gk.sym
                     nf_cands = nf_by_sym.get(s)
+                    nf_pool = (nf_cands or ()) if not nf_special else (*(nf_cands or ()), *nf_special)
                     nf_matches[gk] = tuple(
                         (sig, code)
-                        for sig, code in ((nf_cands or ()) if not nf_special else (*(nf_cands or ()), *nf_special))
+                        for sig, code in nf_pool
                         if anchor_equal(gk, sig, space_charged)
                     )
                     fr_cands = fr_by_sym.get(s)
