@@ -81,13 +81,14 @@ def score(
     should_raise = _RAISE_ERRORS.get() if raise_errors is None else raise_errors
     with chain.page_run(), tablereads.page_run(), work_ctx, explain_ctx:
         work.BREACHES.clear()
-        return _score_page(pred, gold, raise_errors=should_raise)
+        return _score_page(pred, gold, enforce_work=enforce_work, raise_errors=should_raise)
 
 
 def _score_page(
     pred: Mapping[str, Any],
     gold: Sequence[_tests.Test],
     *,
+    enforce_work: bool | None = None,
     raise_errors: bool = False,
 ) -> list[Verdict]:
     # On a blank page (`page_near_empty` or `"blank": true`), a missing `blocks` output is read as no
@@ -117,6 +118,11 @@ def _score_page(
             over = read_bounds.get(t.output_type, []) + work.BREACHES[ran_from:]
             if over:
                 why = f"{why}; {BOUNDED}: {over[0]}" if why else f"{BOUNDED}: {over[0]}"
+        except work.WorkBoundExceeded as e:
+            if enforce_work and raise_errors:
+                raise
+            out.append(Verdict(t.id, "fail", f"{BOUNDED}: {e}"))
+            continue
         except Exception as e:
             e.add_note(f"while running test {t.id} ({t.test_type}) of page {t.page_id}")
             if raise_errors:
