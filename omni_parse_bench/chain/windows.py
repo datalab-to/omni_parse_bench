@@ -420,20 +420,11 @@ def _windows_once(
     )
 
 
-EXISTENCE_BY_FLAGS = True
-
-
-def _exists_by_flags(keep: bool) -> bool:
-    """Whether an existence search (`first=True`) uses the flagged, start-collapsed search (`window_exists`):
-    at every group size, including marker claims and `k = 0`, whenever the claim is not marks alone."""
-    return EXISTENCE_BY_FLAGS and not keep
-
-
 def _by_flags(rules: Policy, keep: bool, a: list, b: list, k: int, marks: bool) -> bool:
     """Whether a window-list search (`first=False`) reads the window filters as a state of the one search
     (`flags`): not for a gold of marks alone, not for marker claims, not at `k = 0`, not in a group read in
     slices."""
-    if not EXISTENCE_BY_FLAGS or keep:
+    if keep:
         return False
     if any(c.kind == "j" for c in a):
         return False  # (a claim's marker is met in the windows themselves: `markers_met`)
@@ -489,7 +480,7 @@ def _windows_within(
             and (not spanning or spans_output(w, marked, out, held_m))
         )
 
-    if first and _exists_by_flags(keep):
+    if first and not keep:
         hit = chain_search.window_exists(
             a, marked, out, k, rules.space_charged, held_m, gold if marks else None
         )

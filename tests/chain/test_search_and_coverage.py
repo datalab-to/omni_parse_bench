@@ -14,16 +14,31 @@ from pathlib import Path
 import pytest
 from hypothesis import HealthCheck, example, given, settings
 from hypothesis import strategies as st
+from support.answers import fixture_tests
+from support.matching import collect_windows_reference
+from support.strategies import DIGIT_SCRIPTS
 from support.witness import witness_check
 from support.work_lines import assert_linear_work
 
-from omni_parse_bench import chain, work
+from omni_parse_bench import chain, score, work
 from omni_parse_bench.chain import cell_key, cost, search
 from omni_parse_bench.chain.cell_build.cell import Cell
 from omni_parse_bench.chain.core import Window
+from omni_parse_bench.chain.flags import Flags, _IDX
+from omni_parse_bench.chain.readings import SPANNING
 from omni_parse_bench.chain.windows import windows_paired
 from omni_parse_bench.reading import classes, views
-from omni_parse_bench.scorers.unit_tests import ops, repeat, runners, schema, table_cells, text_claims
+from omni_parse_bench.reading.reader import WORD, Token
+from omni_parse_bench.scorers.unit_tests import (
+    compare,
+    ops,
+    repeat,
+    runners,
+    schema,
+    table_cells,
+    text_claims,
+)
+from omni_parse_bench.scorers.unit_tests import tests as gold_tests
 
 # --- Anchor-sliced search equivalence
 
@@ -42,16 +57,11 @@ def _slicing(on: bool, *, forced: bool = True):
 
 
 def _both_sliced(gold_text: str, html: str, k: int, point: str = chain.WORDS):
-    chain_windows = importlib.import_module("omni_parse_bench.chain.windows")
     gold, out = chain.tokens_of_gold(gold_text), chain.tokens_of_output(html)
-    saved, chain_windows.EXISTENCE_BY_FLAGS = chain_windows.EXISTENCE_BY_FLAGS, False
-    try:
-        with _slicing(False):
-            whole = chain.windows(gold, out, point, k)
-        with _slicing(True):
-            sliced = chain.windows(gold, out, point, k)
-    finally:
-        chain_windows.EXISTENCE_BY_FLAGS = saved
+    with _slicing(False):
+        whole = collect_windows_reference(gold, out, point, k)
+    with _slicing(True):
+        sliced = collect_windows_reference(gold, out, point, k)
     return whole, sliced
 
 
@@ -1057,3 +1067,314 @@ def test_every_text_row_reads_the_page_through_one_window_function():
     assert pairs["present"][0] == pairs["absent"][0] == "match_k"
     assert {n for n in used["text_claims"] | used["repeat"] if n in SEARCH} <= SEARCH
     assert "non_overlapping" in inspect.getsource(ops)
+
+
+# --- Existence vs whole-scan agreement, exact vs flagged search, ties, and slicing threshold
+
+
+def _present_or_absent_test(test_type: str, text: str, max_diffs: int = 0) -> gold_tests.Test:
+    spec = {
+        "id": "t1",
+        "test_type": test_type,
+        "output_type": "html",
+        "derivation": "publisher_markup",
+        "tags": [],
+        "args": {"content": {"text": text, "max_diffs": max_diffs}},
+        "settings": {},
+    }
+    [t] = gold_tests.parse("p", {"tests": [spec]})
+    return t
+
+
+def _pad_to_cells(prefix: str, target_cells: int, point: str = chain.WORDS) -> str:
+    base = chain.tokens_of_output(f"<p>{prefix}</p>")
+    have = len(chain.align.cells(base, point, gold=False))
+    need = max(0, target_cells - have)
+    filler = " ".join("z" for _ in range(need // 2 + 2))
+    html = f"<p>{prefix} {filler}</p>"
+    cur = chain.tokens_of_output(html)
+    while len(chain.align.cells(cur, point, gold=False)) > target_cells and filler:
+        filler = filler[:-2]
+        html = f"<p>{prefix} {filler}</p>"
+        cur = chain.tokens_of_output(html)
+    return html
+
+
+@pytest.mark.parametrize(
+    "gold_text,html,k",
+    [
+        ("1. Alpha beta", "<p>1. Alpha beta</p>", 0),
+        ("1. Alpha beta", "<p>2. Alpha beta</p>", 1),
+        ("1. Alpha beta", "<p>1. Alpha gamma</p>", 2),
+        ("2. Total 42", "<p>2. Total 42</p>", 0),
+        ("2. Total 42", "<p>3. Total 42</p>", 1),
+        # Multi-line interior numbered marker
+        ("1. Alpha Beta", "<p>1. Alpha<br>2. Beta</p>", 0),
+        ("1. Alpha Beta", "<p>1. Alpha<br>2. Beta</p>", 1),
+    ],
+)
+def test_a_spanning_numbered_marker_claim_agrees_with_collecting_all_windows(
+    gold_text: str, html: str, k: int
+):
+    """Spanning numbered-marker claims match `collect_windows` for existence (D3; chain.md)."""
+    gold_toks = chain.tokens_of_gold(gold_text)
+    out_toks = chain.tokens_of_output(html)
+    tok = SPANNING.set(True)
+    try:
+        fast_hit = bool(chain.windows(gold_toks, out_toks, chain.WORDS, k, first=True))
+        ref_hit = bool(collect_windows_reference(gold_toks, out_toks, chain.WORDS, k, first=True))
+    finally:
+        SPANNING.reset(tok)
+    assert fast_hit is ref_hit
+
+
+def test_taking_a_trailing_free_marker_leaves_it_pending_when_tail_is_not_kept():
+    """`Flags.take` leaves a trailing free marker pending instead of committing `E` without `keep_tail`."""
+    out = [
+        Token(WORD, "a", "a", 0, 1, 0, 0, frozenset()),
+        Token(WORD, "1.", "1.", 2, 4, 0, 0, frozenset({"enumerator"})),
+    ]
+    a = [Cell("1.", "j", 1, True, True, True, 0), Cell("a", "c", 0, True, True, False, 0)]
+    b = [Cell("a", "c", 0, True, True, False, 0), Cell("1.", "j", 1, True, True, True, 0)]
+    fl = Flags(b, out, None, a, None)
+    assert fl.keep_head is True and fl.keep_tail is False
+    st = fl.init(0)
+    assert st is not None
+    st = fl.take(st, 0)  # committed 'a' (ph=True)
+    st_after = fl.take(st, 1)  # trailing free 'j' must remain pending, NOT committed
+    assert fl.states[st_after][_IDX["E"]] is False
+    assert fl.states[st_after][_IDX["pE"]] is True
+    assert fl.stands(st_after, 0) is True
+
+
+@pytest.mark.parametrize(
+    "claim,snippet,k,want",
+    [
+        ("Total amount 1234", "Total amount 1234", 0, True),
+        ("Total amount 1234", "Total amount 1235", 1, False),
+        ("1. Alpha beta", "1. Alpha beta", 0, True),
+        ("1. Alpha beta", "2. Alpha beta", 1, False),
+    ],
+)
+def test_existence_is_preserved_across_the_slicing_cell_threshold(
+    claim: str, snippet: str, k: int, want: bool
+):
+    """Window existence gives the same answer just below and just above `_SLICE_MIN_CELLS` (D3; chain.md)."""
+    lo_html = _pad_to_cells(snippet, search._SLICE_MIN_CELLS - 1)
+    hi_html = _pad_to_cells(snippet, search._SLICE_MIN_CELLS + 1)
+    gold_toks = chain.tokens_of_gold(claim)
+    lo_toks = chain.tokens_of_output(lo_html)
+    hi_toks = chain.tokens_of_output(hi_html)
+    lo_got = bool(chain.windows(gold_toks, lo_toks, chain.WORDS, k, first=True))
+    hi_got = bool(chain.windows(gold_toks, hi_toks, chain.WORDS, k, first=True))
+    assert lo_got is want
+    assert hi_got is want
+
+
+def test_changing_a_digit_flips_present_and_absent_above_the_slicing_cell_threshold():
+    """Above `_SLICE_MIN_CELLS`, changing one digit flips `present` and `absent` verdicts (A4, D3)."""
+    claim = "Total balance 4567"
+    good_html = _pad_to_cells("Total balance 4567", search._SLICE_MIN_CELLS + 10)
+    bad_html = _pad_to_cells("Total balance 4568", search._SLICE_MIN_CELLS + 10)
+    t_present = _present_or_absent_test("present", claim, max_diffs=1)
+    t_absent = _present_or_absent_test("absent", claim, max_diffs=1)
+    v_good = score({"html": good_html}, [t_present, t_absent])
+    v_bad = score({"html": bad_html}, [t_present, t_absent])
+    assert [v.result for v in v_good] == ["pass", "fail"]
+    assert [v.result for v in v_bad] == ["fail", "pass"]
+
+
+def test_the_existence_search_matches_collecting_all_windows_on_fixture_tests():
+    """On every HTML `present`/`absent` fixture test, `first=True` agrees with `collect_windows` (D3)."""
+    fixtures = [
+        t for t in fixture_tests() if t.test_type in ("present", "absent") and t.output_type == "html"
+    ]
+    assert fixtures
+    diffs = []
+    for t in fixtures:
+        content = t.args.get("content", {})
+        text = content.get("text", "")
+        # Test positive (itself), negative (unrelated page), and partial (first half dropped).
+        pages = [f"<p>{text}</p>", "<p>unrelated filler text 98765</p>"]
+        if len(text) > 8:
+            pages.append(f"<p>{text[: len(text) // 2]}</p>")
+        if "text" in content:
+            point = chain.CASED if content.get("exact_case") else chain.WORDS
+            k = content.get("max_diffs", 0)
+            gold_toks = chain.tokens_of_gold(text)
+            for page_html in pages:
+                out_toks = chain.tokens_of_output(page_html)
+                fast_hit = bool(chain.windows(gold_toks, out_toks, point, k, first=True))
+                ref_hit = bool(collect_windows_reference(gold_toks, out_toks, point, k, first=True))
+                if fast_hit != ref_hit:
+                    diffs.append((t.id, t.test_type, page_html[:40], ref_hit, fast_hit))
+                [v] = compare.score({"html": page_html}, [t])
+                want = "pass" if (fast_hit == (t.test_type == "present")) else "fail"
+                if v.result != want:
+                    diffs.append((t.id, t.test_type, page_html[:40], want, v.result))
+        else:
+            for page_html in pages:
+                [v] = compare.score({"html": page_html}, [t])
+                if v.result not in ("pass", "fail"):
+                    diffs.append((t.id, t.test_type, page_html[:40], "pass/fail", v.result))
+    assert not diffs, diffs[:10]
+
+
+@pytest.mark.parametrize(
+    "label,gold_text,html,point",
+    [
+        # 1. Wrap-hyphen (`kind == "w"`) deleted at bonded position `b[j].bond`
+        ("wrap_hyphen_at_bond", "w0x-\ny0", "<p>start w0xy0 end</p>", "Cased"),
+        # 2. Free blank (`kind == "s"`) beside a bonded token
+        ("free_space_at_bond", "10 mg", "<p>10mg</p>", chain.WORDS),
+        # 3. Multi-codepoint ligature / run-fold (`_spells`) at k=0
+        ("run_fold_ligature", "ﬁle", "<p>file</p>", chain.WORDS),
+        ("run_fold_reverse", "file", "<p>ﬁle</p>", chain.WORDS),
+        # 4. Caps / plain-char fast path in _k0_step vs sub()
+        ("caps_fold", "Alpha", "<p>ALPHA</p>", chain.WORDS),
+        # 5. Bonded gold token with free raised mark inside output
+        ("free_mark_inside_bonded", "12mg", "<p>12<sup>1</sup>mg</p>", chain.WORDS),
+        # 6. Glued letter run with free break/mark between letters
+        ("glued_run_with_free_mark", "ab", "<p>a<sup>1</sup>b</p>", chain.WORDS),
+        # 7. Bundle deletion guard (space_charged=False skips _search_k0 anyway)
+        ("plain_word_k0", "total due", "<p>prefix total due suffix</p>", chain.WORDS),
+    ],
+)
+def test_the_exact_and_flagged_searches_agree_at_budget_zero(
+    label: str, gold_text: str, html: str, point: str
+):
+    """At `k = 0`, the flagged existence search agrees with `collect_windows` across edge cases (D3)."""
+    gold_toks = chain.tokens_of_gold(gold_text)
+    out_toks = chain.tokens_of_output(html)
+    flagged_hit = bool(chain.windows(gold_toks, out_toks, point, 0, first=True))
+    k0_hit = bool(collect_windows_reference(gold_toks, out_toks, point, 0, first=True))
+    assert flagged_hit is k0_hit, f"{label}: flagged={flagged_hit} vs k0={k0_hit}"
+
+
+def test_the_flagged_exact_search_collapses_starts_over_free_runs():
+    """At `k = 0`, flagged search with start collapsing visits no more states than uncollapsed search (D3)."""
+    html = "<p>" + "<sup>1</sup> " * 300 + "target</p>"
+    gold_toks = chain.tokens_of_gold("target")
+    out_toks = chain.tokens_of_output(html)
+    a = chain.align.cells(gold_toks, chain.WORDS, gold=True)
+    b = chain.align.cells(out_toks, chain.WORDS, gold=False)
+
+    fl = Flags(b, out_toks, None, a, None)
+    work.reset()
+    flagged_res = search.search(a, b, 0, whole=False, osa=True, collapse=True, flags=fl, early_exit=fl.stands)
+    flagged_states = work.snapshot().get("search_states", 0)
+    assert any(fl.stands(st, c) for st, _, c in flagged_res)
+
+    work.reset()
+    k0_res = search.search(a, b, 0, whole=False, osa=True)
+    k0_states = work.snapshot().get("search_states", 0)
+    assert k0_res
+    assert flagged_states <= k0_states
+
+
+def test_collecting_windows_with_tied_free_runs_keeps_slicing_and_passes():
+    """Deterministic tie-breaking keeps `collect_windows` sliced and linear on long tied free runs (D3)."""
+    struck_blob = "<s>x</s> " * 600
+    html = f"<p>{'z ' * 500}{struck_blob}{'z ' * 500}<s>x</s>ab cd ef gh ij kl {'z ' * 500}</p>"
+    spec = {
+        "id": "o_ties",
+        "test_type": "order",
+        "output_type": "html",
+        "derivation": "publisher_markup",
+        "tags": [],
+        "args": {
+            "before": {"text": "ab cd ef", "max_diffs": 1},
+            "after": {"text": "gh ij kl", "max_diffs": 0},
+        },
+        "settings": {},
+    }
+    [t] = gold_tests.parse("p", {"tests": [spec]})
+    work.reset()
+    [v] = compare.score({"html": html}, [t], enforce_work=False)
+    states = work.snapshot().get("search_states", 0)
+    assert v.result == "pass", v.why
+    assert states < 1000, f"expected linear sliced search, got {states} states"
+
+
+@given(
+    claim_parts=st.lists(st.sampled_from(["a", "ab", "b", "aa"]), min_size=2, max_size=4),
+    leading_marker=st.booleans(),
+    body_parts=st.lists(
+        st.sampled_from(["a", "aa", "ab", "b", "<s>x</s>", "<s>a</s>", "<sup>1</sup>", "1.", "2."]),
+        min_size=4,
+        max_size=12,
+    ),
+    glued=st.lists(st.booleans(), min_size=12, max_size=12),
+    k=st.sampled_from([0, 1, 2]),
+)
+@settings(max_examples=200, deadline=None)
+def test_sliced_window_collection_matches_whole_window_collection(
+    claim_parts: list[str],
+    leading_marker: bool,
+    body_parts: list[str],
+    glued: list[bool],
+    k: int,
+):
+    """`search.collect_windows` returns identical windows with slicing forced on or off (D3; chain.md)."""
+    claim = ("1. " if leading_marker else "") + " ".join(claim_parts)
+    body = "".join(p + ("" if g else " ") for p, g in zip(body_parts, glued, strict=False))
+    html = f"<p>{body}</p>"
+    a = chain.align.cells(chain.tokens_of_gold(claim), chain.WORDS, gold=True)
+    out = chain.tokens_of_output(html)
+    b = chain.align.cells(out, chain.WORDS, gold=False)
+    saved = (search._SLICE_MIN_CELLS, search._SLICE_MAX_SHARE)
+    try:
+        search._SLICE_MIN_CELLS, search._SLICE_MAX_SHARE = 10**9, 0.0
+        whole = list(search.collect_windows(a, b, out, k, whole=False, early_stop=False).items())
+        search._SLICE_MIN_CELLS, search._SLICE_MAX_SHARE = 0, 1.0
+        sliced = list(search.collect_windows(a, b, out, k, whole=False, early_stop=False).items())
+    finally:
+        search._SLICE_MIN_CELLS, search._SLICE_MAX_SHARE = saved
+    assert sliced == whole
+
+
+def test_tied_free_runs_preserve_order_across_slicing_and_digit_scripts_and_flip_when_swapped():
+    """Tied free runs keep `order` across slicing and digit scripts and flip when swapped (A5, D3)."""
+
+    def _order_test(before_text: str, after_text: str, before_k: int = 1, after_k: int = 0):
+        spec = {
+            "id": "o_mr",
+            "test_type": "order",
+            "output_type": "html",
+            "derivation": "publisher_markup",
+            "tags": [],
+            "args": {
+                "before": {"text": before_text, "max_diffs": before_k},
+                "after": {"text": after_text, "max_diffs": after_k},
+            },
+            "settings": {},
+        }
+        return gold_tests.parse("p", {"tests": [spec]})[0]
+
+    core = "<s>x</s>ab cd ef gh ij kl"
+    lo_html = f"<p>{'z ' * 50}{core} {'z ' * 50}</p>"
+    hi_html = f"<p>{'z ' * 1050}{core} {'z ' * 1050}</p>"
+    t_fwd = _order_test("ab cd ef", "gh ij kl", 1, 0)
+    t_rev = _order_test("gh ij kl", "ab cd ef", 0, 1)
+
+    # Keep across _SLICE_MIN_CELLS boundary (verdict and windows agree).
+    [v_lo] = compare.score({"html": lo_html}, [t_fwd], enforce_work=False)
+    [v_hi] = compare.score({"html": hi_html}, [t_fwd], enforce_work=False)
+    assert v_lo.result == v_hi.result == "pass"
+
+    # Flip when swapping before/after on the >2000-cell tie page (not bounded:).
+    [v_flip] = compare.score({"html": hi_html}, [t_rev], enforce_work=False)
+    assert v_flip.result == "fail"
+    assert not v_flip.why.startswith(f"{compare.BOUNDED}: ")
+
+    # Keep across numeral scripts on the >2000-cell tie page.
+    base_before, base_after = "ab 12 cd", "ef 34 gh"
+    t_num = _order_test(base_before, base_after, 1, 0)
+    for name, digits in DIGIT_SCRIPTS.items():
+        tr = str.maketrans("0123456789", digits)
+        pair = f"{base_before.translate(tr)} {base_after.translate(tr)}"
+        num_html = f"<p>{'z ' * 1050}<s>x</s>{pair} {'z ' * 1050}</p>"
+        t_scr = _order_test(base_before.translate(tr), base_after.translate(tr), 1, 0)
+        [v_scr] = compare.score({"html": num_html}, [t_scr], enforce_work=False)
+        assert v_scr.result == "pass", f"{name}: {v_scr.why}"
+        assert t_num.test_type == t_scr.test_type

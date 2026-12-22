@@ -7,6 +7,7 @@ import mark_law_model as model
 import pytest
 from hypothesis import example, given, settings
 from hypothesis import strategies as st
+from support.matching import collect_windows_reference
 from support.matching import found as match_found
 from support.paths import TESTS_DIR
 
@@ -470,3 +471,65 @@ def test_attributed_sup_in_a_present_claim(gold):
 @pytest.mark.parametrize("gold", ["5¹ mg", "51 mg", "5 mg"])
 def test_sup_before_a_unit_with_tag_spelling(tag, gold):
     assert _ok(gold, f"<p>5{tag} mg</p>") == _ok(gold, "<p>5<sup>1</sup> mg</p>") == (gold != "5 mg")
+
+
+def _present_test(text: str, max_diffs: int = 0) -> gold_tests.Test:
+    spec = {
+        "id": "t1",
+        "test_type": "present",
+        "output_type": "html",
+        "derivation": "publisher_markup",
+        "tags": [],
+        "args": {"content": {"text": text, "max_diffs": max_diffs}},
+        "settings": {},
+    }
+    [t] = gold_tests.parse("p", {"tests": [spec]})
+    return t
+
+
+@pytest.mark.parametrize(
+    "claim,html,k",
+    [
+        ("Total*", "<p>Total filler*</p>", 0),
+        ("Total†", "<p>Total filler†</p>", 0),
+        ("1. Total*", "<p>1. Total</p>", 0),
+        ("1. Total*", "<p>1. Total</p>", 1),
+        # marker + [bracket] Mark + missing non-bracket '*'
+        ("1. Alpha [1] Total*", "<p>1. Alpha [1] Total</p>", 0),
+        ("1. Alpha [1] Total*", "<p>1. Alpha [1] Total</p>", 1),
+    ],
+)
+def test_non_bracket_footnote_marks_are_not_deleted_for_free(claim: str, html: str, k: int):
+    """Non-bracket footnote marks are never deleted free and agree with `collect_windows` (D11; chain.md)."""
+    t = _present_test(claim, max_diffs=k)
+    [v] = score({"html": html}, [t])
+    gold_toks = chain.tokens_of_gold(claim)
+    out_toks = chain.tokens_of_output(html)
+    fast_hit = bool(chain.windows(gold_toks, out_toks, chain.WORDS, k, first=True))
+    ref_hit = bool(collect_windows_reference(gold_toks, out_toks, chain.WORDS, k, first=True))
+    assert fast_hit is ref_hit is False
+    assert v.result == "fail"
+
+
+@pytest.mark.parametrize(
+    "claim,html,k",
+    [
+        # Non-bracket footnote marks (*, †, ‡, §, ¶) stay protected on short claims when k > 0.
+        ("Total*", "<p>Total</p>", 1),
+        ("Total*", "<p>Total</p>", 2),
+        ("Total†", "<p>Total</p>", 1),
+        ("Total‡", "<p>Total</p>", 1),
+        ("Section§", "<p>Section</p>", 1),
+        ("Note¶", "<p>Note</p>", 1),
+        ("Value*", "<p>Value amount</p>", 1),
+        ("Alpha† beta", "<p>Alpha beta</p>", 1),
+        ("Alpha‡ beta", "<p>Alpha beta</p>", 2),
+    ],
+)
+def test_non_bracket_footnote_marks_stay_protected_on_short_claims_with_positive_budget(
+    claim: str, html: str, k: int
+):
+    """Short claims with a non-bracket footnote mark fail when the mark is missing, even for `k > 0` (D11)."""
+    t = _present_test(claim, max_diffs=k)
+    [v] = score({"html": html}, [t])
+    assert v.result == "fail"

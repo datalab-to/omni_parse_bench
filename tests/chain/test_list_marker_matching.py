@@ -6,6 +6,7 @@ from __future__ import annotations
 import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
+from support.matching import collect_windows_reference
 
 from omni_parse_bench import chain
 from omni_parse_bench.chain import align, search
@@ -144,3 +145,26 @@ def test_a_marker_after_an_image_stays_with_its_words(marker, page):
     html = page.format(m=marker)
     assert _found(f"{marker} Wind direction", html)
     assert not _found(f"{marker} Wind directions", html)  # a changed word still fails
+
+
+@pytest.mark.parametrize(
+    "gold_text,html,k",
+    [
+        # Page has marker `2.` followed by free optional/struck cells before the body word
+        ("1. Alpha beta", "<ol><li>2. <s>noise</s> Alpha beta</li></ol>", 1),
+        ("1. Alpha beta", "<p>2. <sup>1</sup> Alpha beta</p>", 1),
+        ("1. Alpha beta", "<p>2.  Alpha beta</p>", 1),
+        ("1. Alpha beta", "<p>Alpha beta</p>", 1),
+        ("1. Alpha beta", "<p>1. <s>noise</s> Alpha beta</p>", 0),
+        ("1. Alpha beta", "<p>1. <s>noise</s> Alpha beta</p>", 1),
+    ],
+)
+def test_a_marker_claim_before_leading_free_cells_agrees_with_collecting_all_windows(
+    gold_text: str, html: str, k: int
+):
+    """A marker claim facing leading free cells gives the same existence result as `collect_windows` (D12)."""
+    gold_toks = chain.tokens_of_gold(gold_text)
+    out_toks = chain.tokens_of_output(html)
+    fast_hit = bool(chain.windows(gold_toks, out_toks, chain.WORDS, k, first=True))
+    ref_hit = bool(collect_windows_reference(gold_toks, out_toks, chain.WORDS, k, first=True))
+    assert fast_hit is ref_hit
