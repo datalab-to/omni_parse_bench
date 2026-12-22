@@ -13,8 +13,11 @@ from .htmltree import FORMATTING_TAGS, VOID_TAGS
 _BRACE = READER_RAW_BRACE_RE
 _RAWTEXT_TAGS = frozenset(("script", "style", "textarea", "title"))
 _ASCII_ALPHA = frozenset("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ")
+_ASCII_LOWER = str.maketrans("ABCDEFGHIJKLMNOPQRSTUVWXYZ", "abcdefghijklmnopqrstuvwxyz")
 _TAG_NAME_CHARS = _ASCII_ALPHA | frozenset("0123456789:-")
 _WHITESPACE = frozenset(" \t\n\r\f")
+# Formatting elements governed by MAX_UNCLOSED (not counted toward MAX_DEPTH).
+_UNCLOSED_DEPTH_EXEMPT = FORMATTING_TAGS | frozenset(("nobr", "strike"))
 
 
 class Markup(NamedTuple):
@@ -134,7 +137,7 @@ def markup(value: str) -> Markup:
             break
         raw_seg = value[p:gt]
         if '"' not in raw_seg and "'" not in raw_seg and "<" not in raw_seg:
-            name = raw_seg.split(None, 1)[0].rstrip("/").lower()
+            name = raw_seg.split(None, 1)[0].rstrip("/").translate(_ASCII_LOWER)
             end, selfclose = gt + 1, raw_seg.rstrip().endswith("/")
         else:
             q = p + 1
@@ -162,16 +165,18 @@ def markup(value: str) -> Markup:
                 unclosed[name] += 1
                 peak_unclosed = max(peak_unclosed, unclosed[name])
         if close:
-            if open_counts[name] > 0:
-                open_counts[name] -= 1
-                depth = max(0, depth - 1)
-            elif name == "p":
-                # In HTML5, a stray `</p>` inserts an empty `<p></p>` element at depth + 1.
-                deepest = max(deepest, depth + 1)
+            if name not in _UNCLOSED_DEPTH_EXEMPT:
+                if open_counts[name] > 0:
+                    open_counts[name] -= 1
+                    depth = max(0, depth - 1)
+                elif name == "p":
+                    # In HTML5, a stray `</p>` inserts an empty `<p></p>` element at depth + 1.
+                    deepest = max(deepest, depth + 1)
         elif not void_close and name not in VOID_TAGS:
-            open_counts[name] += 1
-            depth += 1
-            deepest = max(deepest, depth)
+            if name not in _UNCLOSED_DEPTH_EXEMPT:
+                open_counts[name] += 1
+                depth += 1
+                deepest = max(deepest, depth)
             if name in _RAWTEXT_TAGS:
                 i = _find_rawtext_close(value, i, n, name)
     return Markup(chars, elements, deepest, peak_unclosed, stray_closes)

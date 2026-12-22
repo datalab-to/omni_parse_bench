@@ -178,8 +178,9 @@ def test_rawscan_markup_is_linear_on_adversarial_inputs(unit: str) -> None:
 
 
 def _html5lib_body_depth(html: str) -> int:
-    from omni_parse_bench.reading.reader.htmltree import VOID_TAGS
+    from omni_parse_bench.reading.reader.htmltree import FORMATTING_TAGS, VOID_TAGS
 
+    exempt = VOID_TAGS | FORMATTING_TAGS | frozenset(("nobr", "strike"))
     root = html5lib.parse(html, treebuilder="etree", namespaceHTMLElements=False, scripting=True)
     body = root.find("body")
     if body is None:
@@ -189,7 +190,7 @@ def _html5lib_body_depth(html: str) -> int:
     while stack:
         el, d = stack.pop()
         tag = el.tag.rsplit("}", 1)[-1] if isinstance(el.tag, str) else ""
-        nd = d if tag in VOID_TAGS else d + 1
+        nd = d if tag in exempt else d + 1
         if nd > best:
             best = nd
         for child in el:
