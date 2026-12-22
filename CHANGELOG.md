@@ -35,7 +35,7 @@ regrade of saved predictions. Each PR used its own set of systems, so the counts
 - A spaced leader (`0 . . . .5`, `0 - - - - 5`) no longer lends its last mark to the number after it as a decimal point or a sign.
 - HTML caps are checked in one linear pass before the page is parsed: a page over a cap is answered without parsing it, quoted attribute values and comment, CDATA, script, style, textarea and title bodies are skipped, `/>` closes only void elements, and unbalanced formatting elements count toward the unclosed-element cap instead of the depth cap. Stray closing tags of formatting elements are dropped before parsing; the parsed page is the same.
 - Scoring reuses one page cache per page; no verdict change.
-- Two worst cases that grew with the square of the input are now linear: a leader run is checked for a leader on its left before it is scanned, and a numeric code flag checks the token's length before reading its digits. No verdict change.
+- Three worst cases that grew with the square of the input are now linear: a leader run is checked for a leader on its left before it is scanned, a numeric code flag checks the token's length before reading its digits, and a typed bullet is read from the start of the line only. No verdict change.
 
 ### Documentation
 - `list_markers`: the prose on numbered items separated by a newline inside one block now matches the case table (they read as one line).
