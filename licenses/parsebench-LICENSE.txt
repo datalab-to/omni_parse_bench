@@ -12,3 +12,8 @@ Please cite: Zhang B. et al. (2026). ParseBench: A Document Parsing Benchmark fo
 arXiv:2604.08538.
 
 Full license text: https://www.apache.org/licenses/LICENSE-2.0
+
+ParseBench 2 pages (added 2026-11-22): page ids parsebench_docs-pb2_* and format_parsebench-pb2_*.
+Source: https://huggingface.co/datasets/llamaindex/ParseBench-2 (LlamaIndex; v2.07), Apache License 2.0;
+documents "sourced from public online channels". Only the page files are used; this benchmark's tests
+were made for it (ParseBench 2's answer keys are not used).

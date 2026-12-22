@@ -1,0 +1,460 @@
+Climatological Data (US Weather Bureau state bulletins), gold from GHCN-Daily — US Department of Commerce / NOAA
+
+Source of the pages: "Climatological Data" state bulletins of the U.S. Weather Bureau (U.S. Department of Commerce), as digitised on the
+Internet Archive. One document per bound volume:
+  climatologicalda5558unit_1   Climatological Data--Florida, v.55-58 (1951-1954)       https://archive.org/details/climatologicalda5558unit_1
+  climatologicalda7576unit_11  Climatological Data--Georgia, v.75-76 (1971-1972)       https://archive.org/details/climatologicalda7576unit_11
+  climatologicalda8485unit_1   Climatological Data--Louisiana, v.84-85 (1979-1980)     https://archive.org/details/climatologicalda8485unit_1
+  climatologicalda2428unit     Climatological data, North Dakota, v.24-28 (1914-1919)  https://archive.org/details/climatologicalda2428unit
+  climatologicalda3238unit     Climatological data, Pennsylvania, v.32-38 (1927-1933)  https://archive.org/details/climatologicalda3238unit
+Suite: climatological_data. Pages are single daily-table pages (daily precipitation, daily temperatures) from these volumes, the IA page
+image (https://archive.org/download/<id>/page/n<N>_w2000.jpg) converted to greyscale PNG, otherwise unmodified.
+
+Rights at the source (read at archive.org/metadata/<id>, 2026-11-17):
+- The Florida, Georgia and Louisiana items carry the field copyright_message: "This item is in the public domain." (creator "United States
+  Department of Commerce; Weather Bureau"; contributor "Clemson University Libraries"; sponsor "LYRASIS Members and Sloan Foundation";
+  scanningcenter clemson; scanned 2013 on Clemson's Scribe stations, 350 ppi; IA notes: "No copyright page found. No table-of-contents pages found.").
+  The scan is a plain reproduction of a public-domain work; IA states no scanner-imposed terms beyond that field.
+- The North Dakota and Pennsylvania items (creators "United States. Environmental Data Service", "United States. Weather Bureau"; contributor and
+  sponsor "University of Illinois Urbana-Champaign"; scanningcenter il; scanned 2013 on Scribe stations at 350 ppi) carry NO rights field and no
+  scanner statement on IA. Their rights rest on the work being a publication of a US federal agency: "Copyright protection under this title is not
+  available for any work of the United States Government" (17 U.S.C. 105). (Marked unverified at the item: no IA statement.)
+No page of these bulletins carries a copyright notice.
+
+Gold: GHCN-Daily, version 3 (NOAA National Centers for Environmental Information; https://www.ncei.noaa.gov/pub/data/ghcn/daily/, station
+files all/<id>.dly and ghcnd-stations.txt, ghcnd-inventory.txt, downloaded 2026-11-17). Every test's cell string is the GHCN value
+(PRCP, tenths of mm converted to inches at 0.01; TMAX/TMIN, tenths of deg C converted to whole deg F) written as the page prints it, and is kept only
+where an independent reading of the page (tesseract, two scales) reads the same string in the same cell of a station whose monthly total
+(precipitation) or monthly average (temperature) and day pattern agree with the page. Mismatches are dropped, never corrected.
+Terms and citation (NCEI dataset record gov.noaa.ncdc:C00861 and the dataset readme, read 2026-11-17): the record states "Cite as: Menne, Matthew J.,
+Imke Durre, Bryant Korzeniewski, Shelley McNeill, Kristy Thomas, Xungang Yin, Steven Anthony, Ron Ray, Russell S. Vose, Byron E.Gleason, and Tamara G.
+Houston (2012): Global Historical Climatology Network - Daily (GHCN-Daily), Version 3. [indicate subset used]. NOAA National Climatic Data Center.
+doi:10.7289/V5D21VHZ [access date]", asks that publications also cite Menne, M.J., I. Durre, R.S. Vose, B.E. Gleason, T.G. Houston, 2012, J. Atmos.
+Oceanic Technol., 29, 897-910, doi:10.1175/JTECH-D-11-00103.1, disclaims warranty ("NOAA and NCEI cannot provide any warranty as to the accuracy,
+reliability, or completeness of furnished data"), and says "In most cases, electronic downloads of the data are free." NCEI states no licence or
+use restriction for the dataset (no explicit public-domain statement was found on the record; the data are a US-government product). The values used
+are facts transcribed from the same Weather Bureau tables the pages print.
+
+The tests (cell strings, headings, anchors) are Datalab's, under CC BY 4.0. Credit: U.S. Weather Bureau / NOAA; Internet Archive; Clemson
+University Libraries and University of Illinois Urbana-Champaign (scans); NOAA NCEI (GHCN-Daily).
+
+
+==== Addendum: additional volumes (2026-11-23) ====
+
+Added volumes (Internet Archive; archive.org/metadata/<id> read 2026-11-23: every item carries copyright_message 'This item is in the public
+domain.', contributor Clemson University Libraries, scanningcenter clemson). One daily-precipitation page per volume.
+
+  fl-1949   climatologicalda5354unit_4     https://archive.org/details/climatologicalda5354unit_4
+  co-1952   climatologicalda5659unit_0     https://archive.org/details/climatologicalda5659unit_0
+  ak-1971   climatologicalda5758unit_8     https://archive.org/details/climatologicalda5758unit_8
+  ca-1955   climatologicalda5960unit_11    https://archive.org/details/climatologicalda5960unit_11
+  ga-1955   climatologicalda5960unit_13    https://archive.org/details/climatologicalda5960unit_13
+  il-1955   climatologicalda6061unit_4     https://archive.org/details/climatologicalda6061unit_4
+  az-1950   climatologicalda5354unit_2     https://archive.org/details/climatologicalda5354unit_2
+  ca-1949   climatologicalda5354unit_3     https://archive.org/details/climatologicalda5354unit_3
+  id-1952   climatologicalda5457unit       https://archive.org/details/climatologicalda5457unit
+  hi-1970   climatologicalda6566unit_16    https://archive.org/details/climatologicalda6566unit_16
+  az-1952   climatologicalda5558unit       https://archive.org/details/climatologicalda5558unit
+  fl-1962   climatologicalda6566unit_14    https://archive.org/details/climatologicalda6566unit_14
+  ak-1970   climatologicalda5556unit_5     https://archive.org/details/climatologicalda5556unit_5
+  ar-1949   climatologicalda5455unit_2     https://archive.org/details/climatologicalda5455unit_2
+  il-1950   climatologicalda5455unit_4     https://archive.org/details/climatologicalda5455unit_4
+
+Gold: GHCN-Daily PRCP (ghcnd .dly per station, ghcnd-stations.txt, ghcnd-inventory.txt, downloaded 2026-11-22/23), cited as in the
+existing file. A station is used only when its printed monthly total equals the GHCN sum; a cell is dropped when tesseract and the IA ABBYY
+text independently agree on a value different from GHCN (never corrected).
+
+
+==== Addendum: additional issues, part 1 (2026-11-24) ====
+
+Pages: daily-precipitation pages of 'Climatological Data' state bulletins of the U.S. Weather Bureau / Environmental Data Service
+(U.S. Department of Commerce), IA page image https://archive.org/download/<id>/page/n<N>_w2000.jpg converted to greyscale PNG, otherwise
+unmodified. One document per state-month issue. Rights fields below were read at archive.org/metadata/<id> on 2026-11-23.
+Works of the United States Government are not subject to copyright (17 U.S.C. 105). No page carries a copyright notice.
+
+  climatologicalda1924unit  Climatological data, Pennsylvania  vol. v.19-24(1914-1919)   https://archive.org/details/climatologicalda1924unit
+      rights field: "Public domain. United States Government document."; creator: ['United States. Environmental Data Service', 'United States. Weather Bureau']; scan: University of Illinois Urbana-Champaign (il, scribe4.il.archive.org, 350 ppi)
+      records-climatological_data-pa-1919-07-p1  leaf n599  issue 1919-07
+  climatologicalda1953unit  Climatological data, Kentucky  vol. 1953-54   https://archive.org/details/climatologicalda1953unit
+      rights field: "Public domain. United States Government document."; creator: United States. Environmental Data Service; scan: University of Illinois Urbana-Champaign (il, scribe3.il.archive.org, 350 ppi)
+      records-climatological_data-ky-1953-11-p1  leaf n131  issue 1953-11
+  climatologicalda4047unit  Climatological data, New Jersey  vol. v.40-47 (1935-1942)   https://archive.org/details/climatologicalda4047unit
+      rights field: "Public domain. United States Government document."; creator: ['United States. Environmental Data Service', 'United States. Weather Bureau']; scan: University of Illinois Urbana-Champaign (il, scribe3.il.archive.org, 350 ppi)
+      records-climatological_data-nj-1937-10-p1  leaf n150  issue 1937-10
+  climatologicalda4350unit  Climatological data, North Dakota  vol. v.43-50(1934-1941)   https://archive.org/details/climatologicalda4350unit
+      rights field: "Public domain. United States Government document."; creator: ['United States. Environmental Data Service', 'United States. Weather Bureau']; scan: University of Illinois Urbana-Champaign (il, scribe3.il.archive.org, 350 ppi)
+      records-climatological_data-nd-1938-12-p1  leaf n268  issue 1938-12
+  climatologicalda4853unit_0  Climatological data, Pennsylvania  vol. v.48-53(1943-1948)   https://archive.org/details/climatologicalda4853unit_0
+      rights field: "Public domain. United States Government document."; creator: ['United States. Environmental Data Service', 'United States. Weather Bureau']; scan: University of Illinois Urbana-Champaign (il, scribe4.il.archive.org, 350 ppi)
+      records-climatological_data-pa-1948-10-p1  leaf n775  issue 1948-10
+  climatologicalda5153unit  Climatological data, Utah  vol. v.51-53(1949-1951)   https://archive.org/details/climatologicalda5153unit
+      rights field: "Public domain. United States Government document."; creator: ['United States. Environmental Data Service', 'United States. Weather Bureau']; scan: University of Illinois Urbana-Champaign (il, scribe3.il.archive.org, 350 ppi)
+      records-climatological_data-ut-1949-10-p1  leaf n46  issue 1949-10
+  climatologicalda5253unit_1  Climatological DatatotoIdaho  vol. 52-53 1949 - 1950  https://archive.org/details/climatologicalda5253unit_1
+      rights field: "This item is in the public domain."; creator: United States Department of Commerce; Weather Bureau; scan: Clemson University Libraries (clemson, scribe1.clemson.archive.org, 350 ppi)
+      records-climatological_data-id-1949-06-p1  leaf n92  issue 1949-06
+  climatologicalda52unit  Climatological Data--Arizona  vol. 52 1948  https://archive.org/details/climatologicalda52unit
+      rights field: "This item is in the public domain."; creator: United States Department of Commerce; Weather Bureau; scan: Clemson University Libraries (clemson, scribe2.clemson.archive.org, 350 ppi)
+      records-climatological_data-az-1948-08-p1  leaf n40  issue 1948-08
+  climatologicalda5354unit_3  Climatological Data--California  vol. 53-54 1949-1950  https://archive.org/details/climatologicalda5354unit_3
+      rights field: "This item is in the public domain."; creator: United States Department of Commerce; Weather Bureau; scan: Clemson University Libraries (clemson, scribe2.clemson.archive.org, 350 ppi)
+      records-climatological_data-ca-1950-12-p1  leaf n911  issue 1950-12
+  climatologicalda5455unit_1  Climatological data, Utah  vol. v.54-55(1952-1953)   https://archive.org/details/climatologicalda5455unit_1
+      rights field: "Public domain. United States Government document."; creator: ['United States. Environmental Data Service', 'United States. Weather Bureau']; scan: University of Illinois Urbana-Champaign (il, scribe1.il.archive.org, 350 ppi)
+      records-climatological_data-ut-1952-03-p1  leaf n35  issue 1952-03
+  climatologicalda5455unit_3  Climatological Data--Colorado  vol. 54-55 1949-1950  https://archive.org/details/climatologicalda5455unit_3
+      rights field: "This item is in the public domain."; creator: United States Department of Commerce; Weather Bureau; scan: Clemson University Libraries (clemson, scribe2.clemson.archive.org, 350 ppi)
+      records-climatological_data-co-1949-03-p1  leaf n47  issue 1949-03
+  climatologicalda5859unit  Climatological data, North Dakota  vol. v.58-59(1949-1950)   https://archive.org/details/climatologicalda5859unit
+      rights field: "Public domain. United States Government document."; creator: ['United States. Environmental Data Service', 'United States. Weather Bureau']; scan: University of Illinois Urbana-Champaign (il, scribe3.il.archive.org, 350 ppi)
+      records-climatological_data-nd-1950-01-p1  leaf n199  issue 1950-01
+  climatologicalda5960unit_10  Climatological Data--Arizona  vol. 59-60 1955-1956  https://archive.org/details/climatologicalda5960unit_10
+      rights field: "This item is in the public domain."; creator: United States Department of Commerce; Weather Bureau; scan: Clemson University Libraries (clemson, scribe2.clemson.archive.org, 350 ppi)
+      records-climatological_data-az-1955-12-p1  leaf n197  issue 1955-12
+      records-climatological_data-az-1955-12-p2  leaf n196  issue 1955-12
+  climatologicalda6162unit_15  Climatological Data--Georgia  vol. 61-62 1957-1958  https://archive.org/details/climatologicalda6162unit_15
+      rights field: "This item is in the public domain."; creator: United States Department of Commerce; Weather Bureau; scan: Clemson University Libraries (clemson, scribe1.clemson.archive.org, 350 ppi)
+      records-climatological_data-ga-1958-10-p1  leaf n367  issue 1958-10
+  climatologicalda6163unit_1  Climatological data, Utah  vol. v.61-63(1959-1961)   https://archive.org/details/climatologicalda6163unit_1
+      rights field: "Public domain. United States Government document."; creator: ['United States. Environmental Data Service', 'United States. Weather Bureau']; scan: University of Illinois Urbana-Champaign (il, scribe4.il.archive.org, 350 ppi)
+      records-climatological_data-ut-1961-05-p1  leaf n499  issue 1961-05
+  climatologicalda6263unit_1  Climatological data, Texas  vol. v.62-63(1957-1958)   https://archive.org/details/climatologicalda6263unit_1
+      rights field: "Public domain. United States Government document."; creator: ['United States. Environmental Data Service', 'United States. Weather Bureau']; scan: University of Illinois Urbana-Champaign (il, scribe1.il.archive.org, 350 ppi)
+      records-climatological_data-tx-1958-10-p1  leaf n675  issue 1958-10
+  climatologicalda6263unit_4  Climatological DatatotoIdaho  vol. 62-63 1959 - 1960  https://archive.org/details/climatologicalda6263unit_4
+      rights field: "This item is in the public domain."; creator: United States Department of Commerce; Weather Bureau; scan: Clemson University Libraries (clemson, scribe1.clemson.archive.org, 350 ppi)
+      records-climatological_data-id-1960-06-p1  leaf n298  issue 1960-06
+  climatologicalda6364unit_1  Climatological data, Pennsylvania  vol. v.63-64(1958-1959)   https://archive.org/details/climatologicalda6364unit_1
+      rights field: "Public domain. United States Government document."; creator: ['United States. Environmental Data Service', 'United States. Weather Bureau']; scan: University of Illinois Urbana-Champaign (il, scribe4.il.archive.org, 350 ppi)
+      records-climatological_data-pa-1959-01-p1  leaf n252  issue 1959-01
+  climatologicalda6364unit_14  Climatological Data--Florida  vol. 63-64 1959-1960  https://archive.org/details/climatologicalda6364unit_14
+      rights field: "This item is in the public domain."; creator: United States Department of Commerce; Weather Bureau; scan: Clemson University Libraries (clemson, scribe2.clemson.archive.org, 350 ppi)
+      records-climatological_data-fl-1959-12-p1  leaf n191  issue 1959-12
+  climatologicalda6364unit_16  Climatological DatatotoHawaii  vol. 63-64 1967-1968  https://archive.org/details/climatologicalda6364unit_16
+      rights field: "This item is in the public domain."; creator: United States Department of Commerce; Weather Bureau; scan: Clemson University Libraries (clemson, scribe2.clemson.archive.org, 350 ppi)
+      records-climatological_data-hi-1968-08-p1  leaf n276  issue 1968-08
+  climatologicalda6364unit_2  Climatological data, New Jersey  vol. v.63-64(1958-1959)   https://archive.org/details/climatologicalda6364unit_2
+      rights field: "Public domain. United States Government document."; creator: ['United States. Environmental Data Service', 'United States. Weather Bureau']; scan: University of Illinois Urbana-Champaign (il, scribe3.il.archive.org, 350 ppi)
+      records-climatological_data-nj-1958-12-p1  leaf n141  issue 1958-12
+  climatologicalda6465unit  Climatological data, Kentucky  vol. v.65-66(1970-1971)   https://archive.org/details/climatologicalda6465unit
+      rights field: "Public domain. United States Government document."; creator: United States. Environmental Data Service; scan: University of Illinois Urbana-Champaign (il, scribe1.il.archive.org, 350 ppi)
+      records-climatological_data-ky-1970-04-p1  leaf n57  issue 1970-04
+      records-climatological_data-ky-1970-04-p2  leaf n58  issue 1970-04
+  climatologicalda6465unit_3  Climatological Data--Colorado  vol. 64-65 1959-1960  https://archive.org/details/climatologicalda6465unit_3
+      rights field: "This item is in the public domain."; creator: United States Department of Commerce; Weather Bureau; scan: Clemson University Libraries (clemson, scribe2.clemson.archive.org, 350 ppi)
+      records-climatological_data-co-1960-03-p1  leaf n265  issue 1960-03
+      records-climatological_data-co-1960-03-p2  leaf n266  issue 1960-03
+  climatologicalda6566unit_16  Climatological DatatotoHawaii  vol. 65-66 1969 - 1970  https://archive.org/details/climatologicalda6566unit_16
+      rights field: "This item is in the public domain."; creator: United States Department of Commerce; Weather Bureau; scan: Clemson University Libraries (clemson, scribe2.clemson.archive.org, 350 ppi)
+      records-climatological_data-hi-1969-04-p1  leaf n46  issue 1969-04
+      records-climatological_data-hi-1969-04-p2  leaf n45  issue 1969-04
+  climatologicalda6768unit_16  Climatological DatatotoHawaii  vol. 67-68 1971 - 1972  https://archive.org/details/climatologicalda6768unit_16
+      rights field: "This item is in the public domain."; creator: United States Department of Commerce; Weather Bureau; scan: Clemson University Libraries (clemson, scribe2.clemson.archive.org, 350 ppi)
+      records-climatological_data-hi-1972-02-p1  leaf n203  issue 1972-02
+      records-climatological_data-hi-1972-02-p2  leaf n202  issue 1972-02
+  climatologicalda6869unit_1  Climatological data, Texas  vol. v.68-69(1963-1964)   https://archive.org/details/climatologicalda6869unit_1
+      rights field: "Public domain. United States Government document."; creator: ['United States. Environmental Data Service', 'United States. Weather Bureau']; scan: University of Illinois Urbana-Champaign (il, scribe4.il.archive.org, 350 ppi)
+      records-climatological_data-tx-1964-03-p1  leaf n510  issue 1964-03
+      records-climatological_data-tx-1964-03-p2  leaf n511  issue 1964-03
+  climatologicalda6970unit_0  Climatological data, North Dakota  vol. v.69-70(1960-1961)   https://archive.org/details/climatologicalda6970unit_0
+      rights field: "Public domain. United States Government document."; creator: ['United States. Environmental Data Service', 'United States. Weather Bureau']; scan: University of Illinois Urbana-Champaign (il, scribe4.il.archive.org, 350 ppi)
+      records-climatological_data-nd-1960-12-p1  leaf n189  issue 1960-12
+  climatologicalda6970unit_15  Climatological Data--Florida  vol. 69-70 1965-1966  https://archive.org/details/climatologicalda6970unit_15
+      rights field: "This item is in the public domain."; creator: United States Department of Commerce; Weather Bureau; scan: Clemson University Libraries (clemson, scribe2.clemson.archive.org, 350 ppi)
+      records-climatological_data-fl-1965-08-p1  leaf n124  issue 1965-08
+      records-climatological_data-fl-1965-08-p2  leaf n123  issue 1965-08
+  climatologicalda6970unit_2  Climatological data, New Jersey  vol. v.69-70(1964-1965)   https://archive.org/details/climatologicalda6970unit_2
+      rights field: "Public domain. United States Government document."; creator: ['United States. Environmental Data Service', 'United States. Weather Bureau']; scan: University of Illinois Urbana-Champaign (il, scribe4.il.archive.org, 350 ppi)
+      records-climatological_data-nj-1964-11-p1  leaf n129  issue 1964-11
+  climatologicalda7071unit  Climatological data, Missouri  vol. v.70-71(1966-1967)   https://archive.org/details/climatologicalda7071unit
+      rights field: "Public domain. United States Government document."; creator: ['United States. Environmental Data Service', 'United States. Weather Bureau']; scan: University of Illinois Urbana-Champaign (il, scribe1.il.archive.org, 350 ppi)
+      records-climatological_data-mo-1966-05-p1  leaf n75  issue 1966-05
+  climatologicalda7071unit_5  Climatological Data--Louisiana  vol. 70-71 1965-1966  https://archive.org/details/climatologicalda7071unit_5
+      rights field: "This item is in the public domain."; creator: United States Department of Commerce; Weather Bureau; scan: Clemson University Libraries (clemson, scribe2.clemson.archive.org, 350 ppi)
+      records-climatological_data-la-1966-09-p1  leaf n300  issue 1966-09
+  climatologicalda7273unit_6  Climatological DatatotoIllinois  vol. 72-73 1967 - 1968  https://archive.org/details/climatologicalda7273unit_6
+      rights field: "This item is in the public domain."; creator: United States Department of Commerce; Weather Bureau; scan: Clemson University Libraries (clemson, scribe1.clemson.archive.org, 350 ppi)
+      records-climatological_data-il-1968-02-p1  leaf n188  issue 1968-02
+      records-climatological_data-il-1968-02-p2  leaf n189  issue 1968-02
+  climatologicalda7374unit_11  Climatological Data--California  vol. 73-74 1969-1970  https://archive.org/details/climatologicalda7374unit_11
+      rights field: "This item is in the public domain."; creator: United States Department of Commerce; Weather Bureau; scan: Clemson University Libraries (clemson, scribe2.clemson.archive.org, 350 ppi)
+      records-climatological_data-ca-1970-12-p1  leaf n925  issue 1970-12
+      records-climatological_data-ca-1970-12-p2  leaf n921  issue 1970-12
+  climatologicalda7374unit_3  Climatological data, Nevada  vol. v.73-74(1958-1959)   https://archive.org/details/climatologicalda7374unit_3
+      rights field: "Public domain. United States Government document."; creator: ['United States. Environmental Data Service', 'United States. Weather Bureau']; scan: University of Illinois Urbana-Champaign (il, scribe4.il.archive.org, 350 ppi)
+      records-climatological_data-nv-1959-06-p1  leaf n229  issue 1959-06
+  climatologicalda7475unit  Climatological data, Missouri  vol. v.74-75(1970-1971)   https://archive.org/details/climatologicalda7475unit
+      rights field: "Public domain. United States Government document."; creator: ['United States. Environmental Data Service', 'United States. Weather Bureau']; scan: University of Illinois Urbana-Champaign (il, scribe4.il.archive.org, 350 ppi)
+      records-climatological_data-mo-1971-05-p1  leaf n287  issue 1971-05
+  climatologicalda7475unit_4  Climatological Data--Louisiana  vol. 74-75 1969-1970  https://archive.org/details/climatologicalda7475unit_4
+      rights field: "This item is in the public domain."; creator: United States Department of Commerce; Weather Bureau; scan: Clemson University Libraries (clemson, scribe2.clemson.archive.org, 350 ppi)
+      records-climatological_data-la-1970-04-p1  leaf n215  issue 1970-04
+      records-climatological_data-la-1970-04-p2  leaf n214  issue 1970-04
+  climatologicalda7677unit  Climatological data, Texas  vol. v.76-77(1971-1972)   https://archive.org/details/climatologicalda7677unit
+      rights field: "Public domain. United States Government document."; creator: ['United States. Environmental Data Service', 'United States. Weather Bureau']; scan: University of Illinois Urbana-Champaign (il, scribe3.il.archive.org, 350 ppi)
+      records-climatological_data-tx-1971-02-p1  leaf n45  issue 1971-02
+      records-climatological_data-tx-1971-02-p2  leaf n46  issue 1971-02
+  climatologicalda7677unit_1  Climatological Data--Colorado  vol. 76-77 1971-1972  https://archive.org/details/climatologicalda7677unit_1
+      rights field: "This item is in the public domain."; creator: United States Department of Commerce; Weather Bureau; scan: Clemson University Libraries (clemson, scribe1.clemson.archive.org, 350 ppi)
+      records-climatological_data-co-1972-12-p1  leaf n443  issue 1972-12
+  climatologicalda7778unit_0  Climatological data, Nevada  vol. v.77-78(1962-1963)   https://archive.org/details/climatologicalda7778unit_0
+      rights field: "Public domain. United States Government document."; creator: ['United States. Environmental Data Service', 'United States. Weather Bureau']; scan: University of Illinois Urbana-Champaign (il, scribe4.il.archive.org, 350 ppi)
+      records-climatological_data-nv-1963-11-p1  leaf n297  issue 1963-11
+  climatologicalda7980unit_1  Climatological data, West Virginia  vol. v.79-80(1971-1972)   https://archive.org/details/climatologicalda7980unit_1
+      rights field: "Public domain. United States Government document."; creator: ['United States. Environmental Data Service', 'United States. Weather Bureau']; scan: University of Illinois Urbana-Champaign (il, scribe4.il.archive.org, 350 ppi)
+      records-climatological_data-wv-1972-11-p1  leaf n311  issue 1972-11
+
+Gold: GHCN-Daily (NOAA NCEI), station records read from NOAA's official open-data mirror of the same dataset
+(https://noaa-ghcn-pds.s3.amazonaws.com/csv/by_station/<id>.csv, NOAA Open Data Dissemination; downloaded 2026-11-23).
+Station list/inventory: ghcnd-stations.txt, ghcnd-inventory.txt (NCEI).
+PRCP tenths of mm converted to inches at 0.01, printed in the page's own format (leading zero or not, established per page).
+Cite as: Menne, M.J., I. Durre, B. Korzeniewski, S. McNeill, K. Thomas, X. Yin, S. Anthony, R. Ray, R.S. Vose, B.E. Gleason, and T.G. Houston (2012):
+Global Historical Climatology Network - Daily (GHCN-Daily), Version 3. NOAA National Climatic Data Center. doi:10.7289/V5D21VHZ [accessed 2026-11-23];
+and Menne, M.J., I. Durre, R.S. Vose, B.E. Gleason, T.G. Houston, 2012, J. Atmos. Oceanic Technol., 29, 897-910, doi:10.1175/JTECH-D-11-00103.1.
+NCEI disclaims warranty and states no licence or use restriction for the dataset (a US-government product).
+
+Tests (cell strings, headings, anchors) are Datalab's, under CC BY 4.0. Credit: U.S. Weather Bureau / NOAA; Internet Archive and the scanning
+libraries named above; NOAA NCEI (GHCN-Daily).
+
+
+==== Addendum: additional issues, part 2 (2026-11-24) ====
+
+Pages: daily-precipitation pages of 'Climatological Data' state bulletins of the U.S. Weather Bureau / Environmental Data Service
+(U.S. Department of Commerce), IA page image https://archive.org/download/<id>/page/n<N>_w2000.jpg converted to greyscale PNG, otherwise
+unmodified. One document per state-month issue. Rights fields below were read at archive.org/metadata/<id> on 2026-11-23.
+Works of the United States Government are not subject to copyright (17 U.S.C. 105). No page carries a copyright notice.
+
+  climatologicalda1722unit  Climatological data, South Carolina  vol. v.17-22(1914-1919)   https://archive.org/details/climatologicalda1722unit
+      rights field: "Public domain. United States Government document."; creator: ['United States. Environmental Data Service', 'United States. Weather Bureau']; scan: University of Illinois Urbana-Champaign (il, scribe3.il.archive.org, 350 ppi)
+      records-climatological_data-sc-1914-05-p1  leaf n32  issue 1914-05
+  climatologicalda1949unit  Climatological data, Kentucky  vol. 1949-50   https://archive.org/details/climatologicalda1949unit
+      rights field: "Public domain. United States Government document."; creator: United States. Environmental Data Service; scan: University of Illinois Urbana-Champaign (il, scribe4.il.archive.org, 500 ppi)
+      records-climatological_data-ky-1950-12-p1  leaf n417  issue 1950-12
+  climatologicalda1953unit  Climatological data, Kentucky  vol. 1953-54   https://archive.org/details/climatologicalda1953unit
+      rights field: "Public domain. United States Government document."; creator: United States. Environmental Data Service; scan: University of Illinois Urbana-Champaign (il, scribe3.il.archive.org, 350 ppi)
+      records-climatological_data-ky-1953-07-p1  leaf n82  issue 1953-07
+  climatologicalda3219unit  Climatological data, Missouri  vol. v.32(1928)   https://archive.org/details/climatologicalda3219unit
+      rights field: "Public domain. United States Government document."; creator: ['United States. Environmental Data Service', 'United States. Weather Bureau']; scan: University of Illinois Urbana-Champaign (il, scribe1.il.archive.org, 350 ppi)
+      records-climatological_data-mo-1928-05-p1  leaf n22  issue 1928-05
+  climatologicalda3238unit  Climatological data, Pennsylvania  vol. v.32-38(1927-1933)   https://archive.org/details/climatologicalda3238unit
+      rights field: "Public domain. United States Government document."; creator: ['United States. Environmental Data Service', 'United States. Weather Bureau']; scan: University of Illinois Urbana-Champaign (il, scribe3.il.archive.org, 350 ppi)
+      records-climatological_data-pa-1933-08-p1  leaf n515  issue 1933-08
+  climatologicalda4047unit  Climatological data, New Jersey  vol. v.40-47 (1935-1942)   https://archive.org/details/climatologicalda4047unit
+      rights field: "Public domain. United States Government document."; creator: ['United States. Environmental Data Service', 'United States. Weather Bureau']; scan: University of Illinois Urbana-Champaign (il, scribe3.il.archive.org, 350 ppi)
+      records-climatological_data-nj-1941-09-p1  leaf n354  issue 1941-09
+  climatologicalda4350unit  Climatological data, North Dakota  vol. v.43-50(1934-1941)   https://archive.org/details/climatologicalda4350unit
+      rights field: "Public domain. United States Government document."; creator: ['United States. Environmental Data Service', 'United States. Weather Bureau']; scan: University of Illinois Urbana-Champaign (il, scribe3.il.archive.org, 350 ppi)
+      records-climatological_data-nd-1939-05-p1  leaf n294  issue 1939-05
+  climatologicalda4447unit  Climatological data, Pennsylvania  vol. v.44-47(1939-1942)   https://archive.org/details/climatologicalda4447unit
+      rights field: "Public domain. United States Government document."; creator: ['United States. Environmental Data Service', 'United States. Weather Bureau']; scan: University of Illinois Urbana-Champaign (il, scribe4.il.archive.org, 350 ppi)
+      records-climatological_data-pa-1939-07-p1  leaf n45  issue 1939-07
+  climatologicalda4648unit  Climatological data, Missouri  vol. v.46-48(1942-1944)   https://archive.org/details/climatologicalda4648unit
+      rights field: "Public domain. United States Government document."; creator: ['United States. Environmental Data Service', 'United States. Weather Bureau']; scan: University of Illinois Urbana-Champaign (il, scribe4.il.archive.org, 350 ppi)
+      records-climatological_data-mo-1942-02-p1  leaf n15  issue 1942-02
+  climatologicalda5153unit  Climatological data, Utah  vol. v.51-53(1949-1951)   https://archive.org/details/climatologicalda5153unit
+      rights field: "Public domain. United States Government document."; creator: ['United States. Environmental Data Service', 'United States. Weather Bureau']; scan: University of Illinois Urbana-Champaign (il, scribe3.il.archive.org, 350 ppi)
+      records-climatological_data-ut-1951-03-p1  leaf n331  issue 1951-03
+  climatologicalda5157unit  Climatological data, North Dakota  vol. v.51-57(1942-1948)   https://archive.org/details/climatologicalda5157unit
+      rights field: "Public domain. United States Government document."; creator: ['United States. Environmental Data Service', 'United States. Weather Bureau']; scan: University of Illinois Urbana-Champaign (il, scribe3.il.archive.org, 350 ppi)
+      records-climatological_data-nd-1942-12-p1  leaf n53  issue 1942-12
+  climatologicalda5253unit_1  Climatological DatatotoIdaho  vol. 52-53 1949 - 1950  https://archive.org/details/climatologicalda5253unit_1
+      rights field: "This item is in the public domain."; creator: United States Department of Commerce; Weather Bureau; scan: Clemson University Libraries (clemson, scribe1.clemson.archive.org, 350 ppi)
+      records-climatological_data-id-1949-05-p1  leaf n76  issue 1949-05
+      records-climatological_data-id-1949-05-p2  leaf n75  issue 1949-05
+  climatologicalda52unit  Climatological Data--Arizona  vol. 52 1948  https://archive.org/details/climatologicalda52unit
+      rights field: "This item is in the public domain."; creator: United States Department of Commerce; Weather Bureau; scan: Clemson University Libraries (clemson, scribe2.clemson.archive.org, 350 ppi)
+      records-climatological_data-az-1948-12-p1  leaf n117  issue 1948-12
+      records-climatological_data-az-1948-12-p2  leaf n118  issue 1948-12
+  climatologicalda52unit_0  Climatological Data--Florida  vol. 52 1948  https://archive.org/details/climatologicalda52unit_0
+      rights field: "This item is in the public domain."; creator: United States Department of Commerce; Weather Bureau; scan: Clemson University Libraries (clemson, scribe2.clemson.archive.org, 350 ppi)
+      records-climatological_data-fl-1948-08-p1  leaf n23  issue 1948-08
+  climatologicalda5354unit_2  Climatological Data--Arizona  vol. 53-54 1949-1950  https://archive.org/details/climatologicalda5354unit_2
+      rights field: "This item is in the public domain."; creator: United States Department of Commerce; Weather Bureau; scan: Clemson University Libraries (clemson, scribe2.clemson.archive.org, 350 ppi)
+      records-climatological_data-az-1949-04-p1  leaf n62  issue 1949-04
+  climatologicalda53unit  Climatological Data--Arkansas  vol. 53 1948  https://archive.org/details/climatologicalda53unit
+      rights field: "This item is in the public domain."; creator: United States Department of Commerce; Weather Bureau; scan: Clemson University Libraries (clemson, scribe2.clemson.archive.org, 350 ppi)
+      records-climatological_data-ar-1948-08-p1  leaf n44  issue 1948-08
+  climatologicalda53unit_0  Climatological Data--Colorado  vol. 53 1948  https://archive.org/details/climatologicalda53unit_0
+      rights field: "This item is in the public domain."; creator: United States Department of Commerce; Weather Bureau; scan: Clemson University Libraries (clemson, scribe2.clemson.archive.org, 350 ppi)
+      records-climatological_data-co-1948-09-p1  leaf n49  issue 1948-09
+  climatologicalda5419unit  Climatological data, Kentucky  vol. v.54(1959)   https://archive.org/details/climatologicalda5419unit
+      rights field: "Public domain. United States Government document."; creator: United States. Environmental Data Service; scan: University of Illinois Urbana-Champaign (il, scribe4.il.archive.org, 350 ppi)
+      records-climatological_data-ky-1959-02-p1  leaf n23  issue 1959-02
+  climatologicalda5455unit_1  Climatological data, Utah  vol. v.54-55(1952-1953)   https://archive.org/details/climatologicalda5455unit_1
+      rights field: "Public domain. United States Government document."; creator: ['United States. Environmental Data Service', 'United States. Weather Bureau']; scan: University of Illinois Urbana-Champaign (il, scribe1.il.archive.org, 350 ppi)
+      records-climatological_data-ut-1952-08-p1  leaf n107  issue 1952-08
+  climatologicalda5455unit_2  Climatological Data--Arkansas  vol. 54-55 1949-1950  https://archive.org/details/climatologicalda5455unit_2
+      rights field: "This item is in the public domain."; creator: United States Department of Commerce; Weather Bureau; scan: Clemson University Libraries (clemson, scribe2.clemson.archive.org, 350 ppi)
+      records-climatological_data-ar-1950-05-p1  leaf n287  issue 1950-05
+  climatologicalda5455unit_3  Climatological Data--Colorado  vol. 54-55 1949-1950  https://archive.org/details/climatologicalda5455unit_3
+      rights field: "This item is in the public domain."; creator: United States Department of Commerce; Weather Bureau; scan: Clemson University Libraries (clemson, scribe2.clemson.archive.org, 350 ppi)
+      records-climatological_data-co-1949-01-p1  leaf n12  issue 1949-01
+  climatologicalda5455unit_4  Climatological DatatotoIllinois  vol. 54-55 1949 - 1950  https://archive.org/details/climatologicalda5455unit_4
+      rights field: "This item is in the public domain."; creator: United States Department of Commerce; Weather Bureau; scan: Clemson University Libraries (clemson, scribe2.clemson.archive.org, 350 ppi)
+      records-climatological_data-il-1949-10-p1  leaf n172  issue 1949-10
+      records-climatological_data-il-1949-10-p2  leaf n171  issue 1949-10
+  climatologicalda5556unit  Climatological data, Kentucky  vol. v.55-56(1960-1961)   https://archive.org/details/climatologicalda5556unit
+      rights field: "Public domain. United States Government document."; creator: United States. Environmental Data Service; scan: University of Illinois Urbana-Champaign (il, scribe3.il.archive.org, 350 ppi)
+      records-climatological_data-ky-1961-08-p1  leaf n275  issue 1961-08
+  climatologicalda5556unit_3  Climatological data, Texas  vol. v.55-56(1950-1951)   https://archive.org/details/climatologicalda5556unit_3
+      rights field: "Public domain. United States Government document."; creator: ['United States. Environmental Data Service', 'United States. Weather Bureau']; scan: University of Illinois Urbana-Champaign (il, scribe3.il.archive.org, 350 ppi)
+      records-climatological_data-tx-1950-01-p1  leaf n14  issue 1950-01
+      records-climatological_data-tx-1950-01-p2  leaf n13  issue 1950-01
+  climatologicalda5719unit  Climatological data, Texas  vol. v.57(1952)   https://archive.org/details/climatologicalda5719unit
+      rights field: "Public domain. United States Government document."; creator: ['United States. Environmental Data Service', 'United States. Weather Bureau']; scan: University of Illinois Urbana-Champaign (il, scribe1.il.archive.org, 350 ppi)
+      records-climatological_data-tx-1952-09-p1  leaf n211  issue 1952-09
+      records-climatological_data-tx-1952-09-p2  leaf n215  issue 1952-09
+  climatologicalda5859unit  Climatological data, North Dakota  vol. v.58-59(1949-1950)   https://archive.org/details/climatologicalda5859unit
+      rights field: "Public domain. United States Government document."; creator: ['United States. Environmental Data Service', 'United States. Weather Bureau']; scan: University of Illinois Urbana-Champaign (il, scribe3.il.archive.org, 350 ppi)
+      records-climatological_data-nd-1949-05-p1  leaf n67  issue 1949-05
+  climatologicalda5960unit_2  Climatological data, Missouri  vol. v.59-60(1955-1956)   https://archive.org/details/climatologicalda5960unit_2
+      rights field: "Public domain. United States Government document."; creator: ['United States. Environmental Data Service', 'United States. Weather Bureau']; scan: University of Illinois Urbana-Champaign (il, scribe3.il.archive.org, 350 ppi)
+      records-climatological_data-mo-1956-03-p1  leaf n251  issue 1956-03
+  climatologicalda5960unit_7  Climatological data, West Virginia  vol. v.59-60(1951-1952)   https://archive.org/details/climatologicalda5960unit_7
+      rights field: "Public domain. United States Government document."; creator: ['United States. Environmental Data Service', 'United States. Weather Bureau']; scan: University of Illinois Urbana-Champaign (il, scribe3.il.archive.org, 350 ppi)
+      records-climatological_data-wv-1951-09-p1  leaf n159  issue 1951-09
+  climatologicalda6162unit_15  Climatological Data--Georgia  vol. 61-62 1957-1958  https://archive.org/details/climatologicalda6162unit_15
+      rights field: "This item is in the public domain."; creator: United States Department of Commerce; Weather Bureau; scan: Clemson University Libraries (clemson, scribe1.clemson.archive.org, 350 ppi)
+      records-climatological_data-ga-1958-06-p1  leaf n298  issue 1958-06
+  climatologicalda6163unit_1  Climatological data, Utah  vol. v.61-63(1959-1961)   https://archive.org/details/climatologicalda6163unit_1
+      rights field: "Public domain. United States Government document."; creator: ['United States. Environmental Data Service', 'United States. Weather Bureau']; scan: University of Illinois Urbana-Champaign (il, scribe4.il.archive.org, 350 ppi)
+      records-climatological_data-ut-1960-09-p1  leaf n355  issue 1960-09
+  climatologicalda6263unit_4  Climatological DatatotoIdaho  vol. 62-63 1959 - 1960  https://archive.org/details/climatologicalda6263unit_4
+      rights field: "This item is in the public domain."; creator: United States Department of Commerce; Weather Bureau; scan: Clemson University Libraries (clemson, scribe1.clemson.archive.org, 350 ppi)
+      records-climatological_data-id-1959-03-p1  leaf n42  issue 1959-03
+  climatologicalda6364unit_16  Climatological DatatotoHawaii  vol. 63-64 1967-1968  https://archive.org/details/climatologicalda6364unit_16
+      rights field: "This item is in the public domain."; creator: United States Department of Commerce; Weather Bureau; scan: Clemson University Libraries (clemson, scribe2.clemson.archive.org, 350 ppi)
+      records-climatological_data-hi-1968-10-p1  leaf n306  issue 1968-10
+  climatologicalda6465unit  Climatological data, Kentucky  vol. v.65-66(1970-1971)   https://archive.org/details/climatologicalda6465unit
+      rights field: "Public domain. United States Government document."; creator: United States. Environmental Data Service; scan: University of Illinois Urbana-Champaign (il, scribe1.il.archive.org, 350 ppi)
+      records-climatological_data-ky-1971-02-p1  leaf n229  issue 1971-02
+  climatologicalda6465unit_4  Climatological DatatotoIdaho  vol. 64-65 1961 - 1962  https://archive.org/details/climatologicalda6465unit_4
+      rights field: "This item is in the public domain."; creator: United States Department of Commerce; Weather Bureau; scan: Clemson University Libraries (clemson, scribe1.clemson.archive.org, 350 ppi)
+      records-climatological_data-id-1962-11-p1  leaf n379  issue 1962-11
+  climatologicalda6566unit_12  Climatological Data--Arizona  vol. 65-66 1961-1962  https://archive.org/details/climatologicalda6566unit_12
+      rights field: "This item is in the public domain."; creator: United States Department of Commerce; Weather Bureau; scan: Clemson University Libraries (clemson, scribe2.clemson.archive.org, 350 ppi)
+      records-climatological_data-az-1962-07-p1  leaf n370  issue 1962-07
+      records-climatological_data-az-1962-07-p2  leaf n371  issue 1962-07
+  climatologicalda6566unit_16  Climatological DatatotoHawaii  vol. 65-66 1969 - 1970  https://archive.org/details/climatologicalda6566unit_16
+      rights field: "This item is in the public domain."; creator: United States Department of Commerce; Weather Bureau; scan: Clemson University Libraries (clemson, scribe2.clemson.archive.org, 350 ppi)
+      records-climatological_data-hi-1969-11-p1  leaf n135  issue 1969-11
+      records-climatological_data-hi-1969-11-p2  leaf n133  issue 1969-11
+  climatologicalda6768unit_0  Climatological data, North Dakota  vol. v.67-68(1958-1959)   https://archive.org/details/climatologicalda6768unit_0
+      rights field: "Public domain. United States Government document."; creator: ['United States. Environmental Data Service', 'United States. Weather Bureau']; scan: University of Illinois Urbana-Champaign (il, scribe3.il.archive.org, 350 ppi)
+      records-climatological_data-nd-1958-01-p1  leaf n10  issue 1958-01
+      records-climatological_data-nd-1958-01-p2  leaf n9  issue 1958-01
+  climatologicalda6768unit_16  Climatological DatatotoHawaii  vol. 67-68 1971 - 1972  https://archive.org/details/climatologicalda6768unit_16
+      rights field: "This item is in the public domain."; creator: United States Department of Commerce; Weather Bureau; scan: Clemson University Libraries (clemson, scribe2.clemson.archive.org, 350 ppi)
+      records-climatological_data-hi-1971-10-p1  leaf n134  issue 1971-10
+      records-climatological_data-hi-1971-10-p2  leaf n136  issue 1971-10
+  climatologicalda6769unit  Climatological data, Utah  vol. v.67-69(1965-1967)   https://archive.org/details/climatologicalda6769unit
+      rights field: "Public domain. United States Government document."; creator: ['United States. Environmental Data Service', 'United States. Weather Bureau']; scan: University of Illinois Urbana-Champaign (il, scribe4.il.archive.org, 350 ppi)
+      records-climatological_data-ut-1966-12-p1  leaf n425  issue 1966-12
+  climatologicalda6869unit_1  Climatological data, Texas  vol. v.68-69(1963-1964)   https://archive.org/details/climatologicalda6869unit_1
+      rights field: "Public domain. United States Government document."; creator: ['United States. Environmental Data Service', 'United States. Weather Bureau']; scan: University of Illinois Urbana-Champaign (il, scribe4.il.archive.org, 350 ppi)
+      records-climatological_data-tx-1964-05-p1  leaf n574  issue 1964-05
+      records-climatological_data-tx-1964-05-p2  leaf n577  issue 1964-05
+  climatologicalda6970unit_0  Climatological data, North Dakota  vol. v.69-70(1960-1961)   https://archive.org/details/climatologicalda6970unit_0
+      rights field: "Public domain. United States Government document."; creator: ['United States. Environmental Data Service', 'United States. Weather Bureau']; scan: University of Illinois Urbana-Champaign (il, scribe4.il.archive.org, 350 ppi)
+      records-climatological_data-nd-1960-01-p1  leaf n10  issue 1960-01
+  climatologicalda6970unit_16  Climatological Data--Georgia  vol. 69-70 1965-1966  https://archive.org/details/climatologicalda6970unit_16
+      rights field: "This item is in the public domain."; creator: United States Department of Commerce; Weather Bureau; scan: Clemson University Libraries (clemson, scribe1.clemson.archive.org, 350 ppi)
+      records-climatological_data-ga-1965-04-p1  leaf n57  issue 1965-04
+      records-climatological_data-ga-1965-04-p2  leaf n58  issue 1965-04
+  climatologicalda6970unit_2  Climatological data, New Jersey  vol. v.69-70(1964-1965)   https://archive.org/details/climatologicalda6970unit_2
+      rights field: "Public domain. United States Government document."; creator: ['United States. Environmental Data Service', 'United States. Weather Bureau']; scan: University of Illinois Urbana-Champaign (il, scribe4.il.archive.org, 350 ppi)
+      records-climatological_data-nj-1965-07-p1  leaf n229  issue 1965-07
+  climatologicalda7071unit_2  Climatological data, Utah  vol. v.70-71(1968-1969)   https://archive.org/details/climatologicalda7071unit_2
+      rights field: "Public domain. United States Government document."; creator: ['United States. Environmental Data Service', 'United States. Weather Bureau']; scan: University of Illinois Urbana-Champaign (il, scribe4.il.archive.org, 350 ppi)
+      records-climatological_data-ut-1968-07-p1  leaf n105  issue 1968-07
+      records-climatological_data-ut-1968-07-p2  leaf n106  issue 1968-07
+  climatologicalda7273unit_6  Climatological DatatotoIllinois  vol. 72-73 1967 - 1968  https://archive.org/details/climatologicalda7273unit_6
+      rights field: "This item is in the public domain."; creator: United States Department of Commerce; Weather Bureau; scan: Clemson University Libraries (clemson, scribe1.clemson.archive.org, 350 ppi)
+      records-climatological_data-il-1968-11-p1  leaf n303  issue 1968-11
+      records-climatological_data-il-1968-11-p2  leaf n302  issue 1968-11
+  climatologicalda7374unit_11  Climatological Data--California  vol. 73-74 1969-1970  https://archive.org/details/climatologicalda7374unit_11
+      rights field: "This item is in the public domain."; creator: United States Department of Commerce; Weather Bureau; scan: Clemson University Libraries (clemson, scribe2.clemson.archive.org, 350 ppi)
+      records-climatological_data-ca-1970-01-p1  leaf n501  issue 1970-01
+      records-climatological_data-ca-1970-01-p2  leaf n502  issue 1970-01
+  climatologicalda7374unit_3  Climatological data, Nevada  vol. v.73-74(1958-1959)   https://archive.org/details/climatologicalda7374unit_3
+      rights field: "Public domain. United States Government document."; creator: ['United States. Environmental Data Service', 'United States. Weather Bureau']; scan: University of Illinois Urbana-Champaign (il, scribe4.il.archive.org, 350 ppi)
+      records-climatological_data-nv-1958-01-p1  leaf n9  issue 1958-01
+  climatologicalda7375unit  Climatological data, West Virginia  vol. v.73-75(1965-1967)   https://archive.org/details/climatologicalda7375unit
+      rights field: "Public domain. United States Government document."; creator: ['United States. Environmental Data Service', 'United States. Weather Bureau']; scan: University of Illinois Urbana-Champaign (il, scribe4.il.archive.org, 350 ppi)
+      records-climatological_data-wv-1966-06-p1  leaf n250  issue 1966-06
+  climatologicalda7475unit  Climatological data, Missouri  vol. v.74-75(1970-1971)   https://archive.org/details/climatologicalda7475unit
+      rights field: "Public domain. United States Government document."; creator: ['United States. Environmental Data Service', 'United States. Weather Bureau']; scan: University of Illinois Urbana-Champaign (il, scribe4.il.archive.org, 350 ppi)
+      records-climatological_data-mo-1970-11-p1  leaf n179  issue 1970-11
+  climatologicalda7475unit_2  Climatological Data--Arkansas  vol. 74-75 1969-1970  https://archive.org/details/climatologicalda7475unit_2
+      rights field: "This item is in the public domain."; creator: United States Department of Commerce; Weather Bureau; scan: Clemson University Libraries (clemson, scribe2.clemson.archive.org, 350 ppi)
+      records-climatological_data-ar-1970-05-p1  leaf n240  issue 1970-05
+  climatologicalda7475unit_3  Climatological Data--Colorado  vol. 74-75 1969-1970  https://archive.org/details/climatologicalda7475unit_3
+      rights field: "This item is in the public domain."; creator: United States Department of Commerce; Weather Bureau; scan: Clemson University Libraries (clemson, scribe1.clemson.archive.org, 350 ppi)
+      records-climatological_data-co-1969-07-p1  leaf n116  issue 1969-07
+      records-climatological_data-co-1969-07-p2  leaf n115  issue 1969-07
+  climatologicalda7475unit_4  Climatological Data--Louisiana  vol. 74-75 1969-1970  https://archive.org/details/climatologicalda7475unit_4
+      rights field: "This item is in the public domain."; creator: United States Department of Commerce; Weather Bureau; scan: Clemson University Libraries (clemson, scribe2.clemson.archive.org, 350 ppi)
+      records-climatological_data-la-1970-12-p1  leaf n318  issue 1970-12
+      records-climatological_data-la-1970-12-p2  leaf n319  issue 1970-12
+  climatologicalda7475unit_5  Climatological DatatotoIdaho  vol. 74-75 1971 - 1972  https://archive.org/details/climatologicalda7475unit_5
+      rights field: "This item is in the public domain."; creator: United States Department of Commerce; Weather Bureau; scan: Clemson University Libraries (clemson, scribe1.clemson.archive.org, 350 ppi)
+      records-climatological_data-id-1971-12-p1  leaf n196  issue 1971-12
+      records-climatological_data-id-1971-12-p2  leaf n197  issue 1971-12
+  climatologicalda7576unit_10  Climatological Data--Florida  vol. 75-76 1971-1972  https://archive.org/details/climatologicalda7576unit_10
+      rights field: "This item is in the public domain."; creator: United States Department of Commerce; Weather Bureau; scan: Clemson University Libraries (clemson, scribe2.clemson.archive.org, 350 ppi)
+      records-climatological_data-fl-1971-09-p1  leaf n125  issue 1971-09
+  climatologicalda7576unit_12  Climatological DatatotoHawaii and Pacific  vol. 75-76 1979 - 1980  https://archive.org/details/climatologicalda7576unit_12
+      rights field: "This item is in the public domain."; creator: United States Department of Commerce; Weather Bureau; scan: Clemson University Libraries (clemson, scribe2.clemson.archive.org, 350 ppi)
+      records-climatological_data-hi-1980-01-p1  leaf n378  issue 1980-01
+  climatologicalda7677unit  Climatological data, Texas  vol. v.76-77(1971-1972)   https://archive.org/details/climatologicalda7677unit
+      rights field: "Public domain. United States Government document."; creator: ['United States. Environmental Data Service', 'United States. Weather Bureau']; scan: University of Illinois Urbana-Champaign (il, scribe3.il.archive.org, 350 ppi)
+      records-climatological_data-tx-1971-01-p1  leaf n14  issue 1971-01
+  climatologicalda7677unit_1  Climatological Data--Colorado  vol. 76-77 1971-1972  https://archive.org/details/climatologicalda7677unit_1
+      rights field: "This item is in the public domain."; creator: United States Department of Commerce; Weather Bureau; scan: Clemson University Libraries (clemson, scribe1.clemson.archive.org, 350 ppi)
+      records-climatological_data-co-1971-08-p1  leaf n139  issue 1971-08
+  climatologicalda7677unit_2  Climatological Data--Louisiana  vol. 76-77 1971-1972  https://archive.org/details/climatologicalda7677unit_2
+      rights field: "This item is in the public domain."; creator: United States Department of Commerce; Weather Bureau; scan: Clemson University Libraries (clemson, scribe2.clemson.archive.org, 350 ppi)
+      records-climatological_data-la-1971-09-p1  leaf n119  issue 1971-09
+  climatologicalda7677unit_4  Climatological DatatotoIllinois  vol. 76-77 1971 - 1972  https://archive.org/details/climatologicalda7677unit_4
+      rights field: "This item is in the public domain."; creator: United States Department of Commerce; Weather Bureau; scan: Clemson University Libraries (clemson, scribe1.clemson.archive.org, 350 ppi)
+      records-climatological_data-il-1972-11-p1  leaf n342  issue 1972-11
+      records-climatological_data-il-1972-11-p2  leaf n341  issue 1972-11
+  climatologicalda7778unit_0  Climatological data, Nevada  vol. v.77-78(1962-1963)   https://archive.org/details/climatologicalda7778unit_0
+      rights field: "Public domain. United States Government document."; creator: ['United States. Environmental Data Service', 'United States. Weather Bureau']; scan: University of Illinois Urbana-Champaign (il, scribe4.il.archive.org, 350 ppi)
+      records-climatological_data-nv-1963-03-p1  leaf n193  issue 1963-03
+  climatologicalda7879unit_1  Climatological Data--Louisiana  vol. 78-79 1973-1974  https://archive.org/details/climatologicalda7879unit_1
+      rights field: "This item is in the public domain."; creator: United States Department of Commerce; Weather Bureau; scan: Clemson University Libraries (clemson, scribe2.clemson.archive.org, 350 ppi)
+      records-climatological_data-la-1973-07-p1  leaf n125  issue 1973-07
+  climatologicalda7980unit_1  Climatological data, West Virginia  vol. v.79-80(1971-1972)   https://archive.org/details/climatologicalda7980unit_1
+      rights field: "Public domain. United States Government document."; creator: ['United States. Environmental Data Service', 'United States. Weather Bureau']; scan: University of Illinois Urbana-Champaign (il, scribe4.il.archive.org, 350 ppi)
+      records-climatological_data-wv-1972-12-p1  leaf n322  issue 1972-12
+  climatologicalda8283unit_2  Climatological DatatotoIdaho  vol. 82-83 1979 - 1980  https://archive.org/details/climatologicalda8283unit_2
+      rights field: "This item is in the public domain."; creator: United States Department of Commerce; Weather Bureau; scan: Clemson University Libraries (clemson, scribe2.clemson.archive.org, 350 ppi)
+      records-climatological_data-id-1979-10-p1  leaf n210  issue 1979-10
+  climatologicalda8384unit_2  Climatological Data--California  vol. 83-84 1979-1980  https://archive.org/details/climatologicalda8384unit_2
+      rights field: "This item is in the public domain."; creator: United States Department of Commerce; Weather Bureau; scan: Clemson University Libraries (clemson, scribe1.clemson.archive.org, 350 ppi)
+      records-climatological_data-ca-1980-01-p1  leaf n563  issue 1980-01
+  climatologicalda8384unit_3  Climatological Data--Florida  vol. 83-84 1979-1980  https://archive.org/details/climatologicalda8384unit_3
+      rights field: "This item is in the public domain."; creator: United States Department of Commerce; Weather Bureau; scan: Clemson University Libraries (clemson, scribe1.clemson.archive.org, 350 ppi)
+      records-climatological_data-fl-1980-07-p1  leaf n331  issue 1980-07
+      records-climatological_data-fl-1980-03-p1  leaf n267  issue 1980-03
+  climatologicalda8484unit  Climatological Data--Arizona  vol. 84-84 1979-1980  https://archive.org/details/climatologicalda8484unit
+      rights field: "This item is in the public domain."; creator: United States Department of Commerce; Weather Bureau; scan: Clemson University Libraries (clemson, scribe2.clemson.archive.org, 350 ppi)
+      records-climatological_data-az-1979-11-p1  leaf n256  issue 1979-11
+      records-climatological_data-az-1980-01-p1  leaf n329  issue 1980-01
+  climatologicalda8485unit_3  Climatological DatatotoIllinois  vol. 84-85 1979 - 1980  https://archive.org/details/climatologicalda8485unit_3
+      rights field: "This item is in the public domain."; creator: United States Department of Commerce; Weather Bureau; scan: Clemson University Libraries (clemson, scribe1.clemson.archive.org, 350 ppi)
+      records-climatological_data-il-1980-04-p1  leaf n325  issue 1980-04
+      records-climatological_data-il-1980-09-p1  leaf n429  issue 1980-09
+
+Gold: GHCN-Daily (NOAA NCEI), station records read from NOAA's official open-data mirror of the same dataset
+(https://noaa-ghcn-pds.s3.amazonaws.com/csv/by_station/<id>.csv, NOAA Open Data Dissemination; downloaded 2026-11-23).
+Station list/inventory: ghcnd-stations.txt, ghcnd-inventory.txt (NCEI).
+PRCP tenths of mm converted to inches at 0.01, printed in the page's own format (leading zero or not, established per page).
+Cite as: Menne, M.J., I. Durre, B. Korzeniewski, S. McNeill, K. Thomas, X. Yin, S. Anthony, R. Ray, R.S. Vose, B.E. Gleason, and T.G. Houston (2012):
+Global Historical Climatology Network - Daily (GHCN-Daily), Version 3. NOAA National Climatic Data Center. doi:10.7289/V5D21VHZ [accessed 2026-11-23];
+and Menne, M.J., I. Durre, R.S. Vose, B.E. Gleason, T.G. Houston, 2012, J. Atmos. Oceanic Technol., 29, 897-910, doi:10.1175/JTECH-D-11-00103.1.
+NCEI disclaims warranty and states no licence or use restriction for the dataset (a US-government product).
+
+Tests (cell strings, headings, anchors) are Datalab's, under CC BY 4.0. Credit: U.S. Weather Bureau / NOAA; Internet Archive and the scanning
+libraries named above; NOAA NCEI (GHCN-Daily).

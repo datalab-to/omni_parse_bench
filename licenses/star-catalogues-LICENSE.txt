@@ -1,0 +1,39 @@
+NASA printed Durchmusterung catalogues (Bonner, Southern, Cordoba, Cape Photographic) — United States government publications
+
+Suite: star_catalogues (pages of ten volumes of NASA Reference Publications 1297-1300, 1993).
+Source: NASA Reference Publications RP-1297 (Bonner Durchmusterung, vol. 1-2), RP-1298 (Bonner Durchmusterung,
+Southern Durchmusterung), RP-1299 (Cordoba Durchmusterung, vol. 1-4) and RP-1300 (Cape Photographic Durchmusterung,
+vol. 1-3), printed by NASA from the Astronomical Data Center machine-readable catalogues. Page scans from the Internet
+Archive, which holds the NASA Technical Reports Server (NTRS) copies:
+  nasa_techdoc_19930018193 (BD 1), nasa_techdoc_19930018194 (BD 2), nasa_techdoc_19930020622 (Southern Durchmusterung),
+  nasa_techdoc_19930017928 / 17929 / 17930 (CoD 2, 3, 4),
+  NASA_NTRS_Archive_19930017927 (CoD 1), NASA_NTRS_Archive_19930016813 / 16814 / 16815 (CPD 1, 2, 3).
+
+Rights of the pages
+- The seven nasa_techdoc_* items carry the Internet Archive metadata rights = "Public Domain" and
+  licenseurl http://creativecommons.org/licenses/publicdomain/ (read at https://archive.org/metadata/<id>, 2026-11-17).
+- The four NASA_NTRS_Archive_* items carry no rights field at the Internet Archive (they are NTRS mirrors in the
+  collections usgovernmentmirrors and government-documents). The NTRS record of each (https://ntrs.nasa.gov/api/citations/
+  19930017927, 19930016813, 19930016814, 19930016815, read 2026-11-17) states: distribution = "PUBLIC" and
+  copyright.determinationType = "GOV_PUBLIC_USE_PERMITTED", with thirdPartyPermissionsProduced, containsThirdPartyMaterial,
+  belongsToPublisher and belongsToAuthors all false. The same NTRS reports (RP-1297..1300 volumes) are the ones the
+  Internet Archive lists as Public Domain for the other volumes. The NTRS flag "belongsToUsGov" is false in these
+  records; we rely on the "GOV_PUBLIC_USE_PERMITTED" determination and on NASA's authorship of the reports.
+- Pages are unmodified page scans (grayscale PNG; the three 600 dpi CPD volumes are downscaled to half size).
+
+Gold (what the tests check)
+The tests quote star numbers, estimated magnitudes, right ascensions and declinations exactly as printed. The strings
+were derived from the machine-readable catalogues the pages were printed from, and kept only where an independent
+reading of the page (tesseract, or the Internet Archive's OCR text) reads the same row:
+  I/122 Bonner Durchmusterung (Argelander 1859-1903), I/119 Southern Durchmusterung (Schoenfeld 1886),
+  I/114 Cordoba Durchmusterung (Thome 1892-1932), I/108 Cape Photographic Durchmusterung (Gill and Kapteyn 1895-1900),
+  as distributed by the CDS (Strasbourg Astronomical Data Centre) in VizieR (files read from the CfA VizieR mirror,
+  https://vizier.cfa.harvard.edu/ftp/cats/I/<number>/). The catalogue values are facts from nineteenth-century
+  publications; the machine-readable versions were prepared by the NASA/GSFC National Space Science Data Center and
+  Astronomical Data Center (and, for part of BD, by CDS and the Observatoire de Nice).
+CDS terms: https://cds.unistra.fr/legals/ (version of 7 January 2026): "Datasets containing only Public Information are
+distributed under an Open Licence or ODbL ... or CC-BY"; data sets "must be cited ... by mentioning the CDS service that
+supplied them" (VizieR: CDS, Strasbourg, France, DOI 10.26093/cds/vizier). We read each catalogue's ReadMe and VizieR
+record; none states a restriction on reuse (the ReadMes contain no licence, copyright or permission text). Credit: this
+benchmark uses data from the VizieR catalogue access tool, CDS, Strasbourg Astronomical Data Centre, France.
+The Datalab tests are CC BY 4.0, as for the other suites.

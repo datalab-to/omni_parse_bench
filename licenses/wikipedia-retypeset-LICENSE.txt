@@ -1,0 +1,101 @@
+wikipedia-retypeset: Khmer, Lao and Amharic Wikipedia prose set again on new pages
+
+Suite: multiling_retypeset_kmlo_am. One document is one article; its pages are passages of that article typeset by us.
+
+Text: articles of km.wikipedia.org, lo.wikipedia.org and am.wikipedia.org, read through the MediaWiki API (plain-text extracts) on 2026-11-17.
+Wikipedia text is CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/legalcode; contributors per article history).
+The text of each test is Wikipedia text, so the tests are CC BY-SA 4.0, like the Copiste d'un jour pages in htr-united-LICENSE.txt.
+The page images are drawn by Datalab from that text with Noto Sans and Noto Serif for Khmer, Lao and Ethiopic
+(SIL Open Font License 1.1, https://openfontlicense.org; Copyright 2022 The Noto Project Authors, https://github.com/notofonts),
+shaped with HarfBuzz through libraqm; some pages are then rotated, blurred, noised and JPEG-compressed. No Wikipedia page image is used.
+
+Articles (title, URL, revision id):
+
+Khmer (km.wikipedia.org, Noto Sans/Serif Khmer)
+- multiling_retypeset_kmlo_am:km_00: រឿងតាត្រសក់ផ្អែម <https://km.wikipedia.org/wiki/%E1%9E%9A%E1%9E%BF%E1%9E%84%E1%9E%8F%E1%9E%B6%E1%9E%8F%E1%9F%92%E1%9E%9A%E1%9E%9F%E1%9E%80%E1%9F%8B%E1%9E%95%E1%9F%92%E1%9E%A2%E1%9F%82%E1%9E%98> oldid=327505 (1 page)
+- multiling_retypeset_kmlo_am:km_01: អេឡិចត្រូម៉ាញ៉េទិច <https://km.wikipedia.org/wiki/%E1%9E%A2%E1%9F%81%E1%9E%A1%E1%9E%B7%E1%9E%85%E1%9E%8F%E1%9F%92%E1%9E%9A%E1%9E%BC%E1%9E%98%E1%9F%89%E1%9E%B6%E1%9E%89%E1%9F%89%E1%9F%81%E1%9E%91%E1%9E%B7%E1%9E%85> oldid=291897 (2 pages)
+- multiling_retypeset_kmlo_am:km_02: ពុទ្ធសាសនា​ដូច​ម្តេច <https://km.wikipedia.org/wiki/%E1%9E%96%E1%9E%BB%E1%9E%91%E1%9F%92%E1%9E%92%E1%9E%9F%E1%9E%B6%E1%9E%9F%E1%9E%93%E1%9E%B6%E2%80%8B%E1%9E%8A%E1%9E%BC%E1%9E%85%E2%80%8B%E1%9E%98%E1%9F%92%E1%9E%8F%E1%9F%81%E1%9E%85> oldid=155249 (1 page)
+- multiling_retypeset_kmlo_am:km_03: ជ័យទេវី <https://km.wikipedia.org/wiki/%E1%9E%87%E1%9F%90%E1%9E%99%E1%9E%91%E1%9F%81%E1%9E%9C%E1%9E%B8> oldid=343100 (1 page)
+- multiling_retypeset_kmlo_am:km_04: រាជវង្សឈិន <https://km.wikipedia.org/wiki/%E1%9E%9A%E1%9E%B6%E1%9E%87%E1%9E%9C%E1%9E%84%E1%9F%92%E1%9E%9F%E1%9E%88%E1%9E%B7%E1%9E%93> oldid=328946 (2 pages)
+- multiling_retypeset_kmlo_am:km_05: រឿងលះបង់ <https://km.wikipedia.org/wiki/%E1%9E%9A%E1%9E%BF%E1%9E%84%E1%9E%9B%E1%9F%87%E1%9E%94%E1%9E%84%E1%9F%8B> oldid=237552 (2 pages)
+- multiling_retypeset_kmlo_am:km_06: ចក្រភព​រ៉ូម៉ាំង​ពិសិដ្ឋ <https://km.wikipedia.org/wiki/%E1%9E%85%E1%9E%80%E1%9F%92%E1%9E%9A%E1%9E%97%E1%9E%96%E2%80%8B%E1%9E%9A%E1%9F%89%E1%9E%BC%E1%9E%98%E1%9F%89%E1%9E%B6%E1%9F%86%E1%9E%84%E2%80%8B%E1%9E%96%E1%9E%B7%E1%9E%9F%E1%9E%B7%E1%9E%8A%E1%9F%92%E1%9E%8B> oldid=319019 (2 pages)
+- multiling_retypeset_kmlo_am:km_07: កំពង់ <https://km.wikipedia.org/wiki/%E1%9E%80%E1%9F%86%E1%9E%96%E1%9E%84%E1%9F%8B> oldid=342847 (3 pages)
+
+Lao (lo.wikipedia.org, Noto Sans/Serif Lao)
+- multiling_retypeset_kmlo_am:lo_00: ປະເທດຫວຽດນາມ <https://lo.wikipedia.org/wiki/%E0%BA%9B%E0%BA%B0%E0%BB%80%E0%BA%97%E0%BA%94%E0%BA%AB%E0%BA%A7%E0%BA%BD%E0%BA%94%E0%BA%99%E0%BA%B2%E0%BA%A1> oldid=129949 (1 page)
+- multiling_retypeset_kmlo_am:lo_01: ມິສຍູນິເວີສ 2022 <https://lo.wikipedia.org/wiki/%E0%BA%A1%E0%BA%B4%E0%BA%AA%E0%BA%8D%E0%BA%B9%E0%BA%99%E0%BA%B4%E0%BB%80%E0%BA%A7%E0%BA%B5%E0%BA%AA_2022> oldid=133665 (1 page)
+- multiling_retypeset_kmlo_am:lo_02: ເສດຖາ ທະວີສິນ <https://lo.wikipedia.org/wiki/%E0%BB%80%E0%BA%AA%E0%BA%94%E0%BA%96%E0%BA%B2_%E0%BA%97%E0%BA%B0%E0%BA%A7%E0%BA%B5%E0%BA%AA%E0%BA%B4%E0%BA%99> oldid=108378 (1 page)
+- multiling_retypeset_kmlo_am:lo_03: ຫຼັບຕາຝັນ ເຖິງຊື່ເຈົ້າ <https://lo.wikipedia.org/wiki/%E0%BA%AB%E0%BA%BC%E0%BA%B1%E0%BA%9A%E0%BA%95%E0%BA%B2%E0%BA%9D%E0%BA%B1%E0%BA%99_%E0%BB%80%E0%BA%96%E0%BA%B4%E0%BA%87%E0%BA%8A%E0%BA%B7%E0%BB%88%E0%BB%80%E0%BA%88%E0%BA%BB%E0%BB%89%E0%BA%B2> oldid=134184 (3 pages)
+- multiling_retypeset_kmlo_am:lo_04: ລັດຖະບານໄທ <https://lo.wikipedia.org/wiki/%E0%BA%A5%E0%BA%B1%E0%BA%94%E0%BA%96%E0%BA%B0%E0%BA%9A%E0%BA%B2%E0%BA%99%E0%BB%84%E0%BA%97> oldid=107392 (1 page)
+- multiling_retypeset_kmlo_am:lo_05: ໂຕທຳລາວ <https://lo.wikipedia.org/wiki/%E0%BB%82%E0%BA%95%E0%BA%97%E0%BA%B3%E0%BA%A5%E0%BA%B2%E0%BA%A7> oldid=125959 (1 page)
+- multiling_retypeset_kmlo_am:lo_06: ພະເຈົ້າເອດູອາກທີ 3 ແຫ່ງອັງກິດ <https://lo.wikipedia.org/wiki/%E0%BA%9E%E0%BA%B0%E0%BB%80%E0%BA%88%E0%BA%BB%E0%BB%89%E0%BA%B2%E0%BB%80%E0%BA%AD%E0%BA%94%E0%BA%B9%E0%BA%AD%E0%BA%B2%E0%BA%81%E0%BA%97%E0%BA%B5_3_%E0%BB%81%E0%BA%AB%E0%BB%88%E0%BA%87%E0%BA%AD%E0%BA%B1%E0%BA%87%E0%BA%81%E0%BA%B4%E0%BA%94> oldid=47904 (1 page)
+- multiling_retypeset_kmlo_am:lo_07: ໂຮງຮຽນຣາຊິນີ <https://lo.wikipedia.org/wiki/%E0%BB%82%E0%BA%AE%E0%BA%87%E0%BA%AE%E0%BA%BD%E0%BA%99%E0%BA%A3%E0%BA%B2%E0%BA%8A%E0%BA%B4%E0%BA%99%E0%BA%B5> oldid=110913 (1 page)
+- multiling_retypeset_kmlo_am:lo_08: ພຣະພູຄຳ ແກ້ວປະທຸມ <https://lo.wikipedia.org/wiki/%E0%BA%9E%E0%BA%A3%E0%BA%B0%E0%BA%9E%E0%BA%B9%E0%BA%84%E0%BA%B3_%E0%BB%81%E0%BA%81%E0%BB%89%E0%BA%A7%E0%BA%9B%E0%BA%B0%E0%BA%97%E0%BA%B8%E0%BA%A1> oldid=104828 (1 page)
+- multiling_retypeset_kmlo_am:lo_09: ໂມອານາ (ຮູບເງົາປີ 2026) <https://lo.wikipedia.org/wiki/%E0%BB%82%E0%BA%A1%E0%BA%AD%E0%BA%B2%E0%BA%99%E0%BA%B2_%28%E0%BA%AE%E0%BA%B9%E0%BA%9A%E0%BB%80%E0%BA%87%E0%BA%BB%E0%BA%B2%E0%BA%9B%E0%BA%B5_2026%29> oldid=129863 (2 pages)
+- multiling_retypeset_kmlo_am:lo_10: ສົງຄາມເຢັນ <https://lo.wikipedia.org/wiki/%E0%BA%AA%E0%BA%BB%E0%BA%87%E0%BA%84%E0%BA%B2%E0%BA%A1%E0%BB%80%E0%BA%A2%E0%BA%B1%E0%BA%99> oldid=108324 (1 page)
+- multiling_retypeset_kmlo_am:lo_11: ສະຖານີລຸມພິນີ <https://lo.wikipedia.org/wiki/%E0%BA%AA%E0%BA%B0%E0%BA%96%E0%BA%B2%E0%BA%99%E0%BA%B5%E0%BA%A5%E0%BA%B8%E0%BA%A1%E0%BA%9E%E0%BA%B4%E0%BA%99%E0%BA%B5> oldid=120091 (1 page)
+
+Amharic (am.wikipedia.org, Noto Sans/Serif Ethiopic)
+- multiling_retypeset_kmlo_am:am_00: የኤሌክትሪክ እምቅ <https://am.wikipedia.org/wiki/%E1%8B%A8%E1%8A%A4%E1%88%8C%E1%8A%AD%E1%89%B5%E1%88%AA%E1%8A%AD_%E1%8A%A5%E1%88%9D%E1%89%85> oldid=373139 (1 page)
+- multiling_retypeset_kmlo_am:am_01: የቴቭኒን እርግጥ <https://am.wikipedia.org/wiki/%E1%8B%A8%E1%89%B4%E1%89%AD%E1%8A%92%E1%8A%95_%E1%8A%A5%E1%88%AD%E1%8C%8D%E1%8C%A5> oldid=383882 (1 page)
+- multiling_retypeset_kmlo_am:am_02: ማጅራት ገትር <https://am.wikipedia.org/wiki/%E1%88%9B%E1%8C%85%E1%88%AB%E1%89%B5_%E1%8C%88%E1%89%B5%E1%88%AD> oldid=371406 (1 page)
+- multiling_retypeset_kmlo_am:am_03: አምራፌል <https://am.wikipedia.org/wiki/%E1%8A%A0%E1%88%9D%E1%88%AB%E1%8D%8C%E1%88%8D> oldid=319465 (2 pages)
+- multiling_retypeset_kmlo_am:am_04: ባኃኢ እምነት <https://am.wikipedia.org/wiki/%E1%89%A3%E1%8A%83%E1%8A%A2_%E1%8A%A5%E1%88%9D%E1%8A%90%E1%89%B5> oldid=372538 (3 pages)
+- multiling_retypeset_kmlo_am:am_05: ሀዲስ ዓለማየሁ <https://am.wikipedia.org/wiki/%E1%88%80%E1%8B%B2%E1%88%B5_%E1%8B%93%E1%88%88%E1%88%9B%E1%8B%A8%E1%88%81> oldid=395542 (1 page)
+- multiling_retypeset_kmlo_am:am_06: የመዋቅር ትንታኔ <https://am.wikipedia.org/wiki/%E1%8B%A8%E1%88%98%E1%8B%8B%E1%89%85%E1%88%AD_%E1%89%B5%E1%8A%95%E1%89%B3%E1%8A%94> oldid=371054 (1 page)
+- multiling_retypeset_kmlo_am:am_07: ተክለጻድቅ መኩርያ <https://am.wikipedia.org/wiki/%E1%89%B0%E1%8A%AD%E1%88%88%E1%8C%BB%E1%8B%B5%E1%89%85_%E1%88%98%E1%8A%A9%E1%88%AD%E1%8B%AB> oldid=395559 (1 page)
+- multiling_retypeset_kmlo_am:am_08: ቢላል <https://am.wikipedia.org/wiki/%E1%89%A2%E1%88%8B%E1%88%8D> oldid=382532 (1 page)
+- multiling_retypeset_kmlo_am:am_09: ብርቱካን (ፍሬ) <https://am.wikipedia.org/wiki/%E1%89%A5%E1%88%AD%E1%89%B1%E1%8A%AB%E1%8A%95_%28%E1%8D%8D%E1%88%AC%29> oldid=377617 (3 pages)
+- multiling_retypeset_kmlo_am:am_10: ኦሮሚያ ክልል <https://am.wikipedia.org/wiki/%E1%8A%A6%E1%88%AE%E1%88%9A%E1%8B%AB_%E1%8A%AD%E1%88%8D%E1%88%8D> oldid=391183 (1 page)
+
+Extension (more articles, same suite, same terms as above: text and tests CC BY-SA 4.0, fonts OFL 1.1, pages drawn by Datalab; text read 2026-11-17):
+
+Khmer (km.wikipedia.org)
+- multiling_retypeset_kmlo_am:km_08: ក្អែក​ពាំ​ផ្លែ​ល្វា​រាយ​គ្រប់​ស្រុក <https://km.wikipedia.org/wiki/%E1%9E%80%E1%9F%92%E1%9E%A2%E1%9F%82%E1%9E%80%E2%80%8B%E1%9E%96%E1%9E%B6%E1%9F%86%E2%80%8B%E1%9E%95%E1%9F%92%E1%9E%9B%E1%9F%82%E2%80%8B%E1%9E%9B%E1%9F%92%E1%9E%9C%E1%9E%B6%E2%80%8B%E1%9E%9A%E1%9E%B6%E1%9E%99%E2%80%8B%E1%9E%82%E1%9F%92%E1%9E%9A%E1%9E%94%E1%9F%8B%E2%80%8B%E1%9E%9F%E1%9F%92%E1%9E%9A%E1%9E%BB%E1%9E%80> oldid=159409 (2 pages)
+- multiling_retypeset_kmlo_am:km_09: រាមកេរ្ដិ៍ <https://km.wikipedia.org/wiki/%E1%9E%9A%E1%9E%B6%E1%9E%98%E1%9E%80%E1%9F%81%E1%9E%9A%E1%9F%92%E1%9E%8A%E1%9E%B7%E1%9F%8D> oldid=277147 (2 pages)
+- multiling_retypeset_kmlo_am:km_10: សម្តេចព្រះវររាជនី ប៉ែន <https://km.wikipedia.org/wiki/%E1%9E%9F%E1%9E%98%E1%9F%92%E1%9E%8F%E1%9F%81%E1%9E%85%E1%9E%96%E1%9F%92%E1%9E%9A%E1%9F%87%E1%9E%9C%E1%9E%9A%E1%9E%9A%E1%9E%B6%E1%9E%87%E1%9E%93%E1%9E%B8_%E1%9E%94%E1%9F%89%E1%9F%82%E1%9E%93> oldid=330400 (2 pages)
+- multiling_retypeset_kmlo_am:km_11: សក់ ស៊ុតសាខន <https://km.wikipedia.org/wiki/%E1%9E%9F%E1%9E%80%E1%9F%8B_%E1%9E%9F%E1%9F%8A%E1%9E%BB%E1%9E%8F%E1%9E%9F%E1%9E%B6%E1%9E%81%E1%9E%93> oldid=340775 (2 pages)
+- multiling_retypeset_kmlo_am:km_12: រាជធានីខ្មែរ <https://km.wikipedia.org/wiki/%E1%9E%9A%E1%9E%B6%E1%9E%87%E1%9E%92%E1%9E%B6%E1%9E%93%E1%9E%B8%E1%9E%81%E1%9F%92%E1%9E%98%E1%9F%82%E1%9E%9A> oldid=343246 (1 page)
+- multiling_retypeset_kmlo_am:km_13: សិលាចារឹកបានគុតទែ <https://km.wikipedia.org/wiki/%E1%9E%9F%E1%9E%B7%E1%9E%9B%E1%9E%B6%E1%9E%85%E1%9E%B6%E1%9E%9A%E1%9E%B9%E1%9E%80%E1%9E%94%E1%9E%B6%E1%9E%93%E1%9E%82%E1%9E%BB%E1%9E%8F%E1%9E%91%E1%9F%82> oldid=343270 (2 pages)
+- multiling_retypeset_kmlo_am:km_14: ក្រុងច្បារមន <https://km.wikipedia.org/wiki/%E1%9E%80%E1%9F%92%E1%9E%9A%E1%9E%BB%E1%9E%84%E1%9E%85%E1%9F%92%E1%9E%94%E1%9E%B6%E1%9E%9A%E1%9E%98%E1%9E%93> oldid=318432 (1 page)
+- multiling_retypeset_kmlo_am:km_15: រឿងផ្កាស្រពោនវគ្គទី១ <https://km.wikipedia.org/wiki/%E1%9E%9A%E1%9E%BF%E1%9E%84%E1%9E%95%E1%9F%92%E1%9E%80%E1%9E%B6%E1%9E%9F%E1%9F%92%E1%9E%9A%E1%9E%96%E1%9F%84%E1%9E%93%E1%9E%9C%E1%9E%82%E1%9F%92%E1%9E%82%E1%9E%91%E1%9E%B8%E1%9F%A1> oldid=37226 (1 page)
+- multiling_retypeset_kmlo_am:km_16: ទស្សនវិជ្ជាមូលដ្ឋាន <https://km.wikipedia.org/wiki/%E1%9E%91%E1%9E%9F%E1%9F%92%E1%9E%9F%E1%9E%93%E1%9E%9C%E1%9E%B7%E1%9E%87%E1%9F%92%E1%9E%87%E1%9E%B6%E1%9E%98%E1%9E%BC%E1%9E%9B%E1%9E%8A%E1%9F%92%E1%9E%8B%E1%9E%B6%E1%9E%93> oldid=232234 (1 page)
+- multiling_retypeset_kmlo_am:km_17: មណីមេខលា <https://km.wikipedia.org/wiki/%E1%9E%98%E1%9E%8E%E1%9E%B8%E1%9E%98%E1%9F%81%E1%9E%81%E1%9E%9B%E1%9E%B6> oldid=342220 (1 page)
+- multiling_retypeset_kmlo_am:km_18: រដ្ឋប្រហារកម្ពុជាឆ្នាំ១៩៧០ <https://km.wikipedia.org/wiki/%E1%9E%9A%E1%9E%8A%E1%9F%92%E1%9E%8B%E1%9E%94%E1%9F%92%E1%9E%9A%E1%9E%A0%E1%9E%B6%E1%9E%9A%E1%9E%80%E1%9E%98%E1%9F%92%E1%9E%96%E1%9E%BB%E1%9E%87%E1%9E%B6%E1%9E%86%E1%9F%92%E1%9E%93%E1%9E%B6%E1%9F%86%E1%9F%A1%E1%9F%A9%E1%9F%A7%E1%9F%A0> oldid=314538 (1 page)
+- multiling_retypeset_kmlo_am:km_19: ពលលាវ <https://km.wikipedia.org/wiki/%E1%9E%96%E1%9E%9B%E1%9E%9B%E1%9E%B6%E1%9E%9C> oldid=166278 (1 page)
+- multiling_retypeset_kmlo_am:km_20: នីតិសង្គមអន្តរជាតិ <https://km.wikipedia.org/wiki/%E1%9E%93%E1%9E%B8%E1%9E%8F%E1%9E%B7%E1%9E%9F%E1%9E%84%E1%9F%92%E1%9E%82%E1%9E%98%E1%9E%A2%E1%9E%93%E1%9F%92%E1%9E%8F%E1%9E%9A%E1%9E%87%E1%9E%B6%E1%9E%8F%E1%9E%B7> oldid=260189 (3 pages)
+- multiling_retypeset_kmlo_am:km_21: ស៊ីនសោប៊ូ <https://km.wikipedia.org/wiki/%E1%9E%9F%E1%9F%8A%E1%9E%B8%E1%9E%93%E1%9E%9F%E1%9F%84%E1%9E%94%E1%9F%8A%E1%9E%BC> oldid=313191 (1 page)
+
+Lao (lo.wikipedia.org)
+- multiling_retypeset_kmlo_am:lo_12: ຄິດຕະສາສະໜາ <https://lo.wikipedia.org/wiki/%E0%BA%84%E0%BA%B4%E0%BA%94%E0%BA%95%E0%BA%B0%E0%BA%AA%E0%BA%B2%E0%BA%AA%E0%BA%B0%E0%BB%9C%E0%BA%B2> oldid=129685 (3 pages)
+- multiling_retypeset_kmlo_am:lo_13: ປະເທດໂມນາໂກ <https://lo.wikipedia.org/wiki/%E0%BA%9B%E0%BA%B0%E0%BB%80%E0%BA%97%E0%BA%94%E0%BB%82%E0%BA%A1%E0%BA%99%E0%BA%B2%E0%BB%82%E0%BA%81> oldid=126201 (1 page)
+- multiling_retypeset_kmlo_am:lo_14: ວິກິດຊາຍແດນໄທ-ກຳປູເຈຍປີ ຄ.ສ 2025 <https://lo.wikipedia.org/wiki/%E0%BA%A7%E0%BA%B4%E0%BA%81%E0%BA%B4%E0%BA%94%E0%BA%8A%E0%BA%B2%E0%BA%8D%E0%BB%81%E0%BA%94%E0%BA%99%E0%BB%84%E0%BA%97-%E0%BA%81%E0%BA%B3%E0%BA%9B%E0%BA%B9%E0%BB%80%E0%BA%88%E0%BA%8D%E0%BA%9B%E0%BA%B5_%E0%BA%84.%E0%BA%AA_2025> oldid=129960 (2 pages)
+- multiling_retypeset_kmlo_am:lo_15: ວຽງຈັນ <https://lo.wikipedia.org/wiki/%E0%BA%A7%E0%BA%BD%E0%BA%87%E0%BA%88%E0%BA%B1%E0%BA%99> oldid=128784 (1 page)
+- multiling_retypeset_kmlo_am:lo_16: ແຂວງຊຽງຂວາງ <https://lo.wikipedia.org/wiki/%E0%BB%81%E0%BA%82%E0%BA%A7%E0%BA%87%E0%BA%8A%E0%BA%BD%E0%BA%87%E0%BA%82%E0%BA%A7%E0%BA%B2%E0%BA%87> oldid=114061 (2 pages)
+- multiling_retypeset_kmlo_am:lo_17: Policy Options to Support Asia's Growing Elderly Population, July 2000 <https://lo.wikipedia.org/wiki/Policy_Options_to_Support_Asia%27s_Growing_Elderly_Population%2C_July_2000> oldid=74788 (2 pages)
+- multiling_retypeset_kmlo_am:lo_18: ຖ້ຳຜີເສື້ອ <https://lo.wikipedia.org/wiki/%E0%BA%96%E0%BB%89%E0%BA%B3%E0%BA%9C%E0%BA%B5%E0%BB%80%E0%BA%AA%E0%BA%B7%E0%BB%89%E0%BA%AD> oldid=31483 (1 page)
+- multiling_retypeset_kmlo_am:lo_19: ອຸ­ດທິ­ຍານ​ບາ​ຈຽງ <https://lo.wikipedia.org/wiki/%E0%BA%AD%E0%BA%B8%C2%AD%E0%BA%94%E0%BA%97%E0%BA%B4%C2%AD%E0%BA%8D%E0%BA%B2%E0%BA%99%E2%80%8B%E0%BA%9A%E0%BA%B2%E2%80%8B%E0%BA%88%E0%BA%BD%E0%BA%87> oldid=48939 (2 pages)
+- multiling_retypeset_kmlo_am:lo_20: ສິດເປັນເຈົ້າປະເທດຊາດ <https://lo.wikipedia.org/wiki/%E0%BA%AA%E0%BA%B4%E0%BA%94%E0%BB%80%E0%BA%9B%E0%BA%B1%E0%BA%99%E0%BB%80%E0%BA%88%E0%BA%BB%E0%BB%89%E0%BA%B2%E0%BA%9B%E0%BA%B0%E0%BB%80%E0%BA%97%E0%BA%94%E0%BA%8A%E0%BA%B2%E0%BA%94> oldid=15697 (2 pages)
+- multiling_retypeset_kmlo_am:lo_21: ອຸປະສັກທາງການຄ້າ <https://lo.wikipedia.org/wiki/%E0%BA%AD%E0%BA%B8%E0%BA%9B%E0%BA%B0%E0%BA%AA%E0%BA%B1%E0%BA%81%E0%BA%97%E0%BA%B2%E0%BA%87%E0%BA%81%E0%BA%B2%E0%BA%99%E0%BA%84%E0%BB%89%E0%BA%B2> oldid=131306 (1 page)
+- multiling_retypeset_kmlo_am:lo_22: Pirarucu <https://lo.wikipedia.org/wiki/Pirarucu> oldid=88357 (1 page)
+- multiling_retypeset_kmlo_am:lo_23: ອັດຕາການຈະເລີນພັນ <https://lo.wikipedia.org/wiki/%E0%BA%AD%E0%BA%B1%E0%BA%94%E0%BA%95%E0%BA%B2%E0%BA%81%E0%BA%B2%E0%BA%99%E0%BA%88%E0%BA%B0%E0%BB%80%E0%BA%A5%E0%BA%B5%E0%BA%99%E0%BA%9E%E0%BA%B1%E0%BA%99> oldid=91656 (2 pages)
+- multiling_retypeset_kmlo_am:lo_24: ການຍ່າງເພື່ອສັນຕິພາບ <https://lo.wikipedia.org/wiki/%E0%BA%81%E0%BA%B2%E0%BA%99%E0%BA%8D%E0%BB%88%E0%BA%B2%E0%BA%87%E0%BB%80%E0%BA%9E%E0%BA%B7%E0%BB%88%E0%BA%AD%E0%BA%AA%E0%BA%B1%E0%BA%99%E0%BA%95%E0%BA%B4%E0%BA%9E%E0%BA%B2%E0%BA%9A> oldid=127337 (2 pages)
+- multiling_retypeset_kmlo_am:lo_25: ຄ.ສ. 2008 <https://lo.wikipedia.org/wiki/%E0%BA%84.%E0%BA%AA._2008> oldid=102524 (1 page)
+- multiling_retypeset_kmlo_am:lo_26: ສະພາກາຊາດໄທ <https://lo.wikipedia.org/wiki/%E0%BA%AA%E0%BA%B0%E0%BA%9E%E0%BA%B2%E0%BA%81%E0%BA%B2%E0%BA%8A%E0%BA%B2%E0%BA%94%E0%BB%84%E0%BA%97> oldid=102179 (2 pages)
+- multiling_retypeset_kmlo_am:lo_27: ປະເທດແຟງລັງ <https://lo.wikipedia.org/wiki/%E0%BA%9B%E0%BA%B0%E0%BB%80%E0%BA%97%E0%BA%94%E0%BB%81%E0%BA%9F%E0%BA%87%E0%BA%A5%E0%BA%B1%E0%BA%87> oldid=130089 (1 page)
+- multiling_retypeset_kmlo_am:lo_28: ເຂດສັມພັນທະວົງ <https://lo.wikipedia.org/wiki/%E0%BB%80%E0%BA%82%E0%BA%94%E0%BA%AA%E0%BA%B1%E0%BA%A1%E0%BA%9E%E0%BA%B1%E0%BA%99%E0%BA%97%E0%BA%B0%E0%BA%A7%E0%BA%BB%E0%BA%87> oldid=114729 (2 pages)
+- multiling_retypeset_kmlo_am:lo_29: ຍຸດທະສາດເນື້ອຫາ <https://lo.wikipedia.org/wiki/%E0%BA%8D%E0%BA%B8%E0%BA%94%E0%BA%97%E0%BA%B0%E0%BA%AA%E0%BA%B2%E0%BA%94%E0%BB%80%E0%BA%99%E0%BA%B7%E0%BB%89%E0%BA%AD%E0%BA%AB%E0%BA%B2> oldid=104811 (1 page)
+
+Amharic (am.wikipedia.org)
+- multiling_retypeset_kmlo_am:am_11: ውክፔዲያ <https://am.wikipedia.org/wiki/%E1%8B%8D%E1%8A%AD%E1%8D%94%E1%8B%B2%E1%8B%AB> oldid=391301 (2 pages)
+- multiling_retypeset_kmlo_am:am_12: አብርሀም ሊንከን <https://am.wikipedia.org/wiki/%E1%8A%A0%E1%89%A5%E1%88%AD%E1%88%80%E1%88%9D_%E1%88%8A%E1%8A%95%E1%8A%A8%E1%8A%95> oldid=369801 (3 pages)
+- multiling_retypeset_kmlo_am:am_13: ኤሊ ሀቢብ <https://am.wikipedia.org/wiki/%E1%8A%A4%E1%88%8A_%E1%88%80%E1%89%A2%E1%89%A5> oldid=395307 (1 page)
+- multiling_retypeset_kmlo_am:am_14: ዓፄ ሱሰኒዮስ <https://am.wikipedia.org/wiki/%E1%8B%93%E1%8D%84_%E1%88%B1%E1%88%B0%E1%8A%92%E1%8B%AE%E1%88%B5> oldid=392336 (3 pages)
+- multiling_retypeset_kmlo_am:am_15: ዓሣ <https://am.wikipedia.org/wiki/%E1%8B%93%E1%88%A3> oldid=390914 (1 page)
+- multiling_retypeset_kmlo_am:am_16: ምጽዋ <https://am.wikipedia.org/wiki/%E1%88%9D%E1%8C%BD%E1%8B%8B> oldid=383043 (1 page)
+- multiling_retypeset_kmlo_am:am_17: ካሣውያን <https://am.wikipedia.org/wiki/%E1%8A%AB%E1%88%A3%E1%8B%8D%E1%8B%AB%E1%8A%95> oldid=351140 (2 pages)
+- multiling_retypeset_kmlo_am:am_18: ዳምጠው አየለ <https://am.wikipedia.org/wiki/%E1%8B%B3%E1%88%9D%E1%8C%A0%E1%8B%8D_%E1%8A%A0%E1%8B%A8%E1%88%88> oldid=395569 (2 pages)
+- multiling_retypeset_kmlo_am:am_19: ቀራንዮ መድኅኔ ዓለም <https://am.wikipedia.org/wiki/%E1%89%80%E1%88%AB%E1%8A%95%E1%8B%AE_%E1%88%98%E1%8B%B5%E1%8A%85%E1%8A%94_%E1%8B%93%E1%88%88%E1%88%9D> oldid=355024 (1 page)
+- multiling_retypeset_kmlo_am:am_20: Sahabah story(ሶሀባ)/ሙስዓብ ኢብኑ ኡመይር(ረ.ዐ) <https://am.wikipedia.org/wiki/Sahabah_story%28%E1%88%B6%E1%88%80%E1%89%A3%29/%E1%88%99%E1%88%B5%E1%8B%93%E1%89%A5_%E1%8A%A2%E1%89%A5%E1%8A%91_%E1%8A%A1%E1%88%98%E1%8B%AD%E1%88%AD%28%E1%88%A8.%E1%8B%90%29> oldid=364800 (1 page)
+- multiling_retypeset_kmlo_am:am_21: አዊ ብሄረሰብ ዞን <https://am.wikipedia.org/wiki/%E1%8A%A0%E1%8B%8A_%E1%89%A5%E1%88%84%E1%88%A8%E1%88%B0%E1%89%A5_%E1%8B%9E%E1%8A%95> oldid=394549 (1 page)
+- multiling_retypeset_kmlo_am:am_22: አዳብና <https://am.wikipedia.org/wiki/%E1%8A%A0%E1%8B%B3%E1%89%A5%E1%8A%93> oldid=395013 (2 pages)

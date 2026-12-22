@@ -1,0 +1,13 @@
+rotation_skew — rotated and skewed copies of pages of other sources; each page keeps its source page's license
+
+Suite: rotation_skew (142 pages).
+
+Each page is a copy of a page of another source, turned or skewed. The page keeps its source page's rights, and its
+license is the one of that source's record:
+
+- pmc-LICENSE.txt (tables_derived), with each article's credit in pmc_articles.csv
+- parsebench-LICENSE.txt (parsebench_docs)
+- realdoc-bench-LICENSE.txt (realdoc_pdfs)
+
+The manifest names this record as a page's source and doesn't say which of the sources above a page is a copy of. If a
+source asks to have its pages removed, its copies are removed with them.

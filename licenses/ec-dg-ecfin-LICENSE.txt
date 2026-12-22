@@ -1,0 +1,5 @@
+European Commission DG ECFIN publications: CC BY 4.0
+
+Source: European Commission, Directorate-General for Economic and Financial Affairs (forecast statistical annexes, Institutional Papers). Suite covered: numbers_gov. Pages are listed in numbers_gov_2_pages.csv.
+
+The Commission's legal notice (https://commission.europa.eu/legal-notice_en, checked 2026-11-17): "Unless otherwise indicated (e.g. in individual copyright notices), content owned by the EU on this website is licensed under the Creative Commons Attribution 4.0 International (CC BY 4.0) licence." Reuse policy: Commission Decision 2011/833/EU. Credit: European Commission. Tests: Datalab's, CC BY 4.0.

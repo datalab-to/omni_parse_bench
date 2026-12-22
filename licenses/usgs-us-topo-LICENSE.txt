@@ -1,0 +1,11 @@
+USGS US Topo maps — United States Geological Survey
+
+Source: https://www.usgs.gov/programs/national-geospatial-program/us-topo-maps-america (files:
+https://prd-tnm.s3.amazonaws.com/StagedProducts/Maps/USTopo/PDF/, found through the National Map
+Access API).
+Suite: large_format (one 7.5-minute quadrangle map each, unmodified).
+
+USGS states: "USGS-authored or produced data and information are considered to be in the U.S. Public
+Domain" (https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits). Maps whose
+margin credits name a third-party copyright (for example a commercial road layer) were not used.
+Source: U.S. Geological Survey.

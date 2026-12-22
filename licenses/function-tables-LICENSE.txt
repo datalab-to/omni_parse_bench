@@ -1,0 +1,545 @@
+Printed tables of mathematical functions (suite math_tables) — public domain scans, computed gold
+
+Suite: math_tables. Pages: scans of printed tables of logarithms, exponentials, trigonometric, hyperbolic, error,
+gamma, elliptic, probability and related functions, from 13 books and papers (US government works and works
+published before 1929). Page images were rendered from the Internet Archive PDFs listed below; one of the five
+Abramowitz & Stegun pages was degraded (down-sampling, blur, skew, noise, JPEG) to look like poor scans.
+
+Gold: every tested cell value was COMPUTED (mpmath, 60 digits, correctly rounded to the printed places, formatted
+as printed) at the arguments printed on the page. A cell is placed by the table's structure (row argument, column), not
+by what an OCR engine reads; OCR is used only to catch printed errata, and only by agreement: a cell is dropped when two independent readers
+(the Internet Archive text layer, tesseract, Apple Vision) show the same value with the last place off by one or two
+and none shows the computed string; a page where more than 3% of the judgeable cells are so contradicted is dropped.
+Nothing is ever corrected. Tesseract's
+ability to read a cell is recorded as a difficulty label and some tested cells are chosen among the ones it misses. The tests are
+Datalab's, under CC BY 4.0 (see README.md). The pages stay public documents; credits below.
+
+Sources (Internet Archive item; rights as stated in the item's metadata when this was read):
+| book key | item | notes |
+| as1964 | handbookofmathem1964abra: Abramowitz & Stegun, Handbook of Mathematical Functions, NBS AMS 55, 1964; NIST Research Library scan | "Publications of NIST and NBS are published by the U.S. Government. They are in the public domain and not subject to copyright in the United States." Item possible-copyright-status: public domain. Pages whose printed note says "with permission" (Tables 4.6, 6.4, 9.1, 9.8, 17.1, 26.7) are LEFT OUT because a third party may hold rights. |
+| jres1951_sin13, jres1973_stable | jresv47n4p288, jresv77Bn3-4p143: Journal of Research of the National Bureau of Standards papers | "a publication of the U.S. Government. The papers are in the public domain and are not subject to copyright in the United States" |
+| loomis1862 | tablesoflogarith00loomrich (University of California Libraries scan) | possible-copyright-status NOT_IN_COPYRIGHT; 1862 |
+| smithsonian1909 | smithsonianmathe00beckrich (UC Libraries scan) | NOT_IN_COPYRIGHT; Smithsonian Institution, 1909 |
+| barker1913, castle1920, huntington1908, jones1905, marsh1916, pearson1914, vega1906 | computingtablesm00barkuoft, fivefigurelogari00castuoft, fourplacetableso00huntuoft, logarithmictable00joneuoft, interpolatedsixp00marsuoft, p2tablesforstati00pearuoft, logarithmischtri00vegauoft (University of Toronto Gerstein/Robarts scans) | NOT_IN_COPYRIGHT; published 1905-1920 |
+| pearson1922 | tablesofincomple00pearrich (UC Libraries scan) | NOT_IN_COPYRIGHT; 1922 |
+
+Credit lines: the books and papers keep their authors' and publishers' names (see each page's table title in the
+manifest); scans by the National Institute of Standards and Technology Research Library, the University of
+Toronto, the University of California Libraries and the Internet Archive.
+
+
+==== Addendum: logarithm and anti-logarithm tables (2026-11-24) ====
+
+Printed tables of logarithms of numbers / anti-logarithms, pre-1929 printings, page images from the Internet Archive (IA page image
+https://archive.org/download/<id>/page/n<leaf>.jpg converted to greyscale PNG, otherwise unmodified). No Google-scanned item is used.
+Gold: computed by Datalab with mpmath (60 digits, rounded half-up to the printed places, written in the printed layout); no third-party
+labels. The tests are Datalab's (CC BY 4.0 as the existing function-tables tests). Rights fields below quoted from
+https://archive.org/metadata/<id> (read 2026-11-23).
+
+karpinski1918: Four-place logarithmic and trigonometric tables together with interest tables (Ann Arbor, G. Wahr, 1918)
+  author: Louis C. Karpinski; IA date: [1918]; publisher: Ann Arbor, Mich., G. Wahr
+  IA item: https://archive.org/details/fourplacelogarit00karprich
+  possible-copyright-status: "NOT_IN_COPYRIGHT"
+  copyright-region: "US"
+  scanner: rich10; contributor: University of California Libraries; sponsor: MSN; scanningcenter: rich
+  page records-math_tables-karpinski1918-p1: leaf n16 (https://archive.org/details/fourplacelogarit00karprich/page/n16), rows 150-200, 9 tests
+  page records-math_tables-karpinski1918-p2: leaf n15 (https://archive.org/details/fourplacelogarit00karprich/page/n15), rows 100-150, 8 tests
+
+bottomley1890: Four figure mathematical tables (London, Macmillan, 1890)
+  author: J. T. Bottomley; IA date: 1890; publisher: London Macmillan
+  IA item: https://archive.org/details/fourfiguremathem00bottuoft
+  possible-copyright-status: "NOT_IN_COPYRIGHT"
+  copyright-region: "US"
+  scanner: ias4; contributor: Gerstein - University of Toronto; sponsor: MSN; scanningcenter: uoft
+  page records-math_tables-bottomley1890-p1: leaf n17 (https://archive.org/details/fourfiguremathem00bottuoft/page/n17), rows 11-54, 9 tests
+  page records-math_tables-bottomley1890-p2: leaf n18 (https://archive.org/details/fourfiguremathem00bottuoft/page/n18), rows 55-99, 8 tests
+
+taylor1905: Five-place logarithmic and trigonometric tables (Boston, Ginn & Co., c1905)
+  author: James M. Taylor; IA date: [c1905]; publisher: Boston, New York [etc.] Ginn & company
+  IA item: https://archive.org/details/fiveplacelogarit00taylrich
+  possible-copyright-status: "NOT_IN_COPYRIGHT"
+  copyright-region: "US"
+  scanner: rich9; contributor: University of California Libraries; sponsor: MSN; scanningcenter: rich
+  page records-math_tables-taylor1905-p1: leaf n25 (https://archive.org/details/fiveplacelogarit00taylrich/page/n25), rows 300-350, 10 tests
+  page records-math_tables-taylor1905-p2: leaf n35 (https://archive.org/details/fiveplacelogarit00taylrich/page/n35), rows 800-850, 9 tests
+
+wentworth1895: Five place logarithmic and trigonometric tables (Boston and London, Ginn & Co., 1895)
+  author: G. A. Wentworth and G. A. Hill; IA date: 1895; publisher: Boston and London : Ginn & company
+  IA item: https://archive.org/details/fiveplacelogarit00wentiala
+  possible-copyright-status: "NOT_IN_COPYRIGHT"
+  copyright-region: "US"
+  scanner: iala5; contributor: University of California Libraries; sponsor: MSN; scanningcenter: iala
+  page records-math_tables-wentworth1895-p1: leaf n41 (https://archive.org/details/fiveplacelogarit00wentiala/page/n41), rows 900-950, 11 tests
+  page records-math_tables-wentworth1895-p2: leaf n36 (https://archive.org/details/fiveplacelogarit00wentiala/page/n36), rows 650-700, 10 tests
+
+newcomb1882: Logarithmic and other mathematical tables (New York, H. Holt and Co., c1882)
+  author: Simon Newcomb; IA date: c1882; publisher: New York : H. Holt and Co.
+  IA item: https://archive.org/details/logarithmicother00newcrich
+  possible-copyright-status: "NOT_IN_COPYRIGHT"
+  copyright-region: "US"
+  scanner: rich8; contributor: University of California Libraries; sponsor: MSN; scanningcenter: rich
+  page records-math_tables-newcomb1882-p1: leaf n107 (https://archive.org/details/logarithmicother00newcrich/page/n107), rows 800-850, 9 tests
+  page records-math_tables-newcomb1882-p2: leaf n94 (https://archive.org/details/logarithmicother00newcrich/page/n94), rows 150-200, 11 tests
+
+mcaulay1909: Five figure logarithmic and other tables (London, Macmillan, 1909)
+  author: Alexander McAulay; IA date: 1909; publisher: London, MacMillan
+  IA item: https://archive.org/details/fivefigurelogari00mcauuoft
+  possible-copyright-status: "NOT_IN_COPYRIGHT"
+  copyright-region: "US"
+  scanner: ias11; contributor: Kelly - University of Toronto; sponsor: MSN; scanningcenter: uoft
+  page records-math_tables-mcaulay1909-p1: leaf n63 (https://archive.org/details/fivefigurelogari00mcauuoft/page/n63), rows 550-574, 10 tests
+  page records-math_tables-mcaulay1909-p2: leaf n78 (https://archive.org/details/fivefigurelogari00mcauuoft/page/n78), rows 925-949, 9 tests
+
+hassler1838: Logarithmic and trigonometric tables, to seven places of decimals, in a pocket form (New York, C. & G. & H. Carvill, 1838)
+  author: Ferdinand Rudolph Hassler; IA date: 1838; publisher: New York, C. & G. & H. Carvill
+  IA item: https://archive.org/details/logarithmictrigo00hass
+  possible-copyright-status: "The Library of Congress is unaware of any copyright restrictions for this item."
+  scanner: scribe8.capitolhill.archive.org; contributor: The Library of Congress; sponsor: The Library of Congress; scanningcenter: capitolhill
+  page records-math_tables-hassler1838-p1: leaf n26 (https://archive.org/details/logarithmictrigo00hass/page/n26), rows 1600-1659, 9 tests
+  page records-math_tables-hassler1838-p2: leaf n33 (https://archive.org/details/logarithmictrigo00hass/page/n33), rows 2020-2079, 10 tests
+
+farley1859: Tables of six-figure logarithms (London, Longman, Brown, Green, Longman & Roberts, 1859)
+  author: Richard Farley; IA date: 1859; publisher: London, Longman, Brown, Green, Longman & Roberts
+  IA item: https://archive.org/details/cu31924031296795
+  rights field: none on IA; basis: printed before 1929 (publication year above), public domain in the US by date (UNVERIFIED at the item)
+  scanner: Kirtas APT 2400; contributor: Cornell University Library; sponsor: MSN; scanningcenter: None
+  page records-math_tables-farley1859-p1: leaf n33 (https://archive.org/details/cu31924031296795/page/n33), rows 387-427, 8 tests
+  page records-math_tables-farley1859-p2: leaf n32 (https://archive.org/details/cu31924031296795/page/n32), rows 345-386, 11 tests
+
+filipowski1861: A table of anti-logarithms, containing to seven places of decimals, natural numbers answering to all logarithms from .00001 to .99999 (London, G. Bell, 3rd ed. 1861)
+  author: Herschell E. Filipowski; IA date: 1861; publisher: London G. Bell
+  IA item: https://archive.org/details/tableofantilogar00filiuoft
+  possible-copyright-status: "NOT_IN_COPYRIGHT"
+  copyright-region: "US"
+  scanner: ias2; contributor: Gerstein - University of Toronto; sponsor: MSN; scanningcenter: uoft
+  page records-math_tables-filipowski1861-p1: leaf n82 (https://archive.org/details/tableofantilogar00filiuoft/page/n82), rows 2950-2989, 10 tests
+  page records-math_tables-filipowski1861-p2: leaf n28 (https://archive.org/details/tableofantilogar00filiuoft/page/n28), rows 250-299, 8 tests
+
+scribner1847: Engineer's, contractor's and surveyor's pocket table-book: comprising logarithms of numbers ... (New York, Huntington & Savage, 1847)
+  author: J. M. Scribner; IA date: 1847; publisher: New York : Huntington & Savage
+  IA item: https://archive.org/details/engineerscontrac00scri
+  possible-copyright-status: "NOT_IN_COPYRIGHT"
+  scanner: scribe7.la.archive.org; contributor: University of California Libraries; sponsor: Internet Archive; scanningcenter: la
+  page records-math_tables-scribner1847-p1: leaf n25 (https://archive.org/details/engineerscontrac00scri/page/n25), rows 700-759, 11 tests
+  page records-math_tables-scribner1847-p2: leaf n22 (https://archive.org/details/engineerscontrac00scri/page/n22), rows 530-589, 9 tests
+
+
+==== Addendum: trigonometric, hyperbolic and exponential tables (2026-11-24) ====
+
+Pages: Internet Archive page images (https://archive.org/download/<id>/page/n<leaf>.jpg), converted to greyscale PNG, otherwise unmodified.
+Gold: computed by Datalab with mpmath (50 digits) at the printed arguments, rounded half-up to the printed places and written in the
+printed format; no transcription. Tests (cell strings, anchors) are Datalab's, CC BY 4.0.
+
+Per book (rights fields as read at archive.org/metadata/<id>, 2026-11-23):
+- kenyon1913: Logarithmic and trigonometric tables (Kenyon & Hedrick), Table II natural values of trigonometric functions. Kenyon, Alfred Monroe; Hedrick, E. R., 1913, New York, The Macmillan company.
+    https://archive.org/details/kenyontrigtables00hedrrich  possible-copyright-status: 'NOT_IN_COPYRIGHT'; rights: None;
+    scanner: rich3; contributor: University of California Libraries; sponsor: MSN.
+    leaves used: 49, 52
+- wells1891: Six place logarithmic tables, together with a table of natural sines, cosines, tangents and cotangents (natural functions table). Wells, Webster, 1891, Boston, Heath.
+    https://archive.org/details/sixplacelogarith00wellrich  possible-copyright-status: 'NOT_IN_COPYRIGHT'; rights: None;
+    scanner: scribe6.rich.archive.org; contributor: University of California Libraries; sponsor: MSN.
+    leaves used: 91, 86
+- wilczynski1914: Logarithmic and trigonometric tables (Wilczynski), Table V four-place natural trigonometric functions. Wilczynski, E. J., 1914, Boston, New York [etc.] Allyn and Bacon.
+    https://archive.org/details/logarithmictrigo00wilc  possible-copyright-status: None; rights: None;
+    scanner: scribe17.sfdowntown.archive.org; contributor: Internet Archive; sponsor: Internet Archive.
+    leaves used: 104, 105
+- breslich1917: Logarithmic and trigonometric tables and mathematical formulas (Breslich), Table II logarithms of trigonometric functions. Breslich, Ernst R., [c1917], Chicago, Ill., The University of Chicago press.
+    https://archive.org/details/logarithmictrigo00bresrich  possible-copyright-status: 'NOT_IN_COPYRIGHT'; rights: None;
+    scanner: rich3; contributor: University of California Libraries; sponsor: MSN.
+    leaves used: 72, 57
+- heath1927: Heath's logarithmic and trigonometric tables (Oglesby), Table VI five-place logarithms of functions. Oglesby, Earnest Jackson, 1927, Boston, New York [etc.] D. C. Heath and company.
+    https://archive.org/details/heathslogarithmi00ogle  possible-copyright-status: 'The Library of Congress is unaware of any copyright restrictions for this item.'; rights: None;
+    scanner: scribe1.capitolhill.archive.org; contributor: The Library of Congress; sponsor: The Library of Congress.
+    leaves used: 96, 71
+- sevenoak1896: Tables, logarithmic and trigonometric, calculated to five places of decimals (Sevenoak), Table II. Sevenoak, Frank L., 1896, New York, The Macmillan Company; London, Macmillan & Co., Ltd..
+    https://archive.org/details/cu31924002960932  possible-copyright-status: None; rights: None;
+    scanner: Kirtas APT 2400; contributor: Cornell University Library; sponsor: MSN.
+    leaves used: 55, 51
+- smith1902: Four place logarithmic tables (Smith), logarithms of the trigonometric functions (degree in hundredths). Smith, Percey F., 1902, New York, H. Holt and co..
+    https://archive.org/details/fourplacelogarit00smitrich  possible-copyright-status: 'NOT_IN_COPYRIGHT'; rights: None;
+    scanner: rich9; contributor: University of California Libraries; sponsor: MSN.
+    leaves used: 23, 21
+- phillips1899: Logarithmic and trigonometric tables, five place and four place (Phillips & Strong), Table IX hyperbolic and exponential functions. Phillips, Andrew W.; Strong, Wendell M., 1899, New York ; London : Harper & Brothers.
+    https://archive.org/details/logarithmictrigo00philrich  possible-copyright-status: 'NOT_IN_COPYRIGHT'; rights: None;
+    scanner: rich1; contributor: University of California Libraries; sponsor: MSN.
+    leaves used: 325
+- henck1896: Field-book for railroad engineers (Henck), Table XVI natural sines and cosines. Henck, John Benjamin, 1896, New York, D. Appleton and company.
+    https://archive.org/details/fieldbookrailroa00hencrich  possible-copyright-status: 'NOT_IN_COPYRIGHT'; rights: None;
+    scanner: rich3; contributor: University of California Libraries; sponsor: MSN.
+    leaves used: 313, 315
+- johnson1892: Johnson's tables (stadia, earthwork, logarithms, natural functions), Table VII natural tangents and cotangents. Johnson, J. B., 1892, New York, J. Wiley.
+    https://archive.org/details/johnsonstablesst00johnrich  possible-copyright-status: 'NOT_IN_COPYRIGHT'; rights: None;
+    scanner: rich4; contributor: University of California Libraries; sponsor: MSN.
+    leaves used: 93, 90
+
+Basis: all works published before 1929 (US public domain). Items without an IA rights field (Sevenoak 1896, Cornell/Kirtas scan;
+Wilczynski 1914, Internet Archive scan) rest on the pre-1929 publication date alone (marked: no IA statement). Heath 1927 carries
+"The Library of Congress is unaware of any copyright restrictions for this item." No Google-scanned item is used.
+
+
+==== Addendum: arithmetic tables (2026-11-24) ====
+
+Pages: page images of printed books on the Internet Archive (original JPEG 2000 page image from <id>_jp2.zip, converted to greyscale PNG,
+otherwise unmodified). Gold: computed by Datalab (exact integer arithmetic, or mpmath / Decimal at 60 digits, rounded as the table prints),
+derivation 'computed'; no text is copied from the scans. Tests are Datalab's (CC BY 4.0).
+Rights rule: pre-1929 imprint; IA possible-copyright-status NOT_IN_COPYRIGHT where IA gives it; no Google scans.
+Metadata read at https://archive.org/metadata/<id> on 2026-11-23.
+
+== math_tables:barlow1840  (2 page(s), 18 tests)
+  title: Barlow's tables of squares, cubes, square roots, cube roots, reciprocals of all integer numbers up to 10,000
+  creator: Barlow, Peter, 1776-1862
+  publisher: London, Taylor and Walton
+  date: 1840
+  possible-copyright-status: NOT_IN_COPYRIGHT
+  copyright-region: US
+  contributor: University of California Libraries
+  sponsor: MSN
+  scanner: rich3
+  scanningcenter: rich
+  ppi: 500
+  url: https://archive.org/details/barlowstablesofs00barlrich
+  page records-math_tables-barlow1840-p1: leaf 146 (6551-6600), https://archive.org/download/barlowstablesofs00barlrich/barlowstablesofs00barlrich_jp2.zip/barlowstablesofs00barlrich_jp2%2Fbarlowstablesofs00barlrich_0146.jp2
+  page records-math_tables-barlow1840-p2: leaf 176 (8051-8100), https://archive.org/download/barlowstablesofs00barlrich/barlowstablesofs00barlrich_jp2.zip/barlowstablesofs00barlrich_jp2%2Fbarlowstablesofs00barlrich_0176.jp2
+
+== math_tables:felt1917  (2 page(s), 17 tests)
+  title: Table of reciprocals for numbers from 1 to 10,000, to be used in connection with the controlled-key comptometer adding and calculating machine
+  creator: Felt & Tarrant manufacturing company, Chicago. [from old catalog]
+  publisher: Chicago, Felt & Tarrant mfg. co
+  date: 1917
+  possible-copyright-status: The Library of Congress is unaware of any copyright restrictions for this item.
+  contributor: The Library of Congress
+  scanner: scribe2.capitolhill.archive.org
+  scanningcenter: capitolhill
+  ppi: 300
+  url: https://archive.org/details/tableofreciproca00felt
+  page records-math_tables-felt1917-p1: leaf 45 (7550-7599 (+100,+200,+300,+400)), https://archive.org/download/tableofreciproca00felt/tableofreciproca00felt_jp2.zip/tableofreciproca00felt_jp2%2Ftableofreciproca00felt_0045.jp2
+  page records-math_tables-felt1917-p2: leaf 35 (5050-5099 (+100,+200,+300,+400)), https://archive.org/download/tableofreciproca00felt/tableofreciproca00felt_jp2.zip/tableofreciproca00felt_jp2%2Ftableofreciproca00felt_0035.jp2
+
+== math_tables:crelle1895  (2 page(s), 22 tests)
+  title: Rechentafeln, welche alles Multiplizieren und Dividieren mit Zahlen unter tausend ganz ersparen, bei grösseren Zahlen aber die Rechnung erleichtern und sicherer machen. Mit einem Vorworte von C. Bremiker
+  creator: Crelle, August Leopold, 1780-1855
+  publisher: Berlin G. Reimer
+  date: 1895
+  possible-copyright-status: NOT_IN_COPYRIGHT
+  contributor: Gerstein - University of Toronto
+  sponsor: University of Toronto
+  scanner: iasw3.toronto.archive.org
+  scanningcenter: uoft
+  ppi: 300
+  url: https://archive.org/details/rechentafelnwelc00creluoft
+  page records-math_tables-crelle1895-p1: leaf 228 (466 and 467), https://archive.org/download/rechentafelnwelc00creluoft/rechentafelnwelc00creluoft_jp2.zip/rechentafelnwelc00creluoft_jp2%2Frechentafelnwelc00creluoft_0228.jp2
+  page records-math_tables-crelle1895-p2: leaf 466 (995 and 996), https://archive.org/download/rechentafelnwelc00creluoft/rechentafelnwelc00creluoft_jp2.zip/rechentafelnwelc00creluoft_jp2%2Frechentafelnwelc00creluoft_0466.jp2
+
+== math_tables:haswell1886  (2 page(s), 20 tests)
+  title: Mechanics' and engineers' pocket-book of tables, rules, and formulas pertaining to mechanics, mathematics, and physics : including areas, squares, cubes, and roots, etc. ..
+  creator: Haswell, Chas. H. (Charles Haynes), 1809-1907
+  publisher: New York : Harper & Brothers
+  date: 1886
+  contributor: University of Illinois Urbana-Champaign
+  sponsor: University of Illinois Urbana-Champaign
+  scanner: scribe4.il.archive.org
+  scanningcenter: il
+  ppi: 650
+  possible-copyright-status: (no field on IA) - rights rest on the pre-1929 imprint date
+  url: https://archive.org/details/mechanicsenginee00hasw
+  page records-math_tables-haswell1886-p1: leaf 304 (910-950), https://archive.org/download/mechanicsenginee00hasw/mechanicsenginee00hasw_jp2.zip/mechanicsenginee00hasw_jp2%2Fmechanicsenginee00hasw_0304.jp2
+  page records-math_tables-haswell1886-p2: leaf 296 (447-502), https://archive.org/download/mechanicsenginee00hasw/mechanicsenginee00hasw_jp2.zip/mechanicsenginee00hasw_jp2%2Fmechanicsenginee00hasw_0296.jp2
+
+== math_tables:clark1889  (2 page(s), 19 tests)
+  title: Manual of rules, tables, and data for mechanical engineers, based on the most recent investigations of constant use in calculations and estimates relating to strength of materials and of elementary constructions [etc.] with tables of logarithms, circles, squares, cubes, square roots, and cube roots; and many other useful mathematical tables
+  creator: Clark, D. K. (Daniel Kinnear), d. 1896
+  publisher: New York, Van N.
+  date: 1889
+  possible-copyright-status: NOT_IN_COPYRIGHT
+  copyright-region: US
+  contributor: University of California Libraries
+  sponsor: MSN
+  scanner: rich6
+  scanningcenter: rich
+  ppi: 500
+  url: https://archive.org/details/manualofrulestab00clarrich
+  page records-math_tables-clark1889-p1: leaf 117 (916-954), https://archive.org/download/manualofrulestab00clarrich/manualofrulestab00clarrich_jp2.zip/manualofrulestab00clarrich_jp2%2Fmanualofrulestab00clarrich_0117.jp2
+  page records-math_tables-clark1889-p2: leaf 103 (235-280), https://archive.org/download/manualofrulestab00clarrich/manualofrulestab00clarrich_jp2.zip/manualofrulestab00clarrich_jp2%2Fmanualofrulestab00clarrich_0103.jp2
+
+== math_tables:robinsonian1895  (2 page(s), 17 tests)
+  title: Robinsonian monthly, quarterly and semi-annual compound interest tables
+  creator: Robinson, J[ames] Watts. [from old catalog]
+  publisher: Boston, Mass. : J. W. Robinson
+  date: 1895
+  possible-copyright-status: The Library of Congress is unaware of any copyright restrictions for this item.
+  contributor: The Library of Congress
+  sponsor: The Library of Congress
+  scanner: scribe3.capitolhill.archive.org
+  scanningcenter: capitolhill
+  ppi: 600
+  url: https://archive.org/details/robinsonianmonth00robi
+  page records-math_tables-robinsonian1895-p1: leaf 16 (periods 1-50; rates % per period 0.33333, 0.41667, 0.5, 0.58333, 0.66667, 0.75), https://archive.org/download/robinsonianmonth00robi/robinsonianmonth00robi_jp2.zip/robinsonianmonth00robi_jp2%2Frobinsonianmonth00robi_0016.jp2
+  page records-math_tables-robinsonian1895-p2: leaf 17 (periods 50-100; rates % per period 0.33333, 0.41667, 0.5, 0.58333, 0.66667, 0.75), https://archive.org/download/robinsonianmonth00robi/robinsonianmonth00robi_jp2.zip/robinsonianmonth00robi_jp2%2Frobinsonianmonth00robi_0017.jp2
+
+== math_tables:hughes1894  (1 page(s), 11 tests)
+  title: Decimal tables; simple and compound interest, exchange ... witth miscellaneous tables and full instructions, illustrations, etc
+  creator: Hughes, William R
+  publisher: Toronto, Hughes
+  date: [1894]
+  possible-copyright-status: NOT_IN_COPYRIGHT
+  copyright-region: US
+  contributor: Gerstein - University of Toronto
+  sponsor: MSN
+  scanner: uoft1
+  scanningcenter: uoft
+  ppi: 300
+  url: https://archive.org/details/decimaltablessim00hughuoft
+  page records-math_tables-hughes1894-p1: leaf 25 (Table 2, 480.05-486.95 and 487.05-493.95), https://archive.org/download/decimaltablessim00hughuoft/decimaltablessim00hughuoft_jp2.zip/decimaltablessim00hughuoft_jp2%2Fdecimaltablessim00hughuoft_0025.jp2
+
+== math_tables:oakes1865  (2 page(s), 20 tests)
+  title: Table of the reciprocals of numbers from 1 to 100,000, with their differences
+  creator: Oakes, William Henry
+  publisher: London, C. & E. Layton
+  date: [1865]
+  possible-copyright-status: NOT_IN_COPYRIGHT
+  copyright-region: US
+  contributor: University of California Libraries
+  sponsor: MSN
+  scanner: rich8
+  scanningcenter: rich
+  ppi: 400
+  url: https://archive.org/details/tableofreciproca00oakerich
+  page records-math_tables-oakes1865-p1: leaf 158 (68000-68499), https://archive.org/download/tableofreciproca00oakerich/tableofreciproca00oakerich_jp2.zip/tableofreciproca00oakerich_jp2%2Ftableofreciproca00oakerich_0158.jp2
+  page records-math_tables-oakes1865-p2: leaf 197 (87500-87999), https://archive.org/download/tableofreciproca00oakerich/tableofreciproca00oakerich_jp2.zip/tableofreciproca00oakerich_jp2%2Ftableofreciproca00oakerich_0197.jp2
+
+== math_tables:archer1915  (2 page(s), 19 tests)
+  title: Compound interest, annuity, and sinking fund tables
+  creator: Archer, Joseph Alfred
+  publisher: London, Shaw & Sons
+  date: 1915
+  possible-copyright-status: NOT_IN_COPYRIGHT
+  copyright-region: US
+  contributor: University of California Libraries
+  sponsor: MSN
+  scanner: rich3
+  scanningcenter: rich
+  ppi: 400
+  url: https://archive.org/details/compoundinterest00archrich
+  page records-math_tables-archer1915-p1: leaf 57 (1.1875 %: years 1-50; 1.1875 %: years 51-100; 1.1875 %: years 101-150; 1.1875 %: years 151-200), https://archive.org/download/compoundinterest00archrich/compoundinterest00archrich_jp2.zip/compoundinterest00archrich_jp2%2Fcompoundinterest00archrich_0057.jp2
+  page records-math_tables-archer1915-p2: leaf 76 (3.375 %: years 1-50; 3.375 %: years 51-100; 3.5 %: years 1-50; 3.5 %: years 51-100), https://archive.org/download/compoundinterest00archrich/compoundinterest00archrich_jp2.zip/compoundinterest00archrich_jp2%2Fcompoundinterest00archrich_0076.jp2
+
+== math_tables:laundy1856  (2 page(s), 16 tests)
+  title: Table of Quarter Squares
+  creator: Laundry
+  date: 1856
+  contributor: The Computer Museum Archive
+  sponsor: Gordon Bell
+  scanner: scribe2.sanfrancisco.archive.org
+  scanningcenter: sanfrancisco
+  ppi: 500
+  possible-copyright-status: (no field on IA) - rights rest on the pre-1929 imprint date
+  url: https://archive.org/details/tableofquartersq04laun
+  page records-math_tables-laundy1856-p1: leaf 136 (51000-51499), https://archive.org/download/tableofquartersq04laun/tableofquartersq04laun_jp2.zip/tableofquartersq04laun_jp2%2Ftableofquartersq04laun_0136.jp2
+  page records-math_tables-laundy1856-p2: leaf 226 (96000-96499), https://archive.org/download/tableofquartersq04laun/tableofquartersq04laun_jp2.zip/tableofquartersq04laun_jp2%2Ftableofquartersq04laun_0226.jp2
+
+
+==== Addendum: mathematical tables, part 1 (2026-11-24) ====
+
+Printed mathematical tables: US government works (NBS / Mathematical Tables Project / Federal Works Agency, USGS, GPO, Wheeler Survey) and printings before 1929 (public
+domain in the US by date). Page images come from the Internet Archive (page image https://archive.org/download/<id>/page/n<leaf>.jpg converted to greyscale PNG,
+otherwise unmodified; items scanned by Google are not used). Gold: computed by Datalab with mpmath (60 digits, rounded half-up to the printed places, written in the printed
+layout); no third-party labels. The tests are Datalab's (CC BY 4.0 as the existing function-tables tests). Rights fields below are quoted from
+https://archive.org/metadata/<id> (read 2026-11-24); where IA has no rights field the basis is the printing date / US government authorship stated per book.
+
+lowan1939  [NBS / Mathematical Tables Project / US government volume]: Tables of circular and hyperbolic sines and cosines for radian arguments (Mathematical Tables Project, New York, 1939)
+  author: Arnold N. Lowan (Mathematical Tables Project, Federal Works Agency, Work Projects Administration); year: 1939; IA date: 1939; publisher: None
+  IA item: https://archive.org/details/in.ernet.dli.2015.212088
+  rights field: none on IA
+  basis: US Federal Works Agency / WPA Mathematical Tables Project publication (US government work, 1939); IA copy is a Digital Library of India scan, dc.rights Out_of_copyright
+  scanner: Internet Archive Python library 1.2.0.dev4; contributor: None; sponsor: None; scanningcenter: None
+  page records-math_tables-lowan1939-p1: leaf n66 (https://archive.org/details/in.ernet.dli.2015.212088/page/n66), x = 0.2450 to 0.2499 by .0001, 8 tests
+  page records-math_tables-lowan1939-p2: leaf n245 (https://archive.org/details/in.ernet.dli.2015.212088/page/n245), x = 1.1400 to 1.1449 by .0001, 11 tests
+
+pearson1922: Tables of the incomplete Gamma-function (Cambridge University Press for the Biometrika Office, 1922), Table I the I(u,p) function
+  author: Karl Pearson (ed.), Department of Applied Statistics, University College London; year: 1922; IA date: 1922; publisher: London, Pub. for the Department of scientific and industrial research by H.M. Stationery off.
+  IA item: https://archive.org/details/tablesofincomple00pearrich
+  possible-copyright-status: "NOT_IN_COPYRIGHT"
+  copyright-region: "US"
+  basis: printed 1922; IA possible-copyright-status NOT_IN_COPYRIGHT
+  scanner: rich8; contributor: University of California Libraries; sponsor: MSN; scanningcenter: rich
+  page records-math_tables-pearson1922-p1: leaf n140 (https://archive.org/details/tablesofincomple00pearrich/page/n140), u = 8.5 to 13.6 by 0.1, p = 44.0 to 45.0 by 0.2, 9 tests
+  page records-math_tables-pearson1922-p2: leaf n132 (https://archive.org/details/tablesofincomple00pearrich/page/n132), u = 8.0 to 13.3 by 0.1, p = 40.0 to 41.0 by 0.2, 11 tests
+
+kennelly1921: Tables of complex hyperbolic and circular functions (Kennelly, Harvard University Press, 1921), Tables VII-IX
+  author: Arthur E. Kennelly (Harvard University Press / Cambridge, 1921 edition); year: 1921; IA date: 1921; publisher: Cambridge : Harvard University Press
+  IA item: https://archive.org/details/tablesofcomplexh00kenniala
+  possible-copyright-status: "NOT_IN_COPYRIGHT"
+  copyright-region: "US"
+  basis: printed 1914/1921; IA possible-copyright-status NOT_IN_COPYRIGHT
+  scanner: iala8; contributor: University of California Libraries; sponsor: MSN; scanningcenter: iala
+  page records-math_tables-kennelly1921-p1: leaf n53 (https://archive.org/details/tablesofcomplexh00kenniala/page/n53), Table VII sinh, x = 0 to 0.2, q = 0 to 2.0, 9 tests
+  page records-math_tables-kennelly1921-p2: leaf n90 (https://archive.org/details/tablesofcomplexh00kenniala/page/n90), Table IX tanh, x = 1.25 to 1.45, q = 0 to 2.0, 10 tests
+
+peters1922: Ten-place logarithms of the numbers from 1 to 100 000 (Dr. J. Peters, 1922)
+  author: J. Peters (Zehnstellige Logarithmen, English-language edition); year: 1922; IA date: 1922; publisher: None
+  IA item: https://archive.org/details/tenplacelogarith0001drjp
+  rights field: none on IA
+  basis: printed 1922 (before 1929, public domain in the US by date); IA item tenplacelogarith0001drjp (scanner station23.cebu), no possible-copyright-status field
+  scanner: station23.cebu.archive.org; contributor: Internet Archive; sponsor: None; scanningcenter: cebu
+  page records-math_tables-peters1922-p1: leaf n562 (https://archive.org/details/tenplacelogarith0001drjp/page/n562), N = 89950 to 90099, 10 tests
+  page records-math_tables-peters1922-p2: leaf n427 (https://archive.org/details/tenplacelogarith0001drjp/page/n427), N = 69700 to 69849, 10 tests
+
+hermite1952  [NBS / Mathematical Tables Project / US government volume]: Table of the zeros and weight factors of the first twenty Hermite polynomials (Journal of Research of the National Bureau of Standards 48, 1952)
+  author: H. E. Salzer and R. Zucker (J. Res. NBS 48, Research Paper 2294); year: 1952; IA date: 1952; publisher: National Bureau of Standards
+  IA item: https://archive.org/details/jresv48n2p111
+  rights: "The Journal of Research of the National Institute of Standards and Technology is a publication of the U.S. Government. The papers are in the public domain and are not subject to copyright in the United States. However, please pay special attention to the individual works to make sure there are no copyright restrictions indicated. Individual works may require securing other permissions from the original copyright holder."
+  basis: NBS Journal of Research paper (IA rights field: publication of the U.S. Government, public domain)
+  scanner: None; contributor: None; sponsor: None; scanningcenter: None
+  page records-math_tables-hermite1952-p1: leaf n3 (https://archive.org/details/jresv48n2p111/page/n3), n = 6 to 13, 9 tests
+
+miles1830: Mathematical tables comprising logarithms of numbers, logarithmic sines, tangents and secants, natural sines, etc. (Boston, Carter and Hendee, 1830)
+  author: Solomon Pearson Miles; year: 1830; IA date: 1830; publisher: Boston : Carter and Hendee
+  IA item: https://archive.org/details/mathematicaltabl00milerich
+  possible-copyright-status: "NOT_IN_COPYRIGHT"
+  copyright-region: "US"
+  basis: printed 1830; IA possible-copyright-status NOT_IN_COPYRIGHT
+  scanner: rich2; contributor: University of California Libraries; sponsor: MSN; scanningcenter: rich
+  page records-math_tables-miles1830-p1: leaf n45 (https://archive.org/details/mathematicaltabl00milerich/page/n45), 16 degrees, minutes 0 to 60, 10 tests
+  page records-math_tables-miles1830-p2: leaf n60 (https://archive.org/details/mathematicaltabl00milerich/page/n60), 31 degrees, minutes 0 to 60, 8 tests
+
+glover1921: Tables of compound interest functions and logarithms of compound interest functions (Ann Arbor, G. Wahr, 1921)
+  author: James W. Glover (University of Michigan); year: 1921; IA date: 1921; publisher: Ann Arbor, Mich., G. Wahr
+  IA item: https://archive.org/details/tablesofcompound00glovrich
+  possible-copyright-status: "NOT_IN_COPYRIGHT"
+  copyright-region: "US"
+  basis: printed 1921; IA possible-copyright-status NOT_IN_COPYRIGHT
+  scanner: richc6.rich.archive.org; contributor: University of California Libraries; sponsor: MSN; scanningcenter: rich
+  page records-math_tables-glover1921-p1: leaf n39 (https://archive.org/details/tablesofcompound00glovrich/page/n39), Table IV, rates 3%, 3½%, 4%, 4½%, n = 1 to 50, 9 tests
+  page records-math_tables-glover1921-p2: leaf n31 (https://archive.org/details/tablesofcompound00glovrich/page/n31), Table III, rates 3%, 3½%, 4%, 4½%, n = 1 to 50, 8 tests
+
+chappell1915: Five-figure mathematical tables (E. Chappell, 1915), logarithms of numbers
+  author: E. Chappell; year: 1915; IA date: 1915; publisher: None
+  IA item: https://archive.org/details/FiveFigureMathematicalTables
+  rights field: none on IA
+  basis: printed 1915; IA item FiveFigureMathematicalTables (user upload), no rights field
+  scanner: None; contributor: None; sponsor: None; scanningcenter: None
+  page records-math_tables-chappell1915-p1: leaf n22 (https://archive.org/details/FiveFigureMathematicalTables/page/n22), N = 12000 to 12499 (rows 1200 to 1249), 9 tests
+  page records-math_tables-chappell1915-p2: leaf n52 (https://archive.org/details/FiveFigureMathematicalTables/page/n52), N = 27000 to 27499 (rows 2700 to 2749), 10 tests
+
+bremiker1887: Dr. C. Bremiker's logarithmisch-trigonometrische Tafeln mit fuenf Decimalstellen (Berlin, Weidmann, 1887)
+  author: Carl Bremiker (ed. Th. Albrecht); year: 1887; IA date: 1887; publisher: Berlin, Weidmann
+  IA item: https://archive.org/details/drcbremlogtrigo00bremrich
+  possible-copyright-status: "NOT_IN_COPYRIGHT"
+  copyright-region: "US"
+  basis: printed 1887; IA possible-copyright-status NOT_IN_COPYRIGHT
+  scanner: rich3; contributor: University of California Libraries; sponsor: University of California Libraries; scanningcenter: rich
+  page records-math_tables-bremiker1887-p1: leaf n126 (https://archive.org/details/drcbremlogtrigo00bremrich/page/n126), 43.50 to 44.00 degrees by 0.01, 8 tests
+  page records-math_tables-bremiker1887-p2: leaf n61 (https://archive.org/details/drcbremlogtrigo00bremrich/page/n61), 11.00 to 11.50 degrees by 0.01, 10 tests
+
+glaisher5m1880: Factor table for the fifth million, containing the least factor of every number not divisible by 2, 3 or 5 between 4,000,000 and 5,000,000 (London, Taylor and Francis, 1880)
+  author: J. W. L. Glaisher; year: 1880; IA date: 1880; publisher: London, Taylor and Francis
+  IA item: https://archive.org/details/cu31924001533326
+  rights field: none on IA
+  basis: printed 1880; IA item cu31924001533326 (Cornell, Kirtas scan), no possible-copyright-status field
+  scanner: Kirtas APT 2400; contributor: Cornell University Library; sponsor: MSN; scanningcenter: None
+  page records-math_tables-glaisher5m1880-p1: leaf n105 (https://archive.org/details/cu31924001533326/page/n105), N = 4782900 to 4791899, 10 tests
+  page records-math_tables-glaisher5m1880-p2: leaf n58 (https://archive.org/details/cu31924001533326/page/n58), N = 4359900 to 4368899, 10 tests
+
+glaisher6m1883: Factor table for the sixth million, containing the least factor of every number not divisible by 2, 3 or 5 between 5,000,000 and 6,000,000 (London, Taylor and Francis, 1883)
+  author: J. W. L. Glaisher; year: 1883; IA date: 1883; publisher: London, Taylor and Francis
+  IA item: https://archive.org/details/cu31924001533573
+  rights field: none on IA
+  basis: printed 1883; IA item cu31924001533573 (Cornell, Kirtas scan), no possible-copyright-status field (a separate volume of the series from the fifth million)
+  scanner: Kirtas APT 2400; contributor: Cornell University Library; sponsor: MSN; scanningcenter: None
+  page records-math_tables-glaisher6m1883-p1: leaf n162 (https://archive.org/details/cu31924001533573/page/n162), N = 5449800 to 5458799, 10 tests
+  page records-math_tables-glaisher6m1883-p2: leaf n197 (https://archive.org/details/cu31924001533573/page/n197), N = 5764800 to 5773799, 8 tests
+
+pearson1914stat: Tables for statisticians and biometricians (Cambridge University Press for the Biometric Laboratory, 1914), Tables III and IV of the probability integral
+  author: Karl Pearson (ed.), Tables for statisticians and biometricians, Part I; year: 1914; IA date: 1914-31]; publisher: [Cambridge, Eng., Printed at the University Press
+  IA item: https://archive.org/details/tablesforstatist00pearrich
+  possible-copyright-status: "NOT_IN_COPYRIGHT"
+  copyright-region: "US"
+  basis: printed 1914; IA possible-copyright-status NOT_IN_COPYRIGHT
+  scanner: rich7; contributor: University of California Libraries; sponsor: MSN; scanningcenter: rich
+  page records-math_tables-pearson1914stat-p1: leaf n98 (https://archive.org/details/tablesforstatist00pearrich/page/n98), Table III, a = .00 to .50, 8 tests
+  page records-math_tables-pearson1914stat-p2: leaf n100 (https://archive.org/details/tablesforstatist00pearrich/page/n100), Table IV, -log F for x = 5 to 500, 11 tests
+
+bremiker1907: Dr. C. Bremikers Tafeln vierstelliger Logarithmen (Berlin, Weidmannsche Buchhandlung, 1907)
+  author: Carl Bremiker; year: 1907; IA date: 1907; publisher: Berlin, Weidmannsche buchhandlung
+  IA item: https://archive.org/details/tafvierstelliger00bremrich
+  possible-copyright-status: "NOT_IN_COPYRIGHT"
+  copyright-region: "US"
+  basis: printed 1907; IA possible-copyright-status NOT_IN_COPYRIGHT
+  scanner: rich3; contributor: University of California Libraries; sponsor: University of California Libraries; scanningcenter: rich
+  page records-math_tables-bremiker1907-p1: leaf n13 (https://archive.org/details/tafvierstelliger00bremrich/page/n13), 3.00 to 3.50 degrees by 0.01, 11 tests
+  page records-math_tables-bremiker1907-p2: leaf n17 (https://archive.org/details/tafvierstelliger00bremrich/page/n17), 5.00 to 5.50 degrees by 0.01, 9 tests
+
+wheeler1875: Logarithm, traverse, and altitude tables (Geographical Surveys West of the 100th Meridian, Washington, Government Printing Office, 1875)
+  author: Geographical Surveys West of the 100th Meridian (U.S.), Wheeler Survey; year: 1875; IA date: 1875; publisher: Washington, Gov't print. off.
+  IA item: https://archive.org/details/agl7255.0001.001.umich.edu
+  rights field: none on IA
+  basis: US Government Printing Office publication of 1875 (US government work; also before 1929); IA item from the University of Michigan (agl7255.0001.001.umich.edu)
+  scanner: None; contributor: University of Michigan; sponsor: University of Michigan; scanningcenter: None
+  page records-math_tables-wheeler1875-p1: leaf n10 (https://archive.org/details/agl7255.0001.001.umich.edu/page/n10), 6 and 7 degrees, minutes 0 to 60, 10 tests
+  page records-math_tables-wheeler1875-p2: leaf n9 (https://archive.org/details/agl7255.0001.001.umich.edu/page/n9), 4 and 5 degrees, minutes 0 to 60, 10 tests
+
+usgs1908: Geographic tables and formulas (U.S. Geological Survey Bulletin, Government Printing Office, Washington, 1908), Table 22 five-place logarithms of circular functions
+  author: Henry Gannett (U.S. Geological Survey); year: 1908; IA date: 1908; publisher: Washington, D. C. : Government Printing Office
+  IA item: https://archive.org/details/cu31924004087379
+  rights field: none on IA
+  basis: U.S. Geological Survey publication printed by the Government Printing Office, 1908 (US government work; also before 1929); IA item cu31924004087379 (Cornell, Kirtas scan)
+  scanner: Kirtas APT 2400; contributor: Cornell University Library; sponsor: MSN; scanningcenter: None
+  page records-math_tables-usgs1908-p1: leaf n184 (https://archive.org/details/cu31924004087379/page/n184), 31 degrees, minutes 0 to 60, 8 tests
+  page records-math_tables-usgs1908-p2: leaf n171 (https://archive.org/details/cu31924004087379/page/n171), 18 degrees, minutes 0 to 60, 10 tests
+
+
+==== Addendum: mathematical tables, part 2 (2026-11-24) ====
+
+Printed mathematical tables: US government works (NBS / Mathematical Tables Project / Federal Works Agency, USGS, GPO, Wheeler Survey) and printings before 1929 (public
+domain in the US by date). Page images come from the Internet Archive (page image https://archive.org/download/<id>/page/n<leaf>.jpg converted to greyscale PNG,
+otherwise unmodified; items scanned by Google are not used). Gold: computed by Datalab with mpmath (60 digits, rounded half-up to the printed places, written in the printed
+layout); no third-party labels. The tests are Datalab's (CC BY 4.0 as the existing function-tables tests). Rights fields below are quoted from
+https://archive.org/metadata/<id> (read 2026-11-24); where IA has no rights field the basis is the printing date / US government authorship stated per book.
+
+bruhns1889: A new manual of logarithms to seven places of decimals (Leipzig, B. Tauchnitz, 1889)
+  author: Carl Bruhns; year: 1889; IA date: 1889; publisher: Leipzig B. Tauchnitz
+  IA item: https://archive.org/details/newmanualoflogar00bruhuoft
+  possible-copyright-status: "NOT_IN_COPYRIGHT"
+  copyright-region: "US"
+  basis: printed 1889; IA possible-copyright-status NOT_IN_COPYRIGHT (Toronto scan)
+  scanner: uoft1; contributor: Gerstein - University of Toronto; sponsor: MSN; scanningcenter: uoft
+  page records-math_tables-bruhns1889-p1: leaf n152 (https://archive.org/details/newmanualoflogar00bruhuoft/page/n152), , 10 tests
+  page records-math_tables-bruhns1889-p2: leaf n102 (https://archive.org/details/newmanualoflogar00bruhuoft/page/n102), , 10 tests
+
+gauss1926: Fuenfstellige vollstaendige logarithmische und trigonometrische Tafeln (Stuttgart, Konrad Wittwer, 1926), logarithms of the natural numbers
+  author: F. G. Gauss (Gustav Gauss), Fuenfstellige vollstaendige logarithmische und trigonometrische Tafeln; year: 1926; IA date: 1926; publisher: Stuttgart : Wittwer
+  IA item: https://archive.org/details/funfstelligevoll00gaus
+  rights field: none on IA
+  basis: printed 1926 (Germany); Gauss tables first published 1870; IA item funfstelligevoll00gaus (scanner scribe3.il), no possible-copyright-status field
+  scanner: scribe3.il.archive.org; contributor: University of Illinois Urbana-Champaign; sponsor: University of Illinois Urbana-Champaign Alternates; scanningcenter: il
+  page records-math_tables-gauss1926-p1: leaf n28 (https://archive.org/details/funfstelligevoll00gaus/page/n28), , 10 tests
+  page records-math_tables-gauss1926-p2: leaf n26 (https://archive.org/details/funfstelligevoll00gaus/page/n26), , 9 tests
+
+hutton1811: Mathematical tables; containing the common, hyperbolic, and logistic logarithms (London, F. C. and J. Rivington, 1811), table I logarithms of all numbers
+  author: Charles Hutton; year: 1811; IA date: 1811; publisher: London, F. C. and Rivington
+  IA item: https://archive.org/details/huttontables00huttrich
+  possible-copyright-status: "NOT_IN_COPYRIGHT"
+  copyright-region: "US"
+  basis: printed 1811; IA possible-copyright-status NOT_IN_COPYRIGHT
+  scanner: rich1; contributor: University of California Libraries; sponsor: MSN; scanningcenter: rich
+  page records-math_tables-hutton1811-p1: leaf n228 (https://archive.org/details/huttontables00huttrich/page/n228), , 9 tests
+  page records-math_tables-hutton1811-p2: leaf n235 (https://archive.org/details/huttontables00huttrich/page/n235), , 9 tests
+
+bauschinger1910: Logarithmisch-trigonometrische Tafeln mit acht Dezimalstellen (Leipzig, W. Engelmann, 1910), logarithms of numbers to eight places
+  author: J. Bauschinger and J. Peters; year: 1910; IA date: 1910; publisher: Leipzig W. Englemann
+  IA item: https://archive.org/details/logarithmischtri01bausuoft
+  possible-copyright-status: "NOT_IN_COPYRIGHT"
+  basis: printed 1910 (Germany, before 1929); IA possible-copyright-status NOT_IN_COPYRIGHT (Toronto scan)
+  scanner: scribe17.toronto.archive.org; contributor: Gerstein - University of Toronto; sponsor: University of Toronto; scanningcenter: uoft
+  page records-math_tables-bauschinger1910-p1: leaf n123 (https://archive.org/details/logarithmischtri01bausuoft/page/n123), , 8 tests
+  page records-math_tables-bauschinger1910-p2: leaf n168 (https://archive.org/details/logarithmischtri01bausuoft/page/n168), , 9 tests
+
+bremiker1905: Bremiker's logarithmisch-trigonometrische Tafeln mit sechs Decimalstellen (Berlin, Nicolaische Verlagsbuchhandlung, 1905), logarithms of numbers
+  author: Carl Bremiker (ed. Th. Albrecht); year: 1905; IA date: 1905?; publisher: Berlin, Nicolaische Verlagsbuchh., R. Stricker
+  IA item: https://archive.org/details/bremikerslogarit00albrrich
+  possible-copyright-status: "NOT_IN_COPYRIGHT"
+  copyright-region: "US"
+  basis: printed 1905 (IA date 1905?); IA possible-copyright-status NOT_IN_COPYRIGHT
+  scanner: rich5; contributor: University of California Libraries; sponsor: University of California Libraries; scanningcenter: rich
+  page records-math_tables-bremiker1905-p1: leaf n177 (https://archive.org/details/bremikerslogarit00albrrich/page/n177), , 10 tests
+  page records-math_tables-bremiker1905-p2: leaf n166 (https://archive.org/details/bremikerslogarit00albrrich/page/n166), , 9 tests

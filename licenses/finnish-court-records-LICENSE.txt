@@ -1,0 +1,14 @@
+Finnish Court Records (sub500) — Creative Commons Attribution 4.0 International (CC BY 4.0)
+
+Suite: handwriting_samples (8 pages).
+
+Source: https://zenodo.org/records/3945088 (record license: cc-by-4.0, checked at the Zenodo record API,
+2026-11-17). 500 pages of the Renovated District Court Records (19th century, Swedish) of the National Archives
+of Finland, with line-level transcriptions (human, PAGE XML), "compiled in PAGE compliant XML format by the National
+Archives of Finland and the HTR group of the Pattern Recognition and Human Language Technologies Research Center".
+
+Pages: scans of the National Archives of Finland records of 1850-1871, in the public domain by age; the
+dataset is credited. One page per register volume is used. Images may show one or two document pages. Pages are
+scaled down to at most 2600 pixels on the long side.
+
+Full license text: https://creativecommons.org/licenses/by/4.0/legalcode

@@ -1,0 +1,27 @@
+Project Gutenberg / Distributed Proofreaders LaTeX, with Internet Archive scans — public domain
+
+Suite: math_books (118 pages, 895 tests).
+
+Transcriptions: the LaTeX source of three Project Gutenberg eBooks, produced by the Distributed
+Proofreaders (https://www.pgdp.net):
+- Arthur Latham Baker, Elliptic Functions: An Elementary Text-Book for Students of Mathematics
+  (J. Wiley & Sons, 1890), https://www.gutenberg.org/ebooks/31076
+- G. H. Hardy, A Course of Pure Mathematics, third edition (Cambridge University Press, 1921),
+  https://www.gutenberg.org/ebooks/38769
+- Leonard Eugene Dickson, First Course in the Theory of Equations (J. Wiley & Sons, 1922),
+  https://www.gutenberg.org/ebooks/29785
+The books are in the public domain in the United States (published before 1931); Hardy (died 1947) and
+Dickson (died 1954) are also out of copyright under life plus 70 years. The tests use the transcribed
+mathematics re-expanded to the printed reading, without the Project Gutenberg header, licence or
+trademark (https://www.gutenberg.org/policy/license.html).
+
+Page images: one page each, cut from the same edition's Internet Archive scan:
+- Baker: https://archive.org/details/cu31924062612068 (Cornell University Library, Historical
+  Mathematics Monographs)
+- Hardy: https://archive.org/details/coursepuremath00hardrich (University of California Libraries;
+  Internet Archive rights flag NOT_IN_COPYRIGHT)
+- Dickson: https://archive.org/details/firstcourseinthe00dickiala (University of California Libraries)
+Faithful scans of public-domain books. Each page's eBook, scan and leaf: math_books_pages.csv.
+
+Credit line: Transcriptions by Distributed Proofreaders for Project Gutenberg; scans from the Internet
+Archive (Cornell University Library; University of California Libraries).

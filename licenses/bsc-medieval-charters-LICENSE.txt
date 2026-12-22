@@ -1,0 +1,14 @@
+Medieval notarial charters (Barcelona Supercomputing Center) — Creative Commons Attribution-ShareAlike 4.0 (CC BY-SA 4.0)
+
+Suite: handwriting_samples (5 pages).
+
+Source: https://dataverse.bsc.es/dataset.xhtml?persistentId=perma:BSC/0VB0MC (dataset license: CC BY-SA 4.0,
+checked at the Dataverse API, 2026-11-17). 13th-15th century parchment charters (Latin, some Catalan) with
+line-level expert transcriptions (PAGE XML).
+
+Pages: "The digitized images have been provided by the Arxiu Municipal de Vilassar de Dalt (AMVD), through its
+agreement with the Arxiu dels Marquesos de Santa Maria de Barberà (AMSMB)." The dataset license covers the
+images. Share-alike: the tests on these pages are CC BY-SA 4.0 too, like the Copiste d'un jour pages
+(`htr-united-LICENSE.txt`).
+
+Full license text: https://creativecommons.org/licenses/by-sa/4.0/legalcode

@@ -1,0 +1,265 @@
+US patents, page images and sequence text — USPTO, no copyright restrictions on patent text and drawings
+
+Source: US patents 6,433,142, 6,635,463, 6,730,303 and 6,903,201 (granted 2002-2005).
+Suite: patent_sequences (9 pages, 4 patents).
+
+Terms (USPTO, https://www.uspto.gov/terms-use-uspto-websites, section "Patent information"): "Subject to
+limited exceptions reflected in 37 CFR 1.71(d) & (e) and 1.84(s), the text and drawings of a patent are typically
+not subject to copyright restrictions." Each patent was screened for a 37 CFR 1.71(e) copyright notice and for
+third-party copyright notices (full text searched for "copyright", "1.71", "all rights reserved", "trademark");
+patents carrying such a notice were not used.
+
+Page images: the USPTO page images of each patent (300 dpi raster, no text layer), obtained as the PDF copy served
+by Google Patents (patentimages.storage.googleapis.com/<path>/US<number>.pdf; the paths are in sources.json).
+Google asserts no rights in these copies; the images are of USPTO-published patents.
+
+Gold (the tests' strings): the sequence text of the official USPTO ST.25 sequence file of the same patent, from the
+USPTO Patent Sequence Information Portal, https://seqdata.uspto.gov
+(/viewservice/api/documents/download-all-sequences?documentId=<8-digit number>; file "Us<number>-<date>-SUPP.SEQ").
+It is USPTO's own data under the same terms page. No Google-served text was used as gold. A printed row gets its
+gold from its structural position in the official sequence (row index x residues per row, fixed by the located
+rows of its run); rows the print does not agree with (read independently) are dropped, never corrected.
+
+Tests: our own, released CC0-1.0.
+
+
+==== Addendum: additional patents, part 1 (2026-11-23) ====
+
+Added patents (16), each screened on its Google Patents page text for 'copyright', 'all rights reserved' and '1.71(e)'. Google page text was used only for this screen and to find the PDF link; it is never gold.
+Page images: Google-served patentimages copy of the USPTO page images (path below). Gold: official USPTO PSIPS ST.25 .SEQ
+(seqdata.uspto.gov download-all-sequences?documentId=<8-digit number>). Printed case (upper/lower) of each page is kept in the gold.
+
+  US 6,222,029  B1  24-Apr-01  5` ESTs for secreted proteins expressed in brain
+      https://patentimages.storage.googleapis.com/60/2c/d4/d9c732b6f008b5/US6222029.pdf
+  US 6,355,411  B1  12-Mar-02  Virulence-associated nucleic acid sequences and uses thereof
+      https://patentimages.storage.googleapis.com/4c/4f/54/7747c3566fbb0b/US6355411.pdf
+  US 6,448,043  B1  10-Sep-02  Enterococcus faecalis EF040 and uses therefor
+      https://patentimages.storage.googleapis.com/c0/6b/f3/1e7dfffdd0880b/US6448043.pdf
+  US 6,573,082  B1  03-Jun-03  Streptococcus pneumoniae antigens and vaccines
+      https://patentimages.storage.googleapis.com/05/09/f2/5e3c1e8db79ad4/US6573082.pdf
+  US 6,610,839  B1  26-Aug-03  Promoter for telomerase reverse transcriptase
+      https://patentimages.storage.googleapis.com/bb/71/c5/361b4dfa3e888b/US6610839.pdf
+  US 6,696,561  B1  24-Feb-04  Corynebacterium glutamicum genes encoding proteins involved in membran
+      https://patentimages.storage.googleapis.com/56/18/16/f8da4717627cf7/US6696561.pdf
+  US 6,887,663  B1  03-May-05  Streptococcus pneumoniae SP036 polynucleotides
+      https://patentimages.storage.googleapis.com/d3/2f/5a/a351fdd983362c/US6887663.pdf
+  US 6,892,139  B2  10-May-05  Determining the functions and interactions of proteins by comparative 
+      https://patentimages.storage.googleapis.com/0a/1d/b1/ea4c0edb45f539/US6892139.pdf
+  US 6,936,252  B2  30-Aug-05  Streptococcus pneumoniae proteins and nucleic acid molecules
+      https://patentimages.storage.googleapis.com/ab/fb/ba/25ea8e3cceaeb9/US6936252.pdf
+  US 7,026,116  B1  11-Apr-06  Polymorphisms in the region of the human hemochromatosis gene
+      https://patentimages.storage.googleapis.com/82/f7/08/9f7167511d6afb/US7026116.pdf
+  US 7,030,223  B2  18-Apr-06  Megakaryocyte stimulating factors
+      https://patentimages.storage.googleapis.com/34/f3/c1/f7a960b3dc144b/US7030223.pdf
+  US 7,071,307  B2  04-Jul-06  Nucleic acids and proteins with thioredoxin reductase activity
+      https://patentimages.storage.googleapis.com/9f/6e/61/141ee5ec1bff70/US7071307.pdf
+  US 7,091,315  B1  15-Aug-06  Protein HDPBQ71
+      https://patentimages.storage.googleapis.com/2c/f2/e1/2883e8f2649f87/US7091315.pdf
+  US 7,109,000  B2  19-Sep-06  Proteins and nucleic acids encoding same
+      https://patentimages.storage.googleapis.com/8b/22/d5/78a87a94b8153b/US7109000.pdf
+  US 7,115,727  B2  03-Oct-06  Nucleic acids and corresponding proteins entitled 282P1G3 useful in tr
+      https://patentimages.storage.googleapis.com/4d/4c/0e/4b6080ec148c32/US7115727.pdf
+  US 7,122,345  B2  17-Oct-06  Nucleic acid encoding a NOVX13 polypeptide
+      https://patentimages.storage.googleapis.com/bc/a5/04/f13dfc3f355a03/US7122345.pdf
+
+
+==== Addendum: additional patents, part 2 (2026-11-24) ====
+
+Rights: US patent grants. USPTO terms of use: patent text and drawings are typically not subject to copyright (37 CFR 1.71(d)-(e) lets
+an applicant reserve copyright only by an explicit notice). Each patent's Google Patents page text was screened for 'copyright',
+'all rights reserved' and '1.71(e)'; a patent with a hit was not used. Google page text was used only for this screen, the
+assignee name and the PDF link; it is never gold.
+Page images: Google-served patentimages copy of the USPTO page images (largest embedded image of the PDF page at native resolution,
+greyscale PNG, otherwise unmodified). Gold: official USPTO PSIPS ST.25 .SEQ (download-all-sequences URL per patent), residues of
+one printed row; protein rows written in the printed three-letter format, nucleotide rows in the printed grouping and case.
+Tests are Datalab's (CC BY 4.0).
+
+  US 10,058,574 B2  28-Aug-18  Compositions comprising bacterial strains
+      assignee: CJ Bioscience Inc; notice screen: no hit
+      PDF: https://patentimages.storage.googleapis.com/ef/10/4c/94cfe0ee1cce71/US10058574.pdf
+      SEQ: https://seqdata.uspto.gov/viewservice/api/documents/download-all-sequences?documentId=10058574
+      pages: records-patent_sequences-us10058574-p100 (pdf page 100, nucleotide), records-patent_sequences-us10058574-p101 (pdf page 101, nucleotide)
+  US 10,358,670 B2  23-Jul-19  Production of nucleic acid
+      assignee: Thermo Fisher Scientific Baltics UAB; notice screen: no hit
+      PDF: https://patentimages.storage.googleapis.com/08/c9/b5/826d8f5e283eed/US10358670.pdf
+      SEQ: https://seqdata.uspto.gov/viewservice/api/documents/download-all-sequences?documentId=10358670
+      pages: records-patent_sequences-us10358670-p100 (pdf page 100, nucleotide), records-patent_sequences-us10358670-p102 (pdf page 102, nucleotide)
+  US 10,837,041 B2  17-Nov-20  Production of steviol glycosides in recombinant hosts
+      assignee: Danstar Ferment AG; notice screen: no hit
+      PDF: https://patentimages.storage.googleapis.com/a2/1c/a4/3d1db3c82137d8/US10837041.pdf
+      SEQ: https://seqdata.uspto.gov/viewservice/api/documents/download-all-sequences?documentId=10837041
+      pages: records-patent_sequences-us10837041-p122 (pdf page 122, nucleotide), records-patent_sequences-us10837041-p78 (pdf page 78, nucleotide)
+  US 10,859,566 B2  08-Dec-20  Treatment methods
+      assignee: Ichor Medical Systems Inc; notice screen: no hit
+      PDF: https://patentimages.storage.googleapis.com/07/61/c4/ceff758249a34d/US10859566.pdf
+      SEQ: https://seqdata.uspto.gov/viewservice/api/documents/download-all-sequences?documentId=10859566
+      pages: records-patent_sequences-us10859566-p151 (pdf page 151, nucleotide)
+  US 10,934,559 B2  02-Mar-21  Hypersensitive ABA receptors
+      assignee: University of California, San Diego; notice screen: no hit
+      PDF: https://patentimages.storage.googleapis.com/02/73/77/cd038406386743/US10934559.pdf
+      SEQ: https://seqdata.uspto.gov/viewservice/api/documents/download-all-sequences?documentId=10934559
+      pages: records-patent_sequences-us10934559-p24 (pdf page 24, protein-three-letter)
+  US 10,954,538 B2  23-Mar-21  Enzymatic cyclization of homofarnesylic acid
+      assignee: BASF SE; notice screen: no hit
+      PDF: https://patentimages.storage.googleapis.com/0c/f7/e4/b870c949878942/US10954538.pdf
+      SEQ: https://seqdata.uspto.gov/viewservice/api/documents/download-all-sequences?documentId=10954538
+      pages: records-patent_sequences-us10954538-p21 (pdf page 21, protein-three-letter), records-patent_sequences-us10954538-p22 (pdf page 22, protein-three-letter)
+  US 10,987,387 B2  27-Apr-21  Compositions comprising bacterial strain
+      assignee: 4D Pharma Research Ltd; notice screen: no hit
+      PDF: https://patentimages.storage.googleapis.com/cf/74/91/e0fed284af7570/US10987387.pdf
+      SEQ: https://seqdata.uspto.gov/viewservice/api/documents/download-all-sequences?documentId=10987387
+      pages: records-patent_sequences-us10987387-p35 (pdf page 35, nucleotide)
+  US 11,142,760 B2  12-Oct-21  Compositions and methods for treating hemoglobinopathies
+      assignee: Beam Therapeutics Inc; notice screen: no hit
+      PDF: https://patentimages.storage.googleapis.com/4e/d0/08/ba892941f1a584/US11142760.pdf
+      SEQ: https://seqdata.uspto.gov/viewservice/api/documents/download-all-sequences?documentId=11142760
+      pages: records-patent_sequences-us11142760-p99 (pdf page 99, nucleotide)
+  US 11,155,803 B2  26-Oct-21  Adenosine deaminase base editors and methods of using same to modify a nucleobase in a tar
+      assignee: Beam Therapeutics Inc; notice screen: no hit
+      PDF: https://patentimages.storage.googleapis.com/58/d8/6f/a1cc1fdc284686/US11155803.pdf
+      SEQ: https://seqdata.uspto.gov/viewservice/api/documents/download-all-sequences?documentId=11155803
+      pages: records-patent_sequences-us11155803-p106 (pdf page 106, nucleotide), records-patent_sequences-us11155803-p105 (pdf page 105, nucleotide)
+  US 6,620,922 B1  16-Sep-03  Compositions and methods for the therapy and diagnosis of prostate cancer
+      assignee: Corixa Corp; notice screen: no hit
+      PDF: https://patentimages.storage.googleapis.com/d8/ce/98/0f10f2db9a49f1/US6620922.pdf
+      SEQ: https://seqdata.uspto.gov/viewservice/api/documents/download-all-sequences?documentId=06620922
+      pages: records-patent_sequences-us6620922-p15 (pdf page 15, nucleotide), records-patent_sequences-us6620922-p14 (pdf page 14, nucleotide)
+  US 7,189,507 B2  13-Mar-07  Methods of diagnosis of ovarian cancer, compositions and methods of screening for modulato
+      assignee: AbbVie Biotherapeutics Inc; notice screen: no hit
+      PDF: https://patentimages.storage.googleapis.com/f5/02/7d/3ddc1216ef25b0/US7189507.pdf
+      SEQ: https://seqdata.uspto.gov/viewservice/api/documents/download-all-sequences?documentId=07189507
+      pages: records-patent_sequences-us7189507-p252 (pdf page 252, nucleotide), records-patent_sequences-us7189507-p223 (pdf page 223, nucleotide)
+  US 7,189,549 B2  13-Mar-07  Recombinant polynucleotides encoding pro-geldanamycin producing polyketide synthase and ac
+      assignee: Kosan Biosciences Inc; notice screen: no hit
+      PDF: https://patentimages.storage.googleapis.com/c4/43/dc/e0e8cda2c29d5c/US7189549.pdf
+      SEQ: https://seqdata.uspto.gov/viewservice/api/documents/download-all-sequences?documentId=07189549
+      pages: records-patent_sequences-us7189549-p45 (pdf page 45, nucleotide), records-patent_sequences-us7189549-p43 (pdf page 43, nucleotide)
+  US 7,485,297 B2  03-Feb-09  Method of inhibition of vascular development using an antibody
+      assignee: Takeda Pharmaceutical Co Ltd; notice screen: no hit
+      PDF: https://patentimages.storage.googleapis.com/56/bb/be/e5888d1804a342/US7485297.pdf
+      SEQ: https://seqdata.uspto.gov/viewservice/api/documents/download-all-sequences?documentId=07485297
+      pages: records-patent_sequences-us7485297-p95 (pdf page 95, nucleotide), records-patent_sequences-us7485297-p96 (pdf page 96, nucleotide)
+  US 7,517,971 B1  14-Apr-09  Muteins of human telomerase reverse transcriptase lacking telomerase catalytic activity
+      assignee: University of Colorado Boulder; notice screen: no hit
+      PDF: https://patentimages.storage.googleapis.com/29/cd/c9/8445f571b01873/US7517971.pdf
+      SEQ: https://seqdata.uspto.gov/viewservice/api/documents/download-all-sequences?documentId=07517971
+      pages: records-patent_sequences-us7517971-p56 (pdf page 56, nucleotide)
+  US 7,612,172 B2  03-Nov-09  Nucleic acids and corresponding proteins entitled 282P1G3 useful in treatment and detectio
+      assignee: Agensys Inc; notice screen: no hit
+      PDF: https://patentimages.storage.googleapis.com/27/35/96/25c788612e78ec/US7612172.pdf
+      SEQ: https://seqdata.uspto.gov/viewservice/api/documents/download-all-sequences?documentId=07612172
+      pages: records-patent_sequences-us7612172-p359 (pdf page 359, nucleotide), records-patent_sequences-us7612172-p278 (pdf page 278, nucleotide)
+  US 7,671,190 B2  02-Mar-10  Recombinant polynucleotides encoding pro-geldanamycin producing polyketide synthases and a
+      assignee: Kosan Biosciences Inc; notice screen: no hit
+      PDF: https://patentimages.storage.googleapis.com/44/a6/95/81fbe37439bdbe/US7671190.pdf
+      SEQ: https://seqdata.uspto.gov/viewservice/api/documents/download-all-sequences?documentId=07671190
+      pages: records-patent_sequences-us7671190-p81 (pdf page 81, nucleotide), records-patent_sequences-us7671190-p69 (pdf page 69, nucleotide)
+  US 7,867,712 B2  11-Jan-11  Nucleic acid sequences associated with cell states
+      assignee: Massachusetts Institute of Technology; notice screen: no hit
+      PDF: https://patentimages.storage.googleapis.com/2e/bd/ff/3ac887f1bf160f/US7867712.pdf
+      SEQ: https://seqdata.uspto.gov/viewservice/api/documents/download-all-sequences?documentId=07867712
+      pages: records-patent_sequences-us7867712-p51 (pdf page 51, nucleotide), records-patent_sequences-us7867712-p62 (pdf page 62, nucleotide)
+  US 7,879,544 B2  01-Feb-11  Methods of identifying adipocyte specific genes, the genes identified, and their uses
+      assignee: HMGENE Inc; notice screen: no hit
+      PDF: https://patentimages.storage.googleapis.com/93/28/a8/518cdbb559c0d4/US7879544.pdf
+      SEQ: https://seqdata.uspto.gov/viewservice/api/documents/download-all-sequences?documentId=07879544
+      pages: records-patent_sequences-us7879544-p36 (pdf page 36, nucleotide), records-patent_sequences-us7879544-p32 (pdf page 32, nucleotide)
+  US 7,927,597 B2  19-Apr-11  Methods to inhibit cell growth
+      assignee: Agensys Inc; notice screen: no hit
+      PDF: https://patentimages.storage.googleapis.com/07/53/4b/64d7701f08672b/US7927597.pdf
+      SEQ: https://seqdata.uspto.gov/viewservice/api/documents/download-all-sequences?documentId=07927597
+      pages: records-patent_sequences-us7927597-p386 (pdf page 386, nucleotide), records-patent_sequences-us7927597-p397 (pdf page 397, nucleotide)
+  US 7,947,480 B2  24-May-11  Everninomicin biosynthetic genes
+      assignee: Merck Sharp &amp; Dohme LLC; notice screen: no hit
+      PDF: https://patentimages.storage.googleapis.com/58/85/f7/34b745ea27ea8a/US7947480.pdf
+      SEQ: https://seqdata.uspto.gov/viewservice/api/documents/download-all-sequences?documentId=07947480
+      pages: records-patent_sequences-us7947480-p153 (pdf page 153, protein-three-letter)
+  US 8,192,927 B2  05-Jun-12  Human bind molecules capable of neutralizing influenza virus h5n1 and uses thereof
+      assignee: Janssen Vaccines and Prevention BV; notice screen: no hit
+      PDF: https://patentimages.storage.googleapis.com/bd/59/8a/c2c3a5da4e8420/US8192927.pdf
+      SEQ: https://seqdata.uspto.gov/viewservice/api/documents/download-all-sequences?documentId=08192927
+      pages: records-patent_sequences-us8192927-p85 (pdf page 85, nucleotide), records-patent_sequences-us8192927-p38 (pdf page 38, nucleotide)
+  US 8,222,392 B2  17-Jul-12  Kit for detection of telomerase reverse transcriptase nucleic acids
+      assignee: University of Colorado Boulder; notice screen: no hit
+      PDF: https://patentimages.storage.googleapis.com/5e/da/bd/1b8a56de0933fa/US8222392.pdf
+      SEQ: https://seqdata.uspto.gov/viewservice/api/documents/download-all-sequences?documentId=08222392
+      pages: records-patent_sequences-us8222392-p28 (pdf page 28, nucleotide)
+  US 8,524,872 B2  03-Sep-13  Nucleic acids and corresponding proteins entitled 158P3D2 useful in treatment and detectio
+      assignee: Agensys Inc; notice screen: no hit
+      PDF: https://patentimages.storage.googleapis.com/e1/1d/35/f2fc0d9eddc80f/US8524872.pdf
+      SEQ: https://seqdata.uspto.gov/viewservice/api/documents/download-all-sequences?documentId=08524872
+      pages: records-patent_sequences-us8524872-p300 (pdf page 300, nucleotide), records-patent_sequences-us8524872-p317 (pdf page 317, nucleotide)
+  US 8,709,995 B2  29-Apr-14  Method for eliciting an immune response to human telomerase reverse transcriptase
+      assignee: University of Colorado Boulder; notice screen: no hit
+      PDF: https://patentimages.storage.googleapis.com/21/b8/b7/4252afb985a0c9/US8709995.pdf
+      SEQ: https://seqdata.uspto.gov/viewservice/api/documents/download-all-sequences?documentId=08709995
+      pages: records-patent_sequences-us8709995-p60 (pdf page 60, nucleotide)
+  US 9,631,004 B2  25-Apr-17  Modified FGF-21 polypeptides comprising an internal deletion and uses thereof
+      assignee: Bristol Myers Squibb Co; notice screen: no hit
+      PDF: https://patentimages.storage.googleapis.com/27/63/42/66adab448f896f/US9631004.pdf
+      SEQ: https://seqdata.uspto.gov/viewservice/api/documents/download-all-sequences?documentId=09631004
+      pages: records-patent_sequences-us9631004-p150 (pdf page 150, protein-three-letter)
+  US 9,752,144 B2  05-Sep-17  Inhibitors of MYH7B and uses thereof
+      assignee: Viridian Therapeutics Inc; notice screen: no hit
+      PDF: https://patentimages.storage.googleapis.com/0b/59/12/e596a59d03c0a1/US9752144.pdf
+      SEQ: https://seqdata.uspto.gov/viewservice/api/documents/download-all-sequences?documentId=09752144
+      pages: records-patent_sequences-us9752144-p21 (pdf page 21, nucleotide), records-patent_sequences-us9752144-p19 (pdf page 19, nucleotide)
+  US 9,815,901 B2  14-Nov-17  Treatment of cancer using a CD123 chimeric antigen receptor
+      assignee: Novartis AG; notice screen: no hit
+      PDF: https://patentimages.storage.googleapis.com/9f/db/1f/f8f402454dfe2a/US9815901.pdf
+      SEQ: https://seqdata.uspto.gov/viewservice/api/documents/download-all-sequences?documentId=09815901
+      pages: records-patent_sequences-us9815901-p197 (pdf page 197, nucleotide)
+  US 9,951,348 B2  24-Apr-18  PHI-4 polypeptides and methods for their use
+      assignee: Pioneer Hi-Bred International Inc; notice screen: no hit
+      PDF: https://patentimages.storage.googleapis.com/61/08/12/1a5c5a9cdbe60a/US9951348.pdf
+      SEQ: https://seqdata.uspto.gov/viewservice/api/documents/download-all-sequences?documentId=09951348
+      pages: records-patent_sequences-us9951348-p12 (pdf page 12, protein-three-letter), records-patent_sequences-us9951348-p13 (pdf page 13, protein-three-letter)
+
+
+
+==== Addendum: additional patents, part 3 (2026-11-24) ====
+
+Rights: US patent grants. USPTO terms of use: patent text and drawings are typically not subject to copyright (37 CFR 1.71(d)-(e) lets
+an applicant reserve copyright only by an explicit notice). Each patent's Google Patents page text was screened for 'copyright',
+'all rights reserved' and '1.71(e)'; a patent with a hit was not used. Google page text was used only for this screen, the
+assignee name and the PDF link; it is never gold.
+Page images: Google-served patentimages copy of the USPTO page images (largest embedded image of the PDF page at native resolution,
+greyscale PNG, otherwise unmodified). Gold: official USPTO PSIPS ST.25 .SEQ (download-all-sequences URL per patent), residues of
+one printed row; protein rows written in the printed three-letter format, nucleotide rows in the printed grouping and case.
+Tests are Datalab's (CC BY 4.0).
+
+  US 10,364,450 B2  30-Jul-19  Production of steviol glycoside in recombinant hosts
+      assignee: Danstar Ferment AG; notice screen: no hit
+      PDF: https://patentimages.storage.googleapis.com/b1/af/6e/62529a42837447/US10364450.pdf
+      SEQ: https://seqdata.uspto.gov/viewservice/api/documents/download-all-sequences?documentId=10364450
+      pages: records-patent_sequences-us10364450-p147 (pdf page 147, nucleotide), records-patent_sequences-us10364450-p143 (pdf page 143, nucleotide)
+  US 10,421,983 B2  24-Sep-19  Production of steviol glycosides in recombinant hosts
+      assignee: Danstar Ferment AG; notice screen: no hit
+      PDF: https://patentimages.storage.googleapis.com/d0/bb/69/91cfe85e1c0e93/US10421983.pdf
+      SEQ: https://seqdata.uspto.gov/viewservice/api/documents/download-all-sequences?documentId=10421983
+      pages: records-patent_sequences-us10421983-p79 (pdf page 79, nucleotide)
+  US 10,493,112 B2  03-Dec-19  Compositions comprising bacterial strains
+      assignee: CJ Bioscience Inc; notice screen: no hit
+      PDF: https://patentimages.storage.googleapis.com/b8/af/d7/eb6434f314e76f/US10493112.pdf
+      SEQ: https://seqdata.uspto.gov/viewservice/api/documents/download-all-sequences?documentId=10493112
+      pages: records-patent_sequences-us10493112-p113 (pdf page 113, nucleotide), records-patent_sequences-us10493112-p114 (pdf page 114, nucleotide)
+  US 7,208,280 B2  24-Apr-07  Nucleic acid and corresponding protein entitled 101P3A41 useful in treatment and detection
+      assignee: Agensys Inc; notice screen: no hit
+      PDF: https://patentimages.storage.googleapis.com/f8/26/74/42f03ccb81a8dc/US7208280.pdf
+      SEQ: https://seqdata.uspto.gov/viewservice/api/documents/download-all-sequences?documentId=07208280
+      pages: records-patent_sequences-us7208280-p155 (pdf page 155, nucleotide)
+  US 7,449,548 B2  11-Nov-08  Nucleic acid and corresponding protein entitled 193P1E1B useful in treatment and detection
+      assignee: Agensys Inc; notice screen: no hit
+      PDF: https://patentimages.storage.googleapis.com/21/e1/fd/46bcbe31931f01/US7449548.pdf
+      SEQ: https://seqdata.uspto.gov/viewservice/api/documents/download-all-sequences?documentId=07449548
+      pages: records-patent_sequences-us7449548-p137 (pdf page 137, nucleotide)
+  US 8,039,000 B2  18-Oct-11  Nucleic acid and corresponding protein entitled 158P3D2 useful in treatment and detection 
+      assignee: Agensys Inc; notice screen: no hit
+      PDF: https://patentimages.storage.googleapis.com/c3/75/a1/b04f701c385bda/US8039000.pdf
+      SEQ: https://seqdata.uspto.gov/viewservice/api/documents/download-all-sequences?documentId=08039000
+      pages: records-patent_sequences-us8039000-p212 (pdf page 212, nucleotide), records-patent_sequences-us8039000-p211 (pdf page 211, nucleotide)
+  US 8,889,644 B2  18-Nov-14  GNAQ targeted dsRNA compositions and methods for inhibiting expression
+      assignee: Alnylam Pharmaceuticals Inc; notice screen: no hit
+      PDF: https://patentimages.storage.googleapis.com/3f/7e/55/d607518dfa42ae/US8889644.pdf
+      SEQ: https://seqdata.uspto.gov/viewservice/api/documents/download-all-sequences?documentId=08889644
+      pages: records-patent_sequences-us8889644-p75 (pdf page 75, nucleotide)

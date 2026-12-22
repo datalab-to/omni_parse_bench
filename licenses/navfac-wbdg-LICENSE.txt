@@ -1,0 +1,31 @@
+NAVFAC standard drawings from the Whole Building Design Guide (WBDG) - United States government works
+
+Source: Naval Facilities Engineering Command (NAVFAC), US Department of Defense, as posted on the Whole Building
+Design Guide "NAVFAC CAD" page, https://legacy.wbdg.org/navy/cad (WBDG is run by the National Institute of
+Building Sciences).
+Suite: tiny_plans (15 sheets, each one page of a drawing set; the single page is unmodified).
+
+Rights basis: the sheets are standard drawings prepared by a US federal agency, marked UNCLASSIFIED and posted
+publicly; works of US federal government employees are in the public domain (17 U.S.C. 105). The files carry no
+copyright notice or distribution limit. The WBDG site footer reads "(c) National Institute of Building Sciences.
+All rights reserved", which we take to cover the site's own content, not these drawings; WBDG's terms page could
+not be read (client-rendered). We use the sheets to test document parsing, not for their engineering content. If
+NAVFAC or NIBS objects, we will remove them. Source: Naval Facilities Engineering Command.
+
+Items (all downloaded from https://legacy.wbdg.org/NAVFAC/NAVCAD/):
+- Fuel Pier - NAVFAC Drawings 10009724 through 10009734 (11/01/2020): FuelPier_NAVFAC10009724-10009734.pdf;
+  sheets 2, 4, 6, 8, 10 (single-page PDFs, real text layer).
+- NFSD Universal Composite Submarine Camel Drawings (GEN. 2, REV C) (04/26/2018):
+  universal_sub_camel_dwg_gen2_revc.pdf; sheets 2, 5, 7 (single-page PDFs, real text layer).
+- NFSD Brows and Platforms Standard Drawings (06/24/2015): nsfd_brows_platforms_sd.pdf; sheets 3, 12, 25, 38
+  (vector-outlined, no text layer; the page is the 2000 px render PNG).
+- Electrical Details (For Magazines Not Covered by Update Standard Drawings) (09/01/2014):
+  navy_magazine_details.pdf; sheets 3, 11, 18 (vector-outlined, no text layer; the page is the 2000 px PNG).
+
+Rights basis (checked 2026-11-20): the drawings are works of the US Navy (NAVFAC), not subject to copyright in the US (17 U.S.C. 105). The WBDG disclaimer page returns 404 and the item page (https://legacy.wbdg.org/navy/cad) carries no distribution restriction; the site footer '(c) National Institute of Building Sciences. All rights reserved.' covers the website, not the hosted government drawings. Drawings are marked UNCLASSIFIED.
+- NFSD Attack Submarine Camels Standard Drawings (05/01/2008), NAVFAC drawings 10400031 to 10400035: nfsd2.zip from
+  https://legacy.wbdg.org/NAVFAC/NAVCAD/nfsd2.zip; sheets S-001 (1 of 5) and S-301 (3 of 5) (single-page PDFs, vector-outlined,
+  no text layer; the page is the 150 dpi render PNG).
+- NFSD Submarine Brow Drawings (07/07/2008), NAVFAC drawings 7498187 through 7498194: nfsd_subbrow.zip from
+  https://legacy.wbdg.org/NAVFAC/NAVCAD/nfsd_subbrow.zip; sheets S1 (7498187, 1 of 8) and S3 (7498189, 3 of 8)
+  (single-page PDFs, vector-outlined, no text layer; the page is the 150 dpi render PNG).

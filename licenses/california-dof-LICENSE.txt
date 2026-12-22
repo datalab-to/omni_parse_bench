@@ -1,0 +1,5 @@
+California Department of Finance publications: public domain
+
+Source: California Department of Finance (E-1 population estimates, July population estimates). Suite covered: numbers_gov. Pages are listed in numbers_gov_2_pages.csv.
+
+Conditions of use (https://dof.ca.gov/conditions-of-use/, checked 2026-11-17): "In general, information presented on this website, unless otherwise indicated, is considered in the public domain. It may be distributed or copied as permitted by law." Credit: California Department of Finance. Tests: Datalab's, CC BY 4.0.

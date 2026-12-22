@@ -1,0 +1,117 @@
+Gold from USGS NWIS daily values.
+
+Pages: one page image per row, the native embedded scan (400 ppi, bilevel JBIG2/CCITT) of the PDF served by the USGS Publications
+Warehouse at https://pubs.usgs.gov/wsp/<NNNN>/report.pdf, extracted with pdfimages and saved as greyscale PNG, otherwise unmodified.
+One document per Water-Supply Paper (volume). The PDFs are the USGS's own digitisation (no third-party scanner, library stamp only
+on some title pages, e.g. 'U.S. Geol. Survey ... Iowa City'); no Internet Archive / Google scan is used.
+Rights: works of the U.S. Geological Survey, an agency of the U.S. Government, prepared by its officers in their official duties;
+not subject to copyright in the U.S. (17 U.S.C. 105). USGS policy (usgs.gov 'Copyrights and Credits'): "USGS-authored or produced
+data and information are considered to be in the U.S. public domain". No page used carries a copyright notice; all were published
+1907-1928 (so also public domain by age in the U.S.). Pubs Warehouse metadata has no rights field; the basis above is the publisher's.
+Cooperator credits printed on some pages (state agencies, power companies 'furnished the records') do not create copyright in the data.
+
+  WSP 213  The surface water supply of California, 1906, with a section on ground-water levels in southern California (Great Basin and Pacific Ocean drainages in California and lower Colorado River drainage)  (published 1907)
+      https://pubs.usgs.gov/publication/wsp213   PDF https://pubs.usgs.gov/wsp/0213/report.pdf
+      records-usgs_water_supply-wsp0213-p1  PDF page 26  stations: Colorado River at Yitma, Ariz. = NWIS 09521000
+  WSP 241  Surface water supply of the United States, 1907-8, Part I. North Atlantic Coast  (published 1910)
+      https://pubs.usgs.gov/publication/wsp241   PDF https://pubs.usgs.gov/wsp/0241/report.pdf
+      records-usgs_water_supply-wsp0241-p1  PDF page 96  stations: Kennebec River at Waterville, Me. = NWIS 01048500
+  WSP 265  Surface water supply of the United States, 1909, Part V, Hudson Bay and upper Mississippi River basin  (published 1911)
+      https://pubs.usgs.gov/publication/wsp265   PDF https://pubs.usgs.gov/wsp/0265/report.pdf
+      records-usgs_water_supply-wsp0265-p1  PDF page 51  stations: Ottertail River near Fergus Falls, Minn. = NWIS 05030500
+  WSP 271  Surface water supply of the United States, 1909 : Part 11. California  (published 1911)
+      https://pubs.usgs.gov/publication/wsp271   PDF https://pubs.usgs.gov/wsp/0271/report.pdf
+      records-usgs_water_supply-wsp0271-p1  PDF page 168  stations: Cache Creek near Yolo, Cal. = NWIS 11452500
+      records-usgs_water_supply-wsp0271-p2  PDF page 213  stations: Modesto canal near Lagrange, Cal. = NWIS 11289000
+  WSP 282  Surface water supply of the United States, 1910, Part II, South Atlantic slope and eastern Gulf of Mexico basins  (published 1912)
+      https://pubs.usgs.gov/publication/wsp282   PDF https://pubs.usgs.gov/wsp/0282/report.pdf
+      records-usgs_water_supply-wsp0282-p1  PDF page 73  stations: Flint River at Albany, Ga. = NWIS 02352500
+      records-usgs_water_supply-wsp0282-p2  PDF page 53  stations: Ocmulgee River near Jackson, Ga. = NWIS 02210500
+  WSP 285  Surface water supply of the United States, 1910, Part V, Hudson Bay and upper Mississippi River basin  (published 1912)
+      https://pubs.usgs.gov/publication/wsp285   PDF https://pubs.usgs.gov/wsp/0285/report.pdf
+      records-usgs_water_supply-wsp0285-p1  PDF page 94  stations: Big Fork River at Big Falls, Minn. = NWIS 05132000
+      records-usgs_water_supply-wsp0285-p2  PDF page 284  stations: South Fork of Sangamon River near Taylorville, III. = NWIS 05575000
+  WSP 307  Surface water supply of the United States, 1911 : Part 7, Lower Mississippi River basin  (published 1913)
+      https://pubs.usgs.gov/publication/wsp307   PDF https://pubs.usgs.gov/wsp/0307/report.pdf
+      records-usgs_water_supply-wsp0307-p1  PDF page 42  stations: Chalk Creek near St. Elmo, Colo. = NWIS 07090500
+      records-usgs_water_supply-wsp0307-p2  PDF page 34  stations: Arkansas River at Holly, Colo. = NWIS 07135500
+  WSP 326  Surface water supply of the United States, 1912, Part VI, Missouri River basin  (published 1914)
+      https://pubs.usgs.gov/publication/wsp326   PDF https://pubs.usgs.gov/wsp/0326/report.pdf
+      records-usgs_water_supply-wsp0326-p1  PDF page 261  stations: North Platte River at North Platte, Nebr. = NWIS 06693000
+      records-usgs_water_supply-wsp0326-p2  PDF page 35  stations: Bighole River near Dewey, Mont. = NWIS 06025000
+  WSP 327  Surface water supply of the United States, 1912, Part VII, Lower Mississippi River basin  (published 1914)
+      https://pubs.usgs.gov/publication/wsp327   PDF https://pubs.usgs.gov/wsp/0327/report.pdf
+      records-usgs_water_supply-wsp0327-p1  PDF page 43  stations: South Fork of Arkansas River at Poncha, Colo. = NWIS 07092000
+      records-usgs_water_supply-wsp0327-p2  PDF page 56  stations: Canadian River at Logan, N. Mex. = NWIS 07227000
+  WSP 354  Surface water supply of the United States, 1913, Part IV, St. Lawrence River basin  (published 1915)
+      https://pubs.usgs.gov/publication/wsp354   PDF https://pubs.usgs.gov/wsp/0354/report.pdf
+      records-usgs_water_supply-wsp0354-p1  PDF page 82  stations: Black River near Boonville, N. Y: = NWIS 04252500
+      records-usgs_water_supply-wsp0354-p2  PDF page 28  stations: Cloquet River at Independence, Minn. = NWIS 04023000
+  WSP 356  Surface water supply of the United States, 1913, Part VI, Missouri River basin  (published 1915)
+      https://pubs.usgs.gov/publication/wsp356   PDF https://pubs.usgs.gov/wsp/0356/report.pdf
+      records-usgs_water_supply-wsp0356-p1  PDF page 238  stations: Laramie River near Jelm, Wyo. = NWIS 06658500
+      records-usgs_water_supply-wsp0356-p2  PDF page 123  stations: Milk River at Malta, Mont. = NWIS 06155500
+  WSP 381  Surface water supply of the United States, 1914, Part I, North Atlantic slope basins  (published 1916)
+      https://pubs.usgs.gov/publication/wsp381   PDF https://pubs.usgs.gov/wsp/0381/report.pdf
+      records-usgs_water_supply-wsp0381-p1  PDF page 100  stations: Quaboag River at West Brimfield, Mass., - = NWIS 01176000
+      records-usgs_water_supply-wsp0381-p2  PDF page 188  stations: Monocacy River near Frederick', Md. = NWIS 01642000
+  WSP 388  Surface water supply of the United States, 1914, Part VIII, Western Gulf of Mexico basins  (published 1916)
+      https://pubs.usgs.gov/publication/wsp388   PDF https://pubs.usgs.gov/wsp/0388/report.pdf
+      records-usgs_water_supply-wsp0388-p1  PDF page 96  stations: Pecos River near Guadalupe, N. Mex. = NWIS 08384500
+      records-usgs_water_supply-wsp0388-p2  PDF page 67  stations: Chama River near Chamita, N. Mex. = NWIS 08290000
+  WSP 389  Surface water supply of the United States, 1914, Part IX, Colorado River basin  (published 1916)
+      https://pubs.usgs.gov/publication/wsp389   PDF https://pubs.usgs.gov/wsp/0389/report.pdf
+      records-usgs_water_supply-wsp0389-p1  PDF page 145  stations: Muddy River wear Moapa, Nev. = NWIS 09416000
+  WSP 410  Surface water supply of the United States, 1915 : Part 10, The Great Basin  (published 1918)
+      https://pubs.usgs.gov/publication/wsp410   PDF https://pubs.usgs.gov/wsp/0410/report.pdf
+      records-usgs_water_supply-wsp0410-p1  PDF page 90  stations: Sevier River near Juab, Utah = NWIS 10219000
+      records-usgs_water_supply-wsp0410-p2  PDF page 29  stations: Soda Creek near Soda Springs, Idaho = NWIS 10077000
+  WSP 434  Surface water supply of the United States, 1916, Part IV, St. Lawrence River basin  (published 1917)
+      https://pubs.usgs.gov/publication/wsp434   PDF https://pubs.usgs.gov/wsp/0434/report.pdf
+      records-usgs_water_supply-wsp0434-p1  PDF page 107  stations: Ausable River at Ausable Forks, N. Y. = NWIS 04275500
+      records-usgs_water_supply-wsp0434-p2  PDF page 49  stations: Milwaukee River near Milwaukee, Wis. = NWIS 04087000
+  WSP 463  Surface water supply of the United States, 1917 : Part 12, North Pacific drainage basins ; B. Snake River basin  (published 1922)
+      https://pubs.usgs.gov/publication/wsp463   PDF https://pubs.usgs.gov/wsp/0463/report.pdf
+      records-usgs_water_supply-wsp0463-p1  PDF page 35  stations: Snake River near Twin Falls, Idaho = NWIS 13090500
+      records-usgs_water_supply-wsp0463-p2  PDF page 109  stations: North Side Twin Falls canal at Milner, Idaho = NWIS 13087000
+  WSP 472  Surface water supply of the United States, 1918, Part II, South Atlantic slope and eastern Gulf of Mexico basins  (published 1920)
+      https://pubs.usgs.gov/publication/wsp472   PDF https://pubs.usgs.gov/wsp/0472/report.pdf
+      records-usgs_water_supply-wsp0472-p1  PDF page 37  stations: Chattahoochee River near Norcross, Ga. = NWIS 02335000
+      records-usgs_water_supply-wsp0472-p2  PDF page 51  stations: Coosa River at Childersburg, Ala. = NWIS 02407000
+  WSP 511  Surface water supply of the United States, 1919 - 1920 : Part XI. Pacific slope basins in California  (published 1923)
+      https://pubs.usgs.gov/publication/wsp511   PDF https://pubs.usgs.gov/wsp/0511/report.pdf
+      records-usgs_water_supply-wsp0511-p1  PDF page 411  stations: Sycan River near Beatty, Oreg. = NWIS 11499000
+  WSP 530  Surface water supply of the United States, 1921 : Part 10. The Great Basin  (published 1926)
+      https://pubs.usgs.gov/publication/wsp530   PDF https://pubs.usgs.gov/wsp/0530/report.pdf
+      records-usgs_water_supply-wsp0530-p1  PDF page 29  stations: Bear River near Collinston, Utah = NWIS 10118000
+      records-usgs_water_supply-wsp0530-p2  PDF page 152  stations: Truckee River at Iceland, Calif. = NWIS 10346000
+  WSP 543  Surface water supply of the United States, 1922, Part III, Ohio River basin  (published 1926)
+      https://pubs.usgs.gov/publication/wsp543   PDF https://pubs.usgs.gov/wsp/0543/report.pdf
+      records-usgs_water_supply-wsp0543-p1  PDF page 103  stations: Miami River at Sidney, Ohio = NWIS 03261500
+      records-usgs_water_supply-wsp0543-p2  PDF page 62  stations: Mohican River at Greer, Ohio = NWIS 03136000
+  WSP 561  Surface water supply of the United States, 1923, Part I, North Atlantic slope basins  (published 1925)
+      https://pubs.usgs.gov/publication/wsp561   PDF https://pubs.usgs.gov/wsp/0561/report.pdf
+      records-usgs_water_supply-wsp0561-p1  PDF page 264  stations: Occoquan Creek near Occoquan, Va. = NWIS 01657500
+      records-usgs_water_supply-wsp0561-p2  PDF page 259  stations: Potomac River at Point of Rocks, Md. = NWIS 01638500
+  WSP 565  Surface water supply of the United States, 1923, Part V, Hudson Bay and upper Mississippi River basin  (published 1926)
+      https://pubs.usgs.gov/publication/wsp565   PDF https://pubs.usgs.gov/wsp/0565/report.pdf
+      records-usgs_water_supply-wsp0565-p1  PDF page 116  stations: Iowa River at Wapello, Iowa = NWIS 05465500
+      records-usgs_water_supply-wsp0565-p2  PDF page 124  stations: Skunk River at Coppock, Iowa = NWIS 05473000
+  WSP 583  Surface water supply of the United States, 1924, Part III, Ohio River basin  (published 1927)
+      https://pubs.usgs.gov/publication/wsp583   PDF https://pubs.usgs.gov/wsp/0583/report.pdf
+      records-usgs_water_supply-wsp0583-p1  PDF page 235  stations: North Fork of Holston River near Saltville, Va. = NWIS 03488000
+      records-usgs_water_supply-wsp0583-p2  PDF page 69  stations: Shavers Fork at Parsons, W. Va. = NWIS 03069000
+  WSP 588  Surface water supply of the United States, 1924, Part VIII, Western Gulf of Mexico basins  (published 1928)
+      https://pubs.usgs.gov/publication/wsp588   PDF https://pubs.usgs.gov/wsp/0588/report.pdf
+      records-usgs_water_supply-wsp0588-p1  PDF page 180  stations: Frio River near Derby, Tex. = NWIS 08205500
+      records-usgs_water_supply-wsp0588-p2  PDF page 129  stations: San Saba River near San Saba, Tex. = NWIS 08146000
+
+Gold: U.S. Geological Survey, National Water Information System (NWIS), daily values service
+https://waterservices.usgs.gov/nwis/dv/?sites=<site>&parameterCd=00060&statCd=00003 (daily mean discharge, cubic feet per second),
+only values with an approval code starting 'A' (approved); site catalogue from https://waterservices.usgs.gov/nwis/site/ (dv 00060).
+Accessed 2026-11-24. Cite as: U.S. Geological Survey, 2026, National Water Information System data available on the World Wide Web
+(USGS Water Data for the Nation), accessed 2026-11-24, at https://waterdata.usgs.gov/nwis/ , doi:10.5066/F7P55KJN.
+NWIS data are U.S. public domain (USGS data policy). NWIS stores early records to 3 significant figures (72 printed = 72.0 stored);
+a value is tested only where it is integral and printed with the page's own thousands-comma convention.
+
+Tests (cell strings, headings, anchors) are Datalab's, under CC BY 4.0. Credit: U.S. Geological Survey (Water-Supply Papers and NWIS).

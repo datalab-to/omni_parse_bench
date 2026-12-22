@@ -1,0 +1,8 @@
+UK government statistical publications: Open Government Licence v3.0
+
+Sources: the Office for National Statistics, HM Revenue and Customs, Ministry of Defence, Department for Energy Security and Net Zero, Defra, Department for Business and Trade, Department for Transport, Ministry of Justice, Department for Work and Pensions, Department for Education and the Ministry of Housing, Communities and Local Government. Suite covered: numbers_gov. Each page's publisher, series, title, year, URL and page are in numbers_gov_2_pages.csv.
+
+ONS terms (https://www.ons.gov.uk/help/termsandconditions, checked 2026-11-17): "Most content on this website is subject to Crown copyright protection and is published under the Open Government Licence (OGL)." GOV.UK terms (https://www.gov.uk/help/terms-conditions): "Most content on GOV.UK is subject to Crown copyright protection and is published under the Open Government Licence (OGL)". OGL v3.0 (https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/): "You are free to: copy, publish, distribute and transmit the Information; adapt the Information; exploit the Information commercially and non-commercially". The OGL excludes third-party rights, personal data, and photographs or illustrations licensed by third parties; no such item was found on the pages used. Several departmental PDFs carry the standard line "Where we have identified any third party copyright information you will need to obtain permission from the copyright holders concerned"; no specific third-party item was found. Many HMRC table PDFs carry no licence text themselves; the site terms are relied on.
+
+Attribution: Contains public sector information licensed under the Open Government Licence v3.0.
+Tests: Datalab's, CC BY 4.0.

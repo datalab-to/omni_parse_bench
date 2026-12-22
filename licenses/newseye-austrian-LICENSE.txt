@@ -1,0 +1,15 @@
+NewsEye / READ, Austrian newspapers — CC BY 4.0
+
+Source: https://doi.org/10.5281/zenodo.3387369
+Suite: newspapers (10 pages).
+
+NewsEye / READ OCR training dataset from Austrian Newspapers (19th C.). Page images provided by the
+Austrian National Library (ONB); transcriptions produced with Transkribus in the NewsEye and READ
+projects. License: https://creativecommons.org/licenses/by/4.0/. Changes: ten pages selected;
+transcriptions turned into tests, some corrected by a reviewer; images re-encoded as PNG.
+
+Credit line: NewsEye / READ OCR training dataset from Austrian Newspapers (19th C.), Zenodo,
+https://doi.org/10.5281/zenodo.3387369; images Austrian National Library (ONB).
+
+Checked 2026-11-16: https://zenodo.org/api/records/3387369
+Owner metadata license: cc-by-4.0; record updated 2020-01-24T19:24:52.897602+00:00.

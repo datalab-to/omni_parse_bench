@@ -1,0 +1,11 @@
+DOL EBSA forms (United States) - statute
+
+Source: https://www.law.cornell.edu/uscode/text/17/105
+Producer: DOL EBSA
+Basis: statute (confidence: high)
+Evidence: 17 USC 105(a) (read at https://www.law.cornell.edu/uscode/text/17/105): "Copyright protection under this title is not available for any work of the United States Government". 17 USC 101 defines it: "a work prepared by an officer or employee of the United States Government as part of that person's official duties". Form authored by a federal agency.
+Statute: 17 USC 105(a)
+Attribution: 
+Checked on: 2026-12-03
+Suites: forms_filled (v2; pages filled by us, synthetic values on the official blank forms).
+Forms used: https://www.dol.gov/sites/dolgov/files/ebsa/employers-and-advisers/plan-administration-and-compliance/reporting-and-filing/form-5500/2025-schedule-a.pdf; https://www.dol.gov/sites/dolgov/files/ebsa/employers-and-advisers/plan-administration-and-compliance/reporting-and-filing/form-5500/2025-schedule-c.pdf; https://www.dol.gov/sites/dolgov/files/ebsa/employers-and-advisers/plan-administration-and-compliance/reporting-and-filing/form-5500/2025-schedule-h.pdf; https://www.dol.gov/sites/dolgov/files/ebsa/employers-and-advisers/plan-administration-and-compliance/reporting-and-filing/form-5500/2025-schedule-r.pdf; https://www.dol.gov/sites/dolgov/files/ebsa/employers-and-advisers/plan-administration-and-compliance/reporting-and-filing/form-5500/2025-schedule-sb.pdf

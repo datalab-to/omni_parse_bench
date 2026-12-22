@@ -1,0 +1,21 @@
+Språkbanken, Swedish newspapers — CC BY 4.0 (transcriptions); images free of copyright
+
+Source: https://doi.org/10.23695/9bnq-xc71 and https://doi.org/10.23695/6kg4-8h62
+Suite: newspapers (10 pages, all printed in 1875 or earlier).
+
+Språkbanken (2020), Swedish newspapers 1818–1870, and Språkbanken (2022), Swedish newspapers
+1871–1906; enriched and distributed by Språkbanken Text, University of Gothenburg; digitised at
+Kungliga biblioteket (KB). Transcriptions: CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/). Images: KB's terms
+(https://tidningar.kb.se/om-tjansten/anvandningsvillkor-och-upphovsratt, retrieved 2026-10-07):
+"Tidningar som är äldre än 150 år bedöms vara helt fria från upphovsrätt och kan därför användas
+helt fritt." (Newspapers older than 150 years are judged entirely free of copyright and can be used
+entirely freely.)
+
+Credit line: Språkbanken Text, University of Gothenburg; digitised by Kungliga biblioteket.
+Reference: Dannélls, Johansson, Björk (2019), Evaluation and refinement of an enhanced OCR process
+for mass digitisation, DHN 2019.
+
+Checked 2026-11-16 at both DOI-linked Språkbanken resource pages (CC-BY-4.0)
+and the KB image terms linked above (older than 150 years). All ten selected issues are dated
+1819–1875, with the latest 1875-09-14; each is now more than 150 years old.

@@ -1,0 +1,23 @@
+M-POPP datasets — Creative Commons Attribution 4.0 International (CC BY 4.0)
+
+Suite: handwriting_samples (14 pages).
+
+Source: https://zenodo.org/records/10980636 (record license: cc-by-4.0, checked at the Zenodo record API,
+2026-11-17). Marriage records of the population of Paris (EXO-POPP project), 1880-1940: single-page images cut
+from the original double-page scans, with page-level transcriptions (human). Pages taken from the test and
+validation splits, one per register volume.
+
+Pages: the scans are civil-status registers held by the Archives de Paris and the archives départementales of
+Hauts-de-Seine, Seine-Saint-Denis and Val-de-Marne, published with the dataset under CC BY 4.0. The record
+states no separate license for the scans, and we found no separate reuse statement from the archives; we
+credit the source here. Registers dated after 1929 are not public domain by age; we rely on the dataset's
+license (French civil-status acts become publicly communicable after 75 years; not verified here).
+
+Transcriptions: the entity tags of the dataset are removed; the tests quote 20-50 character spans of the
+plain text.
+
+Citation: M-POPP datasets, Zenodo record 10980636; "End-to-end information extraction in handwritten
+documents: Understanding Paris marriage records from 1880 to 1940", ICDAR 2024, https://arxiv.org/abs/2404.19329
+(authors as listed on the Zenodo record).
+
+Full license text: https://creativecommons.org/licenses/by/4.0/legalcode

@@ -1,0 +1,17 @@
+NorHand v3 — Creative Commons Attribution 4.0 International (CC BY 4.0)
+
+Suite: handwriting_samples (12 pages).
+
+Source: https://zenodo.org/records/10255840 (record license: cc-by-4.0, checked at the Zenodo record API,
+2026-11-17). Norwegian letters and diaries of the 19th and early 20th century with line-level transcriptions
+(human, PAGE XML). Pages taken from the test and validation splits.
+
+Pages: scans of the National Library of Norway (Nasjonalbiblioteket, Digimanus collection). Only documents
+dated before 1929 in the dataset's metadata are used, which are in the public domain by age; each is
+credited to the library's item (https://www.nb.no/items/URN:NBN:no-nb_digimanus_<id>) and one page per
+document is used. Pages are scaled down to at most 2600 pixels on the long side.
+
+Citation: NorHand v3, Dataset for Handwritten Text Recognition in Norwegian, Zenodo record 10255840 (authors as
+listed on the record).
+
+Full license text: https://creativecommons.org/licenses/by/4.0/legalcode

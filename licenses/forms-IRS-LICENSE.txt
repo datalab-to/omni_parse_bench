@@ -1,0 +1,11 @@
+IRS forms (United States) - statute
+
+Source: https://www.law.cornell.edu/uscode/text/17/105
+Producer: IRS
+Basis: statute (confidence: high)
+Evidence: 17 USC 105(a) (read at https://www.law.cornell.edu/uscode/text/17/105): "Copyright protection under this title is not available for any work of the United States Government". 17 USC 101 defines it: "a work prepared by an officer or employee of the United States Government as part of that person's official duties". Form authored by a federal agency.
+Statute: 17 USC 105(a)
+Attribution: 
+Checked on: 2026-12-03
+Suites: forms_filled (v2; pages filled by us, synthetic values on the official blank forms).
+Forms used: https://www.irs.gov/pub/irs-pdf/f1040.pdf; https://www.irs.gov/pub/irs-pdf/f1040sc.pdf; https://www.irs.gov/pub/irs-pdf/f1040sp.pdf; https://www.irs.gov/pub/irs-pdf/f1065.pdf; https://www.irs.gov/pub/irs-pdf/f1099nec.pdf; https://www.irs.gov/pub/irs-pdf/f1120.pdf; https://www.irs.gov/pub/irs-pdf/f2553.pdf; https://www.irs.gov/pub/irs-pdf/f2848.pdf; https://www.irs.gov/pub/irs-pdf/f8283.pdf; https://www.irs.gov/pub/irs-pdf/f8821.pdf; https://www.irs.gov/pub/irs-pdf/f8822.pdf; https://www.irs.gov/pub/irs-pdf/f8949.pdf; https://www.irs.gov/pub/irs-pdf/f941.pdf; https://www.irs.gov/pub/irs-pdf/f9465.pdf; https://www.irs.gov/pub/irs-pdf/fss4.pdf; https://www.irs.gov/pub/irs-pdf/fw2.pdf; https://www.irs.gov/pub/irs-pdf/fw7.pdf; https://www.irs.gov/pub/irs-pdf/fw9.pdf; https://www.irs.gov/pub/irs-pdf/fw9sp.pdf

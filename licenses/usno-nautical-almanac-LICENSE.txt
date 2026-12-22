@@ -1,0 +1,32 @@
+The American Nautical Almanac — U.S. Naval Observatory (Nautical Almanac Office), United States government work
+
+Pages: daily pages of 'The American Nautical Almanac' for the years 1951, 1953, 1954, 1955, 1956, prepared by the Nautical Almanac Office,
+United States Naval Observatory, printed by the U.S. Government Printing Office ('For sale by the Superintendent of Documents'; title page).
+IA page image https://archive.org/download/<id>/page/n<N>.jpg converted to greyscale PNG (grey levels quantised to 32 to stay under 2.5 MB),
+otherwise unmodified. One document per annual volume, two pages per volume.
+Rights: the IA items carry no rights / licenseurl / possible-copyright-status field (read at archive.org/metadata/<id> on 2026-11-24).
+Basis for public-domain: work of the United States Government (U.S. Naval Observatory), 17 U.S.C. 105; no copyright notice on the pages.
+Scans: Internet Archive (scanning centre cebu), collections pub_astronomical-almanac, noaa, noaa-hawaii, democracys-library, periodicals.
+
+Gold: computed (Skyfield 1.55 + JPL DE421; Yale Bright Star Catalogue 5th ed. for stars). No text is copied from another source.
+
+  american-nautical-almanac_1951  The American Nautical Almanac 1951  https://archive.org/details/american-nautical-almanac_1951
+      rights field: (none); publisher per title page: United States Naval Observatory / Government Printing Office
+      records-nautical_almanac-na1951-n35  leaf n35  1951-02-12..1951-02-14  Aries GHA (left page)
+      records-nautical_almanac-na1951-n92  leaf n92  1951-05-07..1951-05-09  Sun GHA/Dec, stars SHA/Dec (right page)
+  american-nautical-almanac_1953  The American Nautical Almanac 1953  https://archive.org/details/american-nautical-almanac_1953
+      rights field: (none); publisher per title page: United States Naval Observatory / Government Printing Office
+      records-nautical_almanac-na1953-n251  leaf n251  1953-12-30..1954-01-01  Aries GHA (left page)
+      records-nautical_almanac-na1953-n160  leaf n160  1953-08-14..1953-08-16  Sun GHA/Dec, stars SHA/Dec (right page)
+  american-nautical-almanac_1954  The American Nautical Almanac 1954  https://archive.org/details/american-nautical-almanac_1954
+      rights field: (none); publisher per title page: United States Naval Observatory / Government Printing Office
+      records-nautical_almanac-na1954-n63  leaf n63  1954-03-29..1954-03-31  Aries GHA (left page)
+      records-nautical_almanac-na1954-n110  leaf n110  1954-06-06..1954-06-08  Sun GHA/Dec, stars SHA/Dec (right page)
+  american-nautical-almanac_1955  The American Nautical Almanac 1955  https://archive.org/details/american-nautical-almanac_1955
+      rights field: (none); publisher per title page: United States Naval Observatory / Government Printing Office
+      records-nautical_almanac-na1955-n141  leaf n141  1955-07-24..1955-07-26  Aries GHA (left page)
+      records-nautical_almanac-na1955-n248  leaf n248  1955-12-30..1956-01-01  Sun GHA/Dec, stars SHA/Dec (right page)
+  american-nautical-almanac_1956  The American Nautical Almanac 1956  https://archive.org/details/american-nautical-almanac_1956
+      rights field: (none); publisher per title page: United States Naval Observatory / Government Printing Office
+      records-nautical_almanac-na1956-n17  leaf n17  1956-01-19..1956-01-21  Aries GHA (left page)
+      records-nautical_almanac-na1956-n152  leaf n152  1956-08-07..1956-08-09  Sun GHA/Dec, stars SHA/Dec (right page)

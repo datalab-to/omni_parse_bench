@@ -1,0 +1,12 @@
+Caltrans Standard Plans (2026 edition) — California Department of Transportation
+
+Source: https://dot.ca.gov/programs/design/ccs-standard-plans-and-standard-specifications (PDF:
+https://dot.ca.gov/-/media/dot-media/programs/design/documents/2026-standard-plans_locked-final-a11y.pdf).
+Suite: tiny_plans (60 sheets, each one page of the book).
+
+Caltrans' conditions of use (https://dot.ca.gov/conditions-of-use) say: "In general, information presented
+on this website, unless otherwise indicated, is considered in the public domain. It may be distributed or
+copied as permitted by law." The page carries a State of California copyright footer and notes that
+Caltrans uses some copyrighted data (such as photographs); the standard plans are Caltrans' own drawings.
+We use them to test document parsing, not for their engineering content. The pages are unmodified single
+pages of the book. If Caltrans objects, we will remove them. Source: California Department of Transportation.
