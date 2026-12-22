@@ -510,42 +510,42 @@ def _sign_blanks(out: list[Cell], tokens: list[Token]) -> None:
     x = 0
     # The one blank between a sign and its number costs 1 (a cell of its own), in both directions
     while x < len(out):
-        t = tokens[out[x].tok]
-        if (
-            t.cls == QTY
-            and len(t.text) > PAIR_SPAN
-            and t.text[0] in SIGNS
-            and is_blank(t.text[1])
-            and t.text[1:].strip()
-            and (x == 0 or out[x - 1].tok != out[x].tok)
-        ):
-            last = x + 1 == len(out) or out[x + 1].tok != out[x].tok
+        tok_i = out[x].tok
+        if x > 0 and out[x - 1].tok == tok_i:
+            x += 1
+            continue
+        t = tokens[tok_i]
+        if t.cls != QTY:
+            x += 1
+            continue
+        txt = t.text
+        if len(txt) <= PAIR_SPAN or (txt.isascii() and " " not in txt):
+            x += 1
+            continue
+        if txt[0] in SIGNS and is_blank(txt[1]) and txt[1:].strip():
+            last = x + 1 == len(out) or out[x + 1].tok != tok_i
             out[x] = out[x]._replace(end=False)
             # its own symbol: no page blank is this one
             out.insert(
                 x + 1,
                 Cell(
-                    SPACE_SYM, CellKind.SPACE, out[x].tok, False, last, False, out[x].group, sign_blank=True
+                    SPACE_SYM, CellKind.SPACE, tok_i, False, last, False, out[x].group, sign_blank=True
                 ),
             )
             x += 1
-        elif (
-            t.cls == QTY
-            and CURRENCY_SPACED_SIGN_RE.match(t.text)
-            and (x == 0 or out[x - 1].tok != out[x].tok)
-        ):
+        elif CURRENCY_SPACED_SIGN_RE.match(txt):
             # `$ − 5`, `USD − 5`: the blank after the sign, before the number, is the same cell
             y = x
-            while y < len(out) and out[y].tok == out[x].tok and out[y].kind not in KIND_NUM_OR_DIGIT:
+            while y < len(out) and out[y].tok == tok_i and out[y].kind not in KIND_NUM_OR_DIGIT:
                 y += 1
-            if y < len(out) and out[y].tok == out[x].tok:
+            if y < len(out) and out[y].tok == tok_i:
                 out[y - 1] = out[y - 1]._replace(end=False) if y - 1 >= x else out[y - 1]
                 out.insert(
                     y,
                     Cell(
                         SPACE_SYM,
                         CellKind.SPACE,
-                        out[x].tok,
+                        tok_i,
                         False,
                         False,
                         False,

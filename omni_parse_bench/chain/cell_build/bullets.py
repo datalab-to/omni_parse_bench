@@ -11,6 +11,23 @@ import copy
 from collections.abc import Callable
 
 from omni_parse_bench.reading.reader import BULLET, Token
+from .cell import Cell
+
+_tuple_new = tuple.__new__
+assert len(Cell._fields) == 35 and Cell._fields[2] == "tok"
+
+
+def _with_tok(c: Cell, tok: int) -> Cell:
+    return _tuple_new(
+        Cell,
+        (
+            c[0], c[1], tok, c[3], c[4], c[5], c[6],
+            c[7], c[8], c[9], c[10], c[11], c[12], c[13],
+            c[14], c[15], c[16], c[17], c[18], c[19], c[20],
+            c[21], c[22], c[23], c[24], c[25], c[26], c[27],
+            c[28], c[29], c[30], c[31], c[32], c[33], c[34],
+        ),
+    )
 
 
 def without(tokens: list[Token]) -> list[Token]:
@@ -28,25 +45,45 @@ def transparent(out: list, tokens: list[Token], run: Callable, only: set[int] | 
     bullet, then write the result back into `out` with the bullet cells where they were (before the first
     cell of a later token). `only` (indices of cells, for a pass that reads just those) is mapped to the view
     and `run` gets it as its third argument."""
-    if not any(tokens[c.tok].cls == BULLET for c in out):
+    first_b = -1
+    for idx_t, t in enumerate(tokens):
+        if t.cls == BULLET:
+            first_b = idx_t
+            break
+    if first_b < 0 or not any(tokens[c.tok].cls == BULLET for c in out):
         run(out, tokens, only)
         return
-    keep_tok = [j for j, t in enumerate(tokens) if t.cls != BULLET]
-    new_of = {j: n for n, j in enumerate(keep_tok)}
-    bullets = [c for c in out if tokens[c.tok].cls == BULLET]
-    where = [x for x, c in enumerate(out) if tokens[c.tok].cls != BULLET]
-    view = [out[x]._replace(tok=new_of[out[x].tok]) for x in where]
-    index = {x: n for n, x in enumerate(where)}
-    view_only = None if only is None else {index[x] for x in only if x in index}
-    run(view, without(tokens), view_only)
-    merged = [c._replace(tok=keep_tok[c.tok]) for c in view]
+    n_tok = len(tokens)
+    keep_tok: list[int] = []
+    new_of = [-1] * n_tok
+    for j, t in enumerate(tokens):
+        if t.cls != BULLET:
+            new_of[j] = len(keep_tok)
+            keep_tok.append(j)
+    bullets: list = []
+    view: list = []
+    view_only: set[int] | None = set() if only is not None else None
+    for x, c in enumerate(out):
+        nt = new_of[c.tok]
+        if nt < 0:
+            bullets.append(c)
+        else:
+            if view_only is not None and x in only:
+                view_only.add(len(view))
+            view.append(c if nt == c.tok else _with_tok(c, nt))
+    view_tokens = copy.copy(tokens)
+    view_tokens[:] = [tokens[j] for j in keep_tok]
+    run(view, view_tokens, view_only)
     rebuilt: list = []
     bi, nb = 0, len(bullets)
-    for m in merged:
-        while bi < nb and bullets[bi].tok < m.tok:
-            rebuilt.append(bullets[bi])
+    append = rebuilt.append
+    for c in view:
+        ot = keep_tok[c.tok]
+        m = c if ot == c.tok else _with_tok(c, ot)
+        while bi < nb and bullets[bi].tok < ot:
+            append(bullets[bi])
             bi += 1
-        rebuilt.append(m)
+        append(m)
     if bi < nb:
         rebuilt.extend(bullets[bi:])
     out[:] = rebuilt

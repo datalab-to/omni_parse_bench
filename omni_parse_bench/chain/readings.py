@@ -400,7 +400,12 @@ def struck_term_signs(tokens: Sequence[Token]) -> set[int]:
 
 
 def droppable_mark(
-    base: list, i: int, key: frozenset = frozenset(), *, token: Token | None = None
+    base: list,
+    i: int,
+    key: frozenset = frozenset(),
+    *,
+    token: Token | None = None,
+    after_idx: int | None = None,
 ) -> bool:
     """Whether the Mark `base[i]` is left out of the mark-free reading: a mark of the page that is no exponent
     (a raised glyph after a letter in the marks reading, the raised digit of a listed unit or of an operand of
@@ -409,9 +414,21 @@ def droppable_mark(
     t = base[i] if token is None else token
     if "marks" in key and set(t.text) <= RAISED:
         return False
-    before_idx = [j for j in range(i) if base[j].cls != SPACE][-3:]
-    before = [base[j] for j in before_idx]
-    after = next((x for x in base[i + 1 :] if x.cls != SPACE), None)
+    nxt = i + 1 if after_idx is None else after_idx
+    n_base = len(base)
+    before_idx: list[int] = []
+    j = i - 1
+    while j >= 0 and len(before_idx) < 3:
+        if base[j].cls != SPACE:
+            before_idx.append(j)
+        j -= 1
+    before_idx.reverse()
+    before = [base[k] for k in before_idx]
+    after = None
+    for k in range(nxt, n_base):
+        if base[k].cls != SPACE:
+            after = base[k]
+            break
     host = before[-1] if before else None
     if len(before) >= 2 and before[-1].cls == WORD and before[-2].cls == SYM:
         op_j = before_idx[-2]
@@ -423,41 +440,43 @@ def droppable_mark(
             and not (op.markup & {"typo_dash", "folded_dash"})
             and op_j > 0
             and base[op_j - 1].cls == SPACE
-            and op_j + 1 < len(base)
+            and op_j + 1 < n_base
             and base[op_j + 1].cls == SPACE
         ):
             return False
     glued_before = host is not None and host.end == t.start and host.cls in (WORD, QTY)
-    glued_after = i + 1 < len(base) and base[i + 1].start == t.end and base[i + 1].cls in (WORD, QTY)
+    glued_after = nxt < n_base and base[nxt].start == t.end and base[nxt].cls in (WORD, QTY)
     if glued_before and host.cls == WORD and ucd.isdigit(host.canon[-1:]) and digit_run([t]):
         return False  # a raised digit run glued after a digit is that digit's exponent (D10), no mark
-    follow = i + 1
+    follow = nxt
+    prev_end = t.end
     digits_only = digit_run([t])
     while (
-        follow < len(base)
-        and base[follow].start == base[follow - 1].end
+        follow < n_base
+        and base[follow].start == prev_end
         and base[follow].cls in (MARK, SYM)
         and (
             base[follow].markup & {"sup", "sub"} or set(base[follow].text) <= RAISED | set("$^_{}0123456789")
         )
     ):
+        prev_end = base[follow].end
         follow += 1  # the glued raised runs after it are one run with it
     if (
         digits_only
-        and follow < len(base)
-        and base[follow].start == base[follow - 1].end
+        and follow < n_base
+        and base[follow].start == prev_end
         and base[follow].cls in (WORD, QTY)
         and ucd.isalnum(base[follow].canon[:1])
         and not base[follow].script
     ):
         return False  # glued before a letter or digit it is that token's own text, no mark at a word's end
-    if glued_before and glued_after and not (host.script or base[i + 1].script):
+    if glued_before and glued_after and not (host.script or base[nxt].script):
         return False  # inside a word: it costs its character (a CJK character is a word of its own)
     if host is not None and host.cls == QTY and after is not None and after.cls == QTY:
         return False  # between two numbers: never joins them
     if not glued_before and host is not None and host.cls in (WORD, QTY) and not t.text.startswith("["):
         return False  # a raised run set off by a blank from its word is a token of its own, no mark (law)
-    if unit_exponent_mark(base, i):
+    if unit_exponent_mark(base, i, token=t):
         return False  # a unit exponent (`3250 m<sup>2</sup>`, `kg/m<sup>2</sup>`) is never a free mark
     return True
 

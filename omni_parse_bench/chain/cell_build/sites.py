@@ -65,6 +65,16 @@ def apply_site_forks(
     if not has_comb and not pm_toks and not unit_of and not markers:
         return out
 
+    other_by_tok: dict[int, list[Cell]] = {}
+    if unit_of and other is not None:
+        for c in other:
+            if c.tok in unit_of:
+                lst = other_by_tok.get(c.tok)
+                if lst is None:
+                    other_by_tok[c.tok] = [c]
+                else:
+                    lst.append(c)
+
     rebuilt: list[Cell] = []
     forks: list[tuple[int, int, int]] = []
     i, n = 0, len(out)
@@ -75,7 +85,7 @@ def apply_site_forks(
             j = i
             while j < n and out[j].tok in unit:
                 j += 1
-            alt = [c for c in other if c.tok in unit]
+            alt = [c for t_id in sorted(unit) for c in other_by_tok.get(t_id, ())]
             if alt and alt != out[i:j]:
                 s0 = len(rebuilt)
                 rebuilt.extend(out[i:j])
@@ -287,7 +297,7 @@ def _droppable_mark_toks(out: list[Cell], tokens: list[Token], droppable_mark) -
                 opt_mark=t.opt_mark,
                 inline_mark=t.inline_mark,
             )
-            if droppable_mark(tokens[:i] + [site_tok] + tokens[j + 1 :], i, frozenset()):
+            if droppable_mark(tokens, i, frozenset(), token=site_tok, after_idx=j + 1):
                 mark_toks.update(range(i, j + 1))
             i = j + 1
             continue

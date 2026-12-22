@@ -69,7 +69,8 @@ class Flags:
         gold: list[Token] | None = None,
         prev_is_j: bool = False,
     ) -> None:
-        self.n = len(b)
+        n_b = len(b)
+        self.n = n_b
         self.out = out
         self.b = b
         self.keep_head = bool(a) and a[0].kind == "j"
@@ -81,10 +82,22 @@ class Flags:
             self.want, self.lead = _gold_marks(a, gold)
         self.after: dict[int, list[str]] = {}
         self.before: dict[int, list[str]] = {}
-        self.last_of_word = [x + 1 == len(b) or b[x + 1].tok != c.tok for x, c in enumerate(b)]
-        self.word_end = [0] * len(b)  # the last cell of the word each cell is in
-        for x in range(len(b) - 1, -1, -1):
-            self.word_end[x] = x if self.last_of_word[x] else self.word_end[x + 1]
+        last_of_word = [False] * n_b
+        word_end = [0] * n_b
+        if n_b:
+            last_of_word[n_b - 1] = True
+            end_x = n_b - 1
+            word_end[end_x] = end_x
+            next_tok = b[end_x].tok
+            for x in range(n_b - 2, -1, -1):
+                cur_tok = b[x].tok
+                if cur_tok != next_tok:
+                    last_of_word[x] = True
+                    end_x = x
+                    next_tok = cur_tok
+                word_end[x] = end_x
+        self.last_of_word = last_of_word
+        self.word_end = word_end
         # Gold words with Marks price blanks beside them as a wholly deleted word pays.
         self.priced = bool(self.want or self.lead)
         self.gold = a if self.priced else []
@@ -102,51 +115,83 @@ class Flags:
             i + 1 == len(self.gold) or self.gold[i + 1].tok != c.tok for i, c in enumerate(self.gold)
         ]
         self.consumed: dict[tuple, int] = {}
-        self.spanning = held is not None
-        self.sigs: dict[tuple, int] = {}
-        self.cell_sig: list[int] = []
-        self.start_ok: list[bool] = []
-        self.marker_ok: list[bool] = []
+        spanning = held is not None
+        self.spanning = spanning
+        sigs: dict[tuple, int] = {}
+        self.sigs = sigs
+        cell_sig = [0] * n_b
+        start_ok = [True] * n_b
+        marker_ok = [True] * n_b
+        self.cell_sig = cell_sig
+        self.start_ok = start_ok
+        self.marker_ok = marker_ok
+        keep_head = self.keep_head
+        keep_either = keep_head or self.keep_tail
         renum_cache: dict[int, bool] = {}
         renum_fn = None
-        if self.keep_head:
+        if keep_head:
             from .search import renumbers_the_marker
 
             head_marker = a[0]
             renum_fn = lambda tok: renumbers_the_marker(head_marker, out, tok)
         seen_non_space = prev_is_j
+        prev_tok = -1
+        t_in_content = False
+        t_is_mark = False
+        t_non_digit_content = False
+        t_is_enum = False
         for x, c in enumerate(b):
-            t = out[c.tok]
+            ctok = c.tok
+            if ctok != prev_tok:
+                prev_tok = ctok
+                t = out[ctok]
+                tcls = t.cls
+                t_in_content = tcls in CONTENT
+                t_is_mark = tcls == MARK
+                t_non_digit_content = t_in_content and not digit_run([t])
+                t_is_enum = "enumerator" in t.markup
             is_j = c.kind == "j"
-            if self.keep_head:
+            if keep_head:
                 mk_ok = True if is_j else not seen_non_space
                 if c.kind != "s":
                     seen_non_space = is_j
-                if t.cls in CONTENT or t.cls == MARK:
-                    nr_ok = renum_cache.get(c.tok)
+                if t_in_content or t_is_mark:
+                    nr_ok = renum_cache.get(ctok)
                     if nr_ok is None:
-                        nr_ok = renum_cache[c.tok] = not renum_fn(c.tok)
+                        nr_ok = renum_cache[ctok] = not renum_fn(ctok)
                 else:
                     nr_ok = True
+                if not mk_ok:
+                    marker_ok[x] = False
             else:
                 mk_ok = True
                 nr_ok = True
+            if spanning:
+                s_ok = self._start_ok(b, x, held)
+                e_ok = self._end_ok(b, x, held)
+                if not s_ok:
+                    start_ok[x] = False
+            else:
+                s_ok = True
+                e_ok = True
             facts = (
                 free_for(PAGE, c),
                 bool(c.optional),
-                t.cls in CONTENT,
-                t.cls == MARK,
-                t.cls in CONTENT and not digit_run([t]),
-                "enumerator" in t.markup,
-                self._start_ok(b, x, held) if self.spanning else True,
-                self._end_ok(b, x, held) if self.spanning else True,
-                is_j if self.keep_head or self.keep_tail else False,
+                t_in_content,
+                t_is_mark,
+                t_non_digit_content,
+                t_is_enum,
+                s_ok,
+                e_ok,
+                is_j if keep_either else False,
                 mk_ok,
                 nr_ok,
             )
-            self.cell_sig.append(self.sigs.setdefault(facts, len(self.sigs)))
-            self.start_ok.append(facts[6])
-            self.marker_ok.append(mk_ok)
+            sid = sigs.get(facts)
+            if sid is None:
+                sid = len(sigs)
+                sigs[facts] = sid
+            cell_sig[x] = sid
         self.facts = list(self.sigs)
         self.codes: dict[tuple, int] = {}
         self.states: list[tuple] = []
