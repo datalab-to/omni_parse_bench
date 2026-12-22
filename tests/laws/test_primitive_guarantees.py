@@ -461,18 +461,11 @@ _PATHOLOGICAL_PAGES = [
 _PATHOLOGICAL_CLAIMS = ["", " ", "a", "a a", _CONTROLS, "7", "-", "$", "\u0301", "x" * 300]
 
 
-@settings(_GENERATED)
-@given(seed=_SEEDS)
-@example(seed=12)
-def test_every_primitive_returns_a_verdict_on_every_input(seed):
-    """Proposition: Every primitive and every verdict rule returns a verdict on every input: a corpus of
-    empty, blank, deeply nested, very long and control-character pages and claims."""
-    rng = random.Random(seed)
-    pages = _PATHOLOGICAL_PAGES + [f"<p>{page}</p>" for _, page in _cases(seed, 40)]
-    for html in pages:
+def _check_primitives_on_page(html, claims):
+    with chain.page_run():
         view = views.html(html)
         out = chain.tokens_of_output(html)
-        for claim in _PATHOLOGICAL_CLAIMS + [rng.choice(_WORDS) for _ in range(3)]:
+        for claim in claims:
             for k in (0, 2):
                 with witness_check(locals()):
                     verdict = text_claims.present(schema.Present(schema.Text(claim, k)), view)[0]
@@ -481,6 +474,26 @@ def test_every_primitive_returns_a_verdict_on_every_input(seed):
                     assert isinstance(len(ops.non_overlapping(windows)), int)
                     order = text_claims.Order(claim, claim, k)
                     assert isinstance(runners.run("order", order, view)[0], bool)
+
+
+def test_every_primitive_returns_a_verdict_on_pathological_inputs():
+    """Proposition: Every primitive and every verdict rule returns a verdict on every pathological input:
+    empty, blank, deeply nested, very long and control-character pages and claims."""
+    claims = _PATHOLOGICAL_CLAIMS + _WORDS[:3]
+    for html in _PATHOLOGICAL_PAGES:
+        _check_primitives_on_page(html, claims)
+
+
+@settings(_GENERATED)
+@given(seed=_SEEDS)
+@example(seed=12)
+def test_every_primitive_returns_a_verdict_on_every_input(seed):
+    """Proposition: Every primitive and every verdict rule returns a verdict on every input: generated pages
+    paired with pathological and plain-word claims."""
+    rng = random.Random(seed)
+    claims = _PATHOLOGICAL_CLAIMS + [rng.choice(_WORDS) for _ in range(3)]
+    for _, page in _cases(seed, 40):
+        _check_primitives_on_page(f"<p>{page}</p>", claims)
 
 
 @settings(_GENERATED)

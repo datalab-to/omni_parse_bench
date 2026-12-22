@@ -10,6 +10,7 @@ import importlib
 from collections.abc import Callable
 from typing import Any, NamedTuple
 
+from omni_parse_bench import chain
 from omni_parse_bench.reading import classes, reader, views
 from omni_parse_bench.scorers.unit_tests import ops, schema
 from omni_parse_bench.scorers.unit_tests.schema import Mark
@@ -25,11 +26,7 @@ def _mod(name: str):
 # --------------------------------------------------------------------------- negative tests and silence
 
 
-def run(test_type: str, params: Any, view: Any) -> Mark:
-    """One test's verdict on its output's view: its runner's, dispatched through the `TYPES` registry.
-    A test that only says what the output must not hold (`absent`, `no_excess_repeats`, `layout_absent`,
-    `max_tables`, `empty_cell_ratio`, `no_block_in_cell`, `alt_text`) passes an output with nothing in it:
-    nothing written is nothing wrong written. See docs/scoring/README.md, "Empty output"."""
+def _dispatch(test_type: str, params: Any, view: Any) -> Mark:
     entry = TYPES.get(test_type)
     if entry is not None and isinstance(params, entry[0]):
         return entry[1](params, view)
@@ -37,6 +34,17 @@ def run(test_type: str, params: Any, view: Any) -> Mark:
         if isinstance(params, cls):
             return runner(params, view)
     raise TypeError(f"no runner for expanded form {type(params).__name__}")
+
+
+def run(test_type: str, params: Any, view: Any) -> Mark:
+    """One test's verdict on its output's view: its runner's, dispatched through the `TYPES` registry.
+    A test that only says what the output must not hold (`absent`, `no_excess_repeats`, `layout_absent`,
+    `max_tables`, `empty_cell_ratio`, `no_block_in_cell`, `alt_text`) passes an output with nothing in it:
+    nothing written is nothing wrong written. See docs/scoring/README.md, "Empty output"."""
+    if chain.page_cache() is None:
+        with chain.page_run():
+            return _dispatch(test_type, params, view)
+    return _dispatch(test_type, params, view)
 
 
 # --------------------------------------------------------------------------- registry
