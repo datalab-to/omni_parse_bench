@@ -275,13 +275,15 @@ class LineEnds:
             full_text = "".join(text for text, _ in line)
             if bullet_box(full_text):
                 lead_parts: list[str] = []
+                box_len = 0  # characters read so far: the box is the first, empty segments count none
                 for text, markup in line:
                     if markup & stop_tags:
                         break
                     lead_parts.append(text)
                     # Once we have ch0 + any trailing blanks + a non-blank, _take_marker needs no more.
-                    if any(not is_blank(c) for c in text[1 if len(lead_parts) == 1 else 0 :]):
+                    if any(not is_blank(c) for c in text[1 if box_len == 0 else 0 :]):
                         break
+                    box_len += len(text)
                 lead = "".join(lead_parts)
                 return self._take_marker(line, fline, lead, 1, f"{BULLETS[0]} ", rline)
         if not itemmarks.may_open_typed_bullet(ch0):

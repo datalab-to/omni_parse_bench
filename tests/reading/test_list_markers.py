@@ -292,3 +292,12 @@ def test_a_bullet_starting_a_paragraph_reads_as_it_does_inline():
     html = "<p>P.O. BOX 2000</p><p>• CORTLAND, NY 13045-0900</p>"
     claim = schema.Text("P.O. BOX 2000 • CORTLAND, NY 13045-0900", 0)
     assert text_claims.found(claim, views.html(html))[0]
+
+
+@pytest.mark.parametrize("lead", ["", '<img src="x">', '<img src="x"><img src="y">'])
+@pytest.mark.parametrize("gap", [" ", "<span> </span>", "<span> </span><span> </span>"])
+def test_a_box_bullet_takes_its_trailing_blanks_whatever_empty_segments_come_before_it(lead, gap):
+    """A box bullet (`■`) is read with the blanks after it, as one marker, whether or not an image or other
+    empty segment opens the line before it: the box is the line's first character, not its first segment."""
+    kinds = [t.cls.value for t in chain.tokens_of_output(f"<p>{lead}■{gap}foo</p>")]
+    assert kinds[:2] == ["Bullet", "Word"], kinds
