@@ -151,8 +151,10 @@ A vendor that releases a new model or version can ask for a rerun: see [Correct 
 
 One suite, `synth_exact`, is synthetic: rendered pages whose text invites a reader to "correct" it (realistic misspellings,
 odd-case codes, archaic spellings, confusable glyphs), so the gold is exact by construction. It holds
-6,697 tests (12% of all tests) on 186 pages, and systems that repair text lose 20 or more points on it. The table gives each
-headline with and without it, so you can see how much a system's rank depends on this one behavior.
+6,697 tests (12% of all tests) on 186 pages, and it separates systems by behavior: almost every system scores well below its own average on it
+(frontier LLMs by 17 to 37 points, open OCR models by 13 to 35, most parsing APIs by 15 to 24), while Datalab's hosted modes
+score slightly above theirs. The table gives each headline with and without it, so you can see how much a system's rank
+depends on this one behavior.
 
 | rank | parser | headline | without `synth_exact` | change | rank without |
 | ---: | --- | ---: | ---: | ---: | ---: |
