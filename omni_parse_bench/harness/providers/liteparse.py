@@ -27,8 +27,8 @@ SUPPORTS = frozenset({"html", "blocks"})
 PACKAGE = "liteparse==2.21.1"
 BACKENDS = frozenset({"tesseract", "ocria-nano", "ocria-nano-1.5"})
 # The row `liteparse-ocria-nano-1.5` is LiteParse's ocria-nano backend with the 1.5 model package, which needs
-# the 2.23 package: its own pin, so that the other rows stay on the package they were run with.
-PACKAGES = {"ocria-nano-1.5": "liteparse==2.23.3"}
+# the 2.26 package: its own pin, so that the other rows stay on the package they were run with.
+PACKAGES = {"ocria-nano-1.5": "liteparse==2.26.0"}
 MODEL_VERSIONS = {"ocria-nano": "1.0", "ocria-nano-1.5": "1.5"}
 
 

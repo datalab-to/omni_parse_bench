@@ -11,6 +11,12 @@ regrade of saved predictions. Each PR used its own set of systems, so the counts
 
 ## [Unreleased]
 
+### Score impact
+- No verdict of a saved run changes. A new run of the `liteparse-ocria-nano-1.5` row scores higher than the published one: 68.1 against 66.3 on dataset v1.1 (measured by the LiteParse maintainers with scorer 1.13.2). The published leaderboard was not regraded.
+
+### Changed
+- The `liteparse-ocria-nano-1.5` row is pinned to LiteParse 2.26.0, which installs the OCRia-nano 1.5.2 models (from 2.23.3 and 1.5.0). The other LiteParse rows stay on 2.21.1.
+
 ## [1.13.2] - 2026-12-22
 
 ### Score impact
