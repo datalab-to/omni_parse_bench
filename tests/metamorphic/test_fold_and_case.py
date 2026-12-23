@@ -1452,3 +1452,42 @@ def test_every_spelling_of_the_tilde_is_one_symbol():
     `$\\sim 1$`."""
     assert not _agree(_TILDE_SAME, True)
     assert not _agree(_TILDE_WRONG, False)
+
+
+def test_nfc_and_nfd_tokenize_identically_across_operators_accents_and_held_glyphs():
+    """NFC and NFD spellings of the same text produce identical token classes, canonical spellings, and sign
+    flags: decomposed negated math operators (`≠2` -> `=\\u03382`), accented words before dashes
+    (`CONFORMITÉ -`, `straně – 4 –`), and words containing held fraction/superscript glyphs (`ÜÊÜá¾`, `é²`).
+    Why it matters for a score: scanning raw NFD before NFC turned `≠2` into `Word('2')`, flipped
+    `left_operand`, merged `– 4` into `Qty('-4')`, and unfolded `¾` inside a word to `3/4`."""
+    from omni_parse_bench.reading import reader
+
+    cases = [
+        "≠2",
+        "1 ≠ 2",
+        "1 ↮ 2",
+        "↚68,550",
+        "CONFORMITÉ - IDENTIFICATION",
+        "straně – 4 –",
+        "větší – 5 –",
+        "αρκετά – 5 –",
+        "hoş – 6 –",
+        "ÜÊÜá¾",
+        "é²",
+        "á1¼",
+    ]
+    for s in cases:
+        nfc = unicodedata.normalize("NFC", s)
+        nfd = unicodedata.normalize("NFD", s)
+        assert nfc != nfd, s
+        tc = reader.tokenize(nfc)
+        td = reader.tokenize(nfd)
+        sc = [(t.cls, t.canon, t.sign_after, t.left_operand) for t in tc]
+        sd = [(t.cls, t.canon, t.sign_after, t.left_operand) for t in td]
+        assert sc == sd, (s, sc, sd)
+
+    # Intentional content sensitivity stays intact (NFKC compatibility forms are NOT folded by NFC).
+    assert [(t.cls.value, t.canon) for t in reader.tokenize("10²")] != [
+        (t.cls.value, t.canon) for t in reader.tokenize("102")
+    ]
+    assert not passes(schema.Present(schema.Text("ℝ", 0)), "<p>R</p>")

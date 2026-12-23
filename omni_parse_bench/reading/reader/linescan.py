@@ -7,6 +7,7 @@ from omni_parse_bench.reading.classes import (
     HYPHEN_MINUS,
     BOX_OPENER,
     CJK_MAGNITUDES,
+    MATH_SPACE_QUAD,
     READER_FULLWIDTH_COMMA_RE,
     READER_FORMAT_COMBINING_CATEGORIES,
     READER_NONSPACING_SPACING_CATEGORIES,
@@ -152,6 +153,62 @@ _SUB_DIGIT_INDEX = {ch: str(idx) for idx, ch in enumerate(SUBSCRIPT_DIGITS)}
 _PAIR = 2
 
 
+def _nfc_mapped(
+    u: str,
+    soft: frozenset[int],
+    opens: frozenset[int],
+    closes: frozenset[int],
+) -> tuple[str, list[int], list[int]] | None:
+    """NFC-compose `u` cluster by cluster without crossing `Scan` edges or `MATH_SPACE_QUAD` (U+2001).
+    Returns `(u_nfc, src, src_end)` mapping each NFC character back to its `[src[i], src_end[i])` span in
+    `u`, or `None` when `u` is already NFC."""
+    if u.isascii():
+        return None
+    if ucd.normalize("NFC", u) == u:
+        return None
+    cuts = sorted(p for p in (soft | opens | closes) if 0 < p < len(u))
+    for i, ch in enumerate(u):
+        if ch == MATH_SPACE_QUAD:
+            if i > 0:
+                cuts.append(i)
+            if i + 1 < len(u):
+                cuts.append(i + 1)
+    cuts = sorted(set(cuts))
+    bounds = [0, *cuts, len(u)]
+    out: list[str] = []
+    src: list[int] = []
+    src_end: list[int] = []
+    changed = False
+    for start, stop in zip(bounds, bounds[1:], strict=False):
+        seg = u[start:stop]
+        if seg == MATH_SPACE_QUAD or seg.isascii():
+            out.append(seg)
+            src.extend(range(start, stop))
+            src_end.extend(range(start + 1, stop + 1))
+            continue
+        for m in ucd.cluster_spans(seg):
+            a, b = m.span()
+            cl = seg[a:b]
+            if cl.isascii():
+                out.append(cl)
+                src.extend(range(start + a, start + b))
+                src_end.extend(range(start + a + 1, start + b + 1))
+                continue
+            cl_nfc = ucd.normalize("NFC", cl)
+            if cl_nfc == cl:
+                out.append(cl)
+                src.extend(range(start + a, start + b))
+                src_end.extend(range(start + a + 1, start + b + 1))
+            else:
+                changed = True
+                out.append(cl_nfc)
+                src.extend([start + a] * len(cl_nfc))
+                src_end.extend([start + b] * len(cl_nfc))
+    if not changed:
+        return None
+    return "".join(out), src, src_end
+
+
 class _LineScan:
     """The scan of one line `u` by `tokenize_line`: the line as the scan reads it (dash and full-width folds
     applied), and the state the phases of the scan share (`mark_end`, `op_end`,
@@ -177,6 +234,7 @@ class _LineScan:
         # an enclosed numeral is the plain number it writes to the scan (`58 ± ③` reads as `58 ± 3`): the line
         # is scanned with each numeral folded, and a token's stretch is mapped back to the raw line
         self.src: list[int] | None = None
+        self.src_end: list[int] | None = None
         self.pad: list[int] = []
         # (the folds below return plain strings: the flagged positions go back on)
         if isinstance(u, Scan):
@@ -193,6 +251,24 @@ class _LineScan:
                 printed = frozenset(e for e, r in enumerate(self.src) if r in printed)
                 no_wrap = frozenset(e for e, r in enumerate(self.src) if r in no_wrap)
                 no_inner = frozenset(e for e, r in enumerate(self.src) if r in no_inner)
+        if (nfc := _nfc_mapped(u, soft, opens, closes)) is not None:
+            u, nfc_src, nfc_end = nfc
+            if self.src is not None:
+                old_src, old_pad = self.src, self.pad
+                self.src = [old_src[r] for r in nfc_src]
+                self.src_end = [old_src[e - 1] + 1 for e in nfc_end]
+                self.pad = [old_pad[r] for r in nfc_src]
+            else:
+                self.src = nfc_src
+                self.src_end = nfc_end
+                self.pad = [0] * len(u)
+            soft, opens, closes = (
+                frozenset(e for e, r in enumerate(nfc_src) if r in held) for held in (soft, opens, closes)
+            )
+            if printed or no_wrap or no_inner:
+                printed = frozenset(e for e, r in enumerate(nfc_src) if r in printed)
+                no_wrap = frozenset(e for e, r in enumerate(nfc_src) if r in no_wrap)
+                no_inner = frozenset(e for e, r in enumerate(nfc_src) if r in no_inner)
         # as written: the dash fold below makes an em dash a `-`, but it never was a line-break hyphen
         self.u0 = Scan(u, soft, opens, closes)
         u = u.translate(_DASH_FOLD)  # one character for one: the stretches of `u` stay where they are
@@ -294,7 +370,12 @@ class _LineScan:
                 # part of the line: it stands at the numeral's edge
                 lo = hi = self.src[lo] + (side > 0)
             else:
-                lo, hi = self.src[lo], self.src[hi - 1] + 1 if hi > lo else self.src[lo]
+                end_src = (
+                    self.src_end[hi - 1]
+                    if self.src_end is not None
+                    else self.src[hi - 1] + 1
+                )
+                lo, hi = self.src[lo], end_src if hi > lo else self.src[lo]
         text = plain(self.orig_u[lo:hi]) if raw is None and cls != SPACE and hi > lo else folded
         if self.opt_spans is not None and raw_lo < self.opt_mark_end:
             self.opt_spans.append((lo, hi))
@@ -767,7 +848,7 @@ class _LineScan:
                 if (
                     prev_k >= 0
                     and is_letter(u[prev_k])
-                    and (self.mk[prev_k] & {"sup", "sub"})
+                    and (self.mk[self.src[prev_k] if self.src is not None else prev_k] & {"sup", "sub"})
                     and all(is_edge(u, x) for x in range(prev_k + 1, i))
                 ):
                     # A raised/lowered digit glyph glued to a baseline digit after a

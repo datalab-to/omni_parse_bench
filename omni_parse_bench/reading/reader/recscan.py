@@ -306,6 +306,8 @@ def sign_flags(
     ):
         return False, False
     sub_u = u[:lo]  # (a tab is a blank, not a line start: chain.md N1)
+    if not sub_u.isascii():
+        sub_u = ucd.normalize("NFC", sub_u)
     # a raised or lowered run is no operand: `operand_before` looks past it (D11)
     left_operand = qtyscan.operand_before(sub_u, len(sub_u))
     pm_value_before = (

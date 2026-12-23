@@ -11,6 +11,15 @@ regrade of saved predictions. Each PR used its own set of systems, so the counts
 
 ## [Unreleased]
 
+### Score impact
+- Pending full saved-run regrade (targets next scorer release `1.13.3`+; released v1.1 verdicts remain frozen).
+- Fixes canonical NFC/NFD equivalence across line tokenization (`linescan.py`), sign operand flags (`recscan.py`), and held-glyph folding (`foldmap.py`). On the full 4,532-page / 57,697-test `FINAL3Z58_public` corpus, NFC↔NFD tokenization divergences drop from **45 → 0** across 9 suites: Korean Hangul currency (`원`, U+C6D0; 18 hits), negated math operators / spacing marks before digits (`≠2`; 1 hit in corpus, 54 Unicode code points), `left_operand` before dashes after accented letters (17 hits across 6 suites + 8 `– N` → `-N` merges in `synth_exact`), and `foldmap._held` on NFD words containing held fraction/superscript glyphs (`ÜÊÜá¾`; 1 hit).
+
+### Fixed
+- `linescan.py`: compose grapheme clusters to NFC before scanning (mapping offsets back to `orig_u` via `src`/`src_end` without crossing `Scan` edges or `MATH_SPACE_QUAD` U+2001, and aligning `mk` reads via `src`).
+- `recscan.py`: NFC-compose `u[:lo]` in `sign_flags` before checking `operand_before` and `value_before_pm`.
+- `foldmap.py`: run `_held` checks on non-ASCII `canon` even when `len(at) != len(canon)` (e.g. NFD raw length differs from NFC `canon` length).
+
 ## [1.13.2] - 2026-12-22
 
 ### Score impact
