@@ -51,6 +51,12 @@ class UnitTests(scorer.Scorer[data.Page, tuple[_tests.Test, ...], Mapping[str, A
     """Omni Parse Bench's scorer: each page's yes/no tests, run against its outputs. A test on an output the
     system didn't produce fails as "no <output> output", so a system with html alone scores 0 on layout.
 
+    `outputs` names the outputs the system can produce, when it can't produce them all (html alone:
+    `("html",)`). A test on any other output is then `unsupported`: neither passed nor failed, left out
+    of every count, and a family it empties is left out of the summary. A run whose headline family is
+    unsupported has no headline (`score` None), as a mean over the rest would rank it against systems
+    graded on more. None, the default, grades every test.
+
     - A page's line in scores.jsonl holds `tests`, `passed` and `ids` (a digest of its test ids, which
       marks a line that carries the digests below), and `per_family` (each family's `tests` and `passed`)
       and the same counts by `per_tag`, `per_test_type`, `per_arg_kind` and `per_derivation`, with an `ids`
@@ -63,6 +69,18 @@ class UnitTests(scorer.Scorer[data.Page, tuple[_tests.Test, ...], Mapping[str, A
     name: ClassVar[str] = "unit_tests"
     headline: ClassVar[str] = "score"
     batch_size: ClassVar[int | None] = None
+    outputs: tuple[str, ...] | None = None
+
+    def __post_init__(self) -> None:
+        if self.outputs is None:
+            return
+        outputs = tuple(self.outputs)
+        if not outputs or not set(outputs) <= set(vocab.OUTPUT_TYPES) or len(set(outputs)) != len(outputs):
+            raise ValueError(
+                f"unit_tests outputs {self.outputs!r}: give the outputs the system can produce, each once, "
+                f"from {list(vocab.OUTPUT_TYPES)}, or None for all"
+            )
+        object.__setattr__(self, "outputs", outputs)
 
     def _read(self, run, rows):
         if type(self) is not UnitTests or self.pool != "process" or self.workers <= 1 or self.cache:
@@ -142,6 +160,9 @@ class UnitTests(scorer.Scorer[data.Page, tuple[_tests.Test, ...], Mapping[str, A
         return pages[0]
 
     def score(self, pred: Mapping[str, Any], tests: Sequence[_tests.Test]) -> scorer.Score:
+        unsupported = [] if self.outputs is None else [t for t in tests if t.output_type not in self.outputs]
+        if unsupported:
+            tests = [t for t in tests if t.output_type in self.outputs]
         vs = compare.score(pred, tests)
         by_id = {t.id: t for t in tests}
         result = {
@@ -161,9 +182,19 @@ class UnitTests(scorer.Scorer[data.Page, tuple[_tests.Test, ...], Mapping[str, A
             )
             for v in vs
         )
+        if self.outputs is not None:
+            result["unsupported"] = dict(
+                collections.Counter(vocab.FAMILIES[t.test_type] for t in unsupported)
+            )
         return scorer.Score(
             result,
-            [_test_line(v, by_id[v.id]) for v in vs],
+            [_test_line(v, by_id[v.id]) for v in vs]
+            + [
+                _test_line(
+                    Verdict(t.id, "unsupported", f"the system doesn't produce {t.output_type} output"), t
+                )
+                for t in unsupported
+            ],
         )
 
     def score_failure(self, tests: Sequence[_tests.Test]) -> scorer.Score:
@@ -182,8 +213,17 @@ class UnitTests(scorer.Scorer[data.Page, tuple[_tests.Test, ...], Mapping[str, A
     def summarize(self, lines: Sequence[Line]) -> dict[str, Any]:
         """`score`, `families` and the slices (`per_tag`, `per_suite`, `per_test_type`, `per_arg_kind`,
         `per_derivation`), over every page's counts, a failed page's from `score_failure`. A line without a
-        slice count or `row.suite` adds nothing to that slice."""
-        return _summary(lines)
+        slice count or `row.suite` adds nothing to that slice. With `outputs`, `unsupported` counts each
+        family's unsupported tests, and `score` is None when a headline family has any."""
+        out = _summary(lines)
+        if self.outputs is not None:
+            counts = collections.Counter()
+            for x in lines:
+                counts.update(x.get("unsupported", {}))
+            out["unsupported"] = dict(sorted(counts.items()))
+            if set(counts) & set(vocab.HEADLINE_FAMILIES):
+                out["score"] = None
+        return out
 
     def check_gold(self, rows: Sequence[data.Page]) -> None:
         """Every page's tests read and checked (`check`), before any call."""

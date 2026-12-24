@@ -69,7 +69,8 @@ In every case the place is `[0.2, 0.2, 0.6, 0.25]`, and the gold column holds th
 ## Why it fails
 
 A system that returns no `blocks` fails every layout test with `no blocks output`; an empty list fails each with
-`no block covers 50% of its place`.
+`no block covers 50% of its place`. A system that can't produce `blocks` at all is graded with
+`outputs: [html]`, and its layout tests are unsupported instead ([the headline](README.md)).
 
 Each reason is the text a failed test records, with `{x}` for text from the page or the gold and `{n}` for a number ([reading a reason](README.md#reading-a-reason)). The rule column links to the section that explains it.
 
