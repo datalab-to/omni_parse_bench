@@ -25,11 +25,18 @@ from ..adapter import Parser
 
 SUPPORTS = frozenset({"html", "blocks"})
 PACKAGE = "liteparse==2.21.1"
-BACKENDS = frozenset({"tesseract", "ocria-nano", "ocria-nano-1.5"})
-# The row `liteparse-ocria-nano-1.5` is LiteParse's ocria-nano backend with the 1.5 model package, which needs
-# the 2.23 package: its own pin, so that the other rows stay on the package they were run with.
-PACKAGES = {"ocria-nano-1.5": "liteparse==2.23.3"}
-MODEL_VERSIONS = {"ocria-nano": "1.0", "ocria-nano-1.5": "1.5"}
+BACKENDS = frozenset({"tesseract", "ocria-nano", "ocria-nano-1.5", "ocria-nano-1.5.2"})
+# The ocria-nano 1.5 rows are LiteParse's ocria-nano backend with pinned 1.5.x model packages, each with
+# its own LiteParse pin so earlier rows stay on the package they were run with (v1.1 stays reproducible).
+PACKAGES = {
+    "ocria-nano-1.5": "liteparse==2.23.3",
+    "ocria-nano-1.5.2": "liteparse==2.26.0",
+}
+MODEL_VERSIONS = {
+    "ocria-nano": "1.0",
+    "ocria-nano-1.5": "1.5",
+    "ocria-nano-1.5.2": "1.5.2",
+}
 
 
 def package(backend: str) -> str:
@@ -159,7 +166,7 @@ class LiteParse(Parser):
     ocr_backend: str = dataclasses.field(
         default="tesseract",
         metadata={
-            "choices": ["tesseract", "ocria-nano", "ocria-nano-1.5"],
+            "choices": ["tesseract", "ocria-nano", "ocria-nano-1.5", "ocria-nano-1.5.2"],
             "help": "with ocr=true: the built-in OCR engine; ocria-nano needs its model package "
             "pulled and its "
             "weights license accepted",
@@ -348,11 +355,14 @@ def parser(config: LiteParse) -> Any:
             from liteparse import LiteParse as _LiteParse
 
             if config.ocr_backend.startswith("ocria-nano"):
-                got = model_version(required=True)
+                got = str(model_version(required=True))
                 want = MODEL_VERSIONS[config.ocr_backend]
-                if not str(got).startswith(want):
+                exact = want.count(".") >= 2
+                ok = got == want if exact else got.startswith(f"{want}.")
+                if not ok:
+                    expected = want if exact else f"{want}.x"
                     raise RuntimeError(
-                        f"the ocria-nano models are {got}; the row {config.provider} is for {want}.x"
+                        f"the ocria-nano models are {got}; the row {config.provider} is for {expected}"
                     )
 
             _PARSERS[config] = _LiteParse(

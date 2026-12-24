@@ -11,6 +11,12 @@ regrade of saved predictions. Each PR used its own set of systems, so the counts
 
 ## [Unreleased]
 
+### Score impact
+- None: no verdict of a saved run changes.
+
+### Added
+- Provider row `liteparse-ocria-nano-1.5.2` (`ocr: true`, `ocr_backend: ocria-nano-1.5.2`): LiteParse's ocria-nano backend pinned to LiteParse 2.26.0 and OCRia-nano 1.5.2 (`llamaindex/OCRia-nano@10a92129ae8185c0b46404e72b6130b127465824`, tag `v1.5.2`). Refuses any other LiteParse version or model version. `liteparse-ocria-nano-1.5` stays pinned to LiteParse 2.23.3 (OCRia-nano 1.5.0) so v1.1 results remain reproducible.
+
 ## [1.13.2] - 2026-12-22
 
 ### Score impact

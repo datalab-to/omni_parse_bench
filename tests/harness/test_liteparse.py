@@ -409,3 +409,46 @@ def test_the_1_5_row_refuses_the_v1_package_and_the_v1_models(tmp_path, monkeypa
     monkeypatch.setenv("LITEPARSE_MODELS_COMPLETE", "1")
     with pytest.raises(Exception, match="1.5.x|models are 1.0.0"):
         lp.call(page, request_for(nano), timeout=10, config=nano)
+
+
+def test_the_ocria_nano_1_5_2_row_is_its_own_row_pinned_to_its_own_package(tmp_path, monkeypatch):
+    nano = lp.LiteParse(ocr=True, ocr_backend="ocria-nano-1.5.2")
+    assert nano.provider == "liteparse-ocria-nano-1.5.2"
+    (r,) = nano.requests(BOTH)
+    assert r.sent["package"] == "liteparse==2.26.0" and r.sent["ocr_backend"] == "ocria-nano-1.5.2"
+    # earlier rows keep their own pins so v1.1 stays reproducible
+    v1_5 = lp.LiteParse(ocr=True, ocr_backend="ocria-nano-1.5")
+    assert request_for(v1_5).sent["package"] == "liteparse==2.23.3"
+    v1 = lp.LiteParse(ocr=True, ocr_backend="ocria-nano")
+    assert request_for(v1).sent["package"] == "liteparse==2.21.1"
+    assert request_for().sent["package"] == "liteparse==2.21.1"
+    # the row reads the 2.26.0 package and 1.5.2 models; LiteParse itself is told `ocria-nano`
+    fake_liteparse(tmp_path, monkeypatch, version="2.26.0")
+    monkeypatch.setenv("LITEPARSE_MODELS_COMPLETE", "1")
+    monkeypatch.setenv("LITEPARSE_MODEL_VERSION", "1.5.2")
+    sent = tmp_path / "config.json"
+    monkeypatch.setenv("LITEPARSE_CONFIG_FILE", str(sent))
+    page = tmp_path / "page.pdf"
+    page.write_bytes(b"%PDF-1.4\\n")
+    result = lp.call(page, request_for(nano), timeout=10, config=nano)
+    assert result.raw["version"] == "liteparse 2.26.0, OCR: ocria-nano 1.5.2"
+    assert __import__("json").loads(sent.read_text())["ocr_backend"] == "ocria-nano"
+
+
+def test_the_1_5_2_row_refuses_other_packages_and_models(tmp_path, monkeypatch):
+    nano = lp.LiteParse(ocr=True, ocr_backend="ocria-nano-1.5.2")
+    page = tmp_path / "page.pdf"
+    page.write_bytes(b"%PDF-1.4\\n")
+    fake_liteparse(tmp_path, monkeypatch, version="2.23.3")
+    with pytest.raises(RuntimeError, match="this row is for liteparse==2.26.0"):
+        lp.call(page, request_for(nano), timeout=10, config=nano)
+    other = tmp_path / "second"
+    other.mkdir()
+    fake_liteparse(other, monkeypatch, version="2.26.0")
+    monkeypatch.setenv("LITEPARSE_MODELS_COMPLETE", "1")
+    monkeypatch.setenv("LITEPARSE_MODEL_VERSION", "1.5.0")
+    with pytest.raises(Exception, match="models are 1.5.0.*is for 1.5.2"):
+        lp.call(page, request_for(nano), timeout=10, config=nano)
+    monkeypatch.setenv("LITEPARSE_MODEL_VERSION", "1.0.0")
+    with pytest.raises(Exception, match="models are 1.0.0.*is for 1.5.2"):
+        lp.call(page, request_for(nano), timeout=10, config=nano)
