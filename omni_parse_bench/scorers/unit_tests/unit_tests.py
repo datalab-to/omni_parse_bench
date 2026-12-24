@@ -82,6 +82,16 @@ class UnitTests(scorer.Scorer[data.Page, tuple[_tests.Test, ...], Mapping[str, A
             )
         object.__setattr__(self, "outputs", outputs)
 
+    def options(self) -> dict[str, Any]:
+        """The scorer's options; `outputs` only when it is set, so the default keeps 1.13.2's options (`{}`)
+        and with them its results folder (`unit_tests/`) and every saved run's grading."""
+        out = super().options()
+        if self.outputs is None:
+            out.pop("outputs", None)
+        else:
+            out["outputs"] = list(self.outputs)
+        return out
+
     def _read(self, run, rows):
         if type(self) is not UnitTests or self.pool != "process" or self.workers <= 1 or self.cache:
             return super()._read(run, rows)

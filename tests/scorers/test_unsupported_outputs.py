@@ -132,3 +132,9 @@ def test_outputs_must_name_known_outputs_once(outputs):
 
 def test_outputs_from_a_config_list_become_a_tuple():
     assert unit_tests.UnitTests(outputs=["html"]).outputs == ("html",)
+
+
+def test_the_default_keeps_its_options_and_results_folder():
+    # a saved run graded by 1.13.2 keeps its unit_tests/ folder: the default states no options
+    assert unit_tests.UnitTests().options() == {} and unit_tests.UnitTests().folder_name == "unit_tests"
+    assert TEXT_ONLY.options() == {"outputs": ["html"]} and TEXT_ONLY.folder_name.startswith("unit_tests-")
