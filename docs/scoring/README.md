@@ -82,6 +82,12 @@ Counts are of the published dataset: <!-- count:tests -->57,697<!-- /count --> t
 | a failed page (refused, crashed, wrong shape) fails every test | the same three tests | `fail: no html output; fail: no html output; fail: no blocks output` | `score-failed-page` |
 <!-- /cases -->
 
+A system that can't produce an output at all (a parser with html alone) is graded with `unit_tests`'s
+`outputs` option, `outputs: [html]`. Each test on any other output is then `unsupported`: neither passed nor
+failed, and left out of every count. A family it empties drops out of the summary, and a run whose headline
+family is unsupported has no headline. That is how a text-only parser is reported: by text, tables and format,
+with layout and the headline shown as unsupported.
+
 What this means for a reader of scores:
 
 - **A test type's weight follows its count inside its family.** The text family has <!-- count:family.text -->37,963<!-- /count --> tests, of which <!-- count:type.present_latex -->4,175<!-- /count -->
