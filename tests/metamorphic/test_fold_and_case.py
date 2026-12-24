@@ -1452,3 +1452,128 @@ def test_every_spelling_of_the_tilde_is_one_symbol():
     `$\\sim 1$`."""
     assert not _agree(_TILDE_SAME, True)
     assert not _agree(_TILDE_WRONG, False)
+
+
+def test_nfc_and_nfd_tokenize_identically_across_operators_accents_and_held_glyphs():
+    """NFC and NFD spellings of the same text produce identical token classes, canonical spellings, and sign
+    flags: decomposed negated math operators (`≠2` -> `=\\u03382`), accented words before dashes
+    (`CONFORMITÉ -`, `straně – 4 –`), and words containing held fraction/superscript glyphs (`ÜÊÜá¾`, `é²`).
+    Why it matters for a score: scanning raw NFD before NFC turned `≠2` into `Word('2')`, flipped
+    `left_operand`, merged `– 4` into `Qty('-4')`, and unfolded `¾` inside a word to `3/4`."""
+    from omni_parse_bench.reading import reader
+
+    cases = [
+        "≠2",
+        "1 ≠ 2",
+        "1 ↮ 2",
+        "↚68,550",
+        "CONFORMITÉ - IDENTIFICATION",
+        "straně – 4 –",
+        "větší – 5 –",
+        "αρκετά – 5 –",
+        "hoş – 6 –",
+        "ÜÊÜá¾",
+        "é²",
+        "á1¼",
+    ]
+    for s in cases:
+        nfc = unicodedata.normalize("NFC", s)
+        nfd = unicodedata.normalize("NFD", s)
+        assert nfc != nfd, s
+        tc = reader.tokenize(nfc)
+        td = reader.tokenize(nfd)
+        sc = [(t.cls, t.canon, t.sign_after, t.left_operand) for t in tc]
+        sd = [(t.cls, t.canon, t.sign_after, t.left_operand) for t in td]
+        assert sc == sd, (s, sc, sd)
+
+    # Intentional content sensitivity stays intact (NFKC compatibility forms are NOT folded by NFC).
+    assert [(t.cls.value, t.canon) for t in reader.tokenize("10²")] != [
+        (t.cls.value, t.canon) for t in reader.tokenize("102")
+    ]
+    assert not passes(schema.Present(schema.Text("ℝ", 0)), "<p>R</p>")
+
+
+def test_nfd_audit_regressions_sup_pm_neg_index_format_kana_combs_and_pad():
+    """Regression tests for the 5 findings caught by the Carbon audit of `eaa29ccc4`:
+    1. `recscan.sign_flags` preserves `Scan` edges (`opens`/`closes`/`soft`) on `<sup>`/`<sub>` before `±`.
+    2. `linescan` guards negative index `i < 0` before indexing `self.src[i]`.
+    3. `fold.tokens_to_marked` composes NFD clusters so Hangul and accented+mark `format` tests pass.
+    4. `spacing.unspaced` inspects `t.canon` so NFD dakuten kana (`が`) keeps `CHARACTER` spacing.
+    5. `combs.comb_spans`/`join_combs` handle NFD Hangul combs (`가 나 다`, `|가|나|다|`).
+    6. `linescan` resets `pad` on multi-offset NFC clusters after `fold_numerals_mapped`."""
+    from omni_parse_bench.reading import reader
+    from omni_parse_bench.scorers import unit_tests
+    from omni_parse_bench.scorers.unit_tests.tests import Test
+
+    def _pass(test_type: str, args: dict, html: str) -> bool:
+        t = Test("t", "p", test_type, "html", "authored", frozenset(), args, {}, False)
+        return unit_tests.score({"html": html}, [t])[0].result == "pass"
+
+    # 1. sup/sub before ± keeps Scan edges (no regression on 100% NFC pages)
+    assert _pass(
+        "present",
+        {"content": {"text": "5.0 m² ±0.2", "max_diffs": 0}},
+        "<p>5.0 m<sup>2</sup> ± 0.2</p>",
+    )
+    assert _pass("present", {"content": {"text": "σᵢ ± 1", "max_diffs": 0}}, "<p>σ<sub>i</sub> ± 1</p>")
+
+    # 2. Negative index guard on self.src[-1] at start of cell
+    nfc_td = "<table><tr><td><sup>a</sup> café $\\alpha$</td></tr></table>"
+    nfd_td = unicodedata.normalize("NFD", nfc_td)
+    assert [t.opt_mark for t in reader.read(nfc_td).tokens if t.text.strip()] == [
+        t.opt_mark for t in reader.read(nfd_td).tokens if t.text.strip()
+    ]
+
+    # 3. format_marks on NFD Hangul and accented word + glued superscript mark
+    for before, span, after, html in [
+        ("가격 ", "원화", " 기준", "<p>가격 <b>원화</b> 기준</p>"),
+        ("the ", "café", " near", "<p>the <b>café</b><sup>1</sup> near</p>"),
+    ]:
+        args = {
+            "before": {"text": before},
+            "span": {"text": span},
+            "after": {"text": after},
+            "marks": {"value": {"bold": True}},
+        }
+        assert _pass("format", args, html)
+        assert _pass("format", args, unicodedata.normalize("NFD", html))
+
+    # 4. NFD dakuten kana spacing
+    assert _pass("present", {"content": {"text": "が10", "max_diffs": 0}}, "<p>が 10</p>")
+    assert _pass(
+        "present",
+        {"content": {"text": "が10", "max_diffs": 0}},
+        unicodedata.normalize("NFD", "<p>が 10</p>"),
+    )
+
+    # 5. NFD Hangul combs
+    for html in ["<p>가 나 다</p>", "<p>|가|나|다|</p>"]:
+        assert _pass("present", {"content": {"text": "가나다", "max_diffs": 0}}, html)
+        assert _pass(
+            "present",
+            {"content": {"text": "가나다", "max_diffs": 0}},
+            unicodedata.normalize("NFD", html),
+        )
+
+    # 6. fold_numerals_mapped + _nfc_mapped pad reset on reordered combining marks
+    toks = reader.tokenize("⑴\u0300\u0323")
+    assert all(t.end > t.start for t in toks), toks
+
+    # 7. Barred Hangul comb next to multi-char NFC cluster keeps subsequence alignment
+    comb_html = "<p><b>|가|나|다| é\u0302</b> nonbold</p>"
+    assert _pass("present", {"content": {"text": "가나다", "max_diffs": 0}}, comb_html)
+    assert _pass(
+        "present",
+        {"content": {"text": "가나다", "max_diffs": 0}},
+        unicodedata.normalize("NFD", comb_html),
+    )
+
+    # 8. Scan edges fenced on both sides in nfc_mapped (combining marks after close stay non-edge)
+    from omni_parse_bench.reading.reader.linescan import nfc_mapped
+    from omni_parse_bench.reading.reader.tags import EDGE, Scan
+
+    sc = Scan(f"a{EDGE}1{EDGE}\u0300\u0323", frozenset(), frozenset({1}), frozenset({3}))
+    mapped = nfc_mapped(sc, sc.soft, sc.opens, sc.closes)
+    assert mapped is not None
+    _, nfc_src, _ = mapped
+    assert [e for e, r in enumerate(nfc_src) if r in sc.closes] == [3]

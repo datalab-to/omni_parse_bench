@@ -1788,3 +1788,37 @@ def test_number_adjacent_unit_letters_are_exact_while_spaced_units_fold_case(uni
                 schema.Present(schema.Text(f"{gold} more", 0)),
                 form.format(f"{n} {unit.upper()} more"),
             )
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "68,550 원",
+        "68,550원",
+        "원 68,550",
+        "원68,550",
+        "-100 원",
+        "+50 원",
+        "12.5 원",
+    ],
+)
+def test_hangul_currency_matches_equally_in_nfc_and_nfd(text):
+    """Korean won currency (`원`, U+C6D0) composed (NFC) and decomposed into 3 Jamo code points (NFD)
+    tokenizes identically as a single `Qty` and grades identically in `present` on either side.
+    Why it matters for a score: the `unicode_nfd` probe flipped 6 MinerU2.5-Pro and 7 dots.mocr tests
+    because currency scanning ran on raw NFD before NFC composition."""
+    import unicodedata
+
+    from omni_parse_bench.reading import reader
+
+    nfc = unicodedata.normalize("NFC", text)
+    nfd = unicodedata.normalize("NFD", text)
+    assert nfc != nfd
+    tc = reader.tokenize(nfc)
+    td = reader.tokenize(nfd)
+    assert [(t.cls, t.canon, t.sign_after) for t in tc] == [
+        (t.cls, t.canon, t.sign_after) for t in td
+    ]
+    assert len(tc) == 1 and tc[0].cls.value == "Qty"
+    assert passes(schema.Present(schema.Text(nfc, 0)), f"<p>{nfd}</p>")
+    assert passes(schema.Present(schema.Text(nfd, 0)), f"<p>{nfc}</p>")

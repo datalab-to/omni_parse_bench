@@ -86,11 +86,27 @@ def comb_spans(s: str) -> list[tuple[int, int]]:
     """Character `(start, end)` spans of space-separated comb runs matched by `_RUN`."""
     if len(s) < _MIN_COMB_CHARS or " " not in s:
         return []
+    nfc_src: list[int] | None = None
+    nfc_end: list[int] | None = None
+    if not s.isascii() and ucd.normalize("NFC", s) != s:
+        out: list[str] = []
+        nfc_src = []
+        nfc_end = []
+        for cm in ucd.cluster_spans(s):
+            a, b = cm.span()
+            cl = ucd.normalize("NFC", s[a:b])
+            out.append(cl)
+            nfc_src.extend([a] * len(cl))
+            nfc_end.extend([b] * len(cl))
+        s = "".join(out)
     spans: list[tuple[int, int]] = []
     for m in _RUN.finditer(s):
         info = _classify_comb(m)
         if info is not None and not info[0]:
-            spans.append((info[1], info[2]))
+            lo, hi = info[1], info[2]
+            if nfc_src is not None and nfc_end is not None and hi > lo:
+                lo, hi = nfc_src[lo], nfc_end[hi - 1]
+            spans.append((lo, hi))
     return spans
 
 
@@ -100,6 +116,29 @@ def join_combs(s: str, decimal: bool = True) -> str:
     comb run as one 2-way optional site (joined or spaced)."""
     if len(s) < _MIN_COMB_CHARS or (" " not in s and "|" not in s):
         return s
+    if not s.isascii() and ucd.normalize("NFC", s) != s:
+        out: list[str] = []
+        raw_clusters: list[str] = []
+        for cm in ucd.cluster_spans(s):
+            a, b = cm.span()
+            raw_clusters.append(s[a:b])
+            out.append(ucd.normalize("NFC", s[a:b]))
+        s_nfc = "".join(out)
+        # Apply comb joining on NFC string, mapping single-char boxes back to raw clusters so
+        # callers using `subseq_marks` / `align_deleted_chunks` keep exact subsequence alignment.
+        joined_nfc = join_combs(s_nfc, decimal=decimal)
+        if joined_nfc == s_nfc:
+            return s
+        # Rebuild raw string by keeping only matched clusters in order
+        res: list[str] = []
+        j = 0
+        for raw_cl, nfc_cl in zip(raw_clusters, out, strict=True):
+            if joined_nfc.startswith(nfc_cl, j):
+                res.append(raw_cl)
+                j += len(nfc_cl)
+        if j == len(joined_nfc):
+            return "".join(res)
+        return joined_nfc
     if _SPACED_SEPARATOR.search(s):
         s = _FIELD.sub(lambda m: _join_field(m, decimal), s)
 

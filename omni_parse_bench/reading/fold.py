@@ -616,6 +616,19 @@ def tokens_to_marked(tokens) -> Marked:
             # length): every character gets the marks all of them share, so the streams stay one length
             shared = frozenset.intersection(*tm) if tm else frozenset()
             tm = (shared,) * len(s)
+        if not s.isascii() and ucd.normalize("NFC", s) != s:
+            for m in ucd.cluster_spans(s):
+                a, b = m.span()
+                cl = ucd.normalize("NFC", s[a:b])
+                if all(ucd.isspace(ch) for ch in cl):
+                    continue
+                mk = tm[a]
+                f = fold_chars(cl)
+                if f:
+                    chars.append(f)
+                    out_marks.extend([mk] * len(f))
+                    char_tok.extend([i] * len(f))
+            continue
         for ch, mk in zip(s, tm, strict=True):
             if ucd.isspace(ch):
                 continue

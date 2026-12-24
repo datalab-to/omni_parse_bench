@@ -293,6 +293,28 @@ def strip_baseline_scripts(segments: list, fmt_segs: list) -> tuple[list, list]:
     return new_segs, new_fmt
 
 
+def _nfc_sub(sub_u: str) -> str:
+    """NFC-compose `sub_u` while preserving `Scan` edge flags (`opens`/`closes`/`soft`)."""
+    if sub_u.isascii():
+        return sub_u
+    if not isinstance(sub_u, Scan):
+        return ucd.normalize("NFC", sub_u)
+    if ucd.normalize("NFC", sub_u) == sub_u:
+        return sub_u
+    from .linescan import nfc_mapped
+
+    mapped = nfc_mapped(sub_u, sub_u.soft, sub_u.opens, sub_u.closes)
+    if mapped is None:
+        return sub_u
+    u_nfc, nfc_src, _ = mapped
+    return Scan(
+        u_nfc,
+        frozenset(e for e, r in enumerate(nfc_src) if r in sub_u.soft),
+        frozenset(e for e, r in enumerate(nfc_src) if r in sub_u.opens),
+        frozenset(e for e, r in enumerate(nfc_src) if r in sub_u.closes),
+    )
+
+
 def sign_flags(
     u: str, lo: int, hi: int, cls: str, records: list[stacks.Record]
 ) -> tuple[bool, bool]:
@@ -305,7 +327,7 @@ def sign_flags(
         and classes.DASH_RE.sub("-", u[lo]) in qtyscan.SIGNS_SET
     ):
         return False, False
-    sub_u = u[:lo]  # (a tab is a blank, not a line start: chain.md N1)
+    sub_u = _nfc_sub(u[:lo])  # (a tab is a blank, not a line start: chain.md N1)
     # a raised or lowered run is no operand: `operand_before` looks past it (D11)
     left_operand = qtyscan.operand_before(sub_u, len(sub_u))
     pm_value_before = (
