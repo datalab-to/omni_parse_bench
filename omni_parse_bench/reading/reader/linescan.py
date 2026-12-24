@@ -166,7 +166,7 @@ def _nfc_mapped(
         return None
     if ucd.normalize("NFC", u) == u:
         return None
-    cuts = sorted(p for p in (soft | opens | closes) if 0 < p < len(u))
+    cuts = [q for p in (soft | opens | closes) for q in (p, p + 1) if 0 < q < len(u)]
     for i, ch in enumerate(u):
         if ch == MATH_SPACE_QUAD:
             if i > 0:

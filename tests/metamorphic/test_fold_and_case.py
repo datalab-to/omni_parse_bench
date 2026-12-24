@@ -1558,3 +1558,22 @@ def test_nfd_audit_regressions_sup_pm_neg_index_format_kana_combs_and_pad():
     # 6. fold_numerals_mapped + _nfc_mapped pad reset on reordered combining marks
     toks = reader.tokenize("⑴\u0300\u0323")
     assert all(t.end > t.start for t in toks), toks
+
+    # 7. Barred Hangul comb next to multi-char NFC cluster keeps subsequence alignment
+    comb_html = "<p><b>|가|나|다| é\u0302</b> nonbold</p>"
+    assert _pass("present", {"content": {"text": "가나다", "max_diffs": 0}}, comb_html)
+    assert _pass(
+        "present",
+        {"content": {"text": "가나다", "max_diffs": 0}},
+        unicodedata.normalize("NFD", comb_html),
+    )
+
+    # 8. Scan edges fenced on both sides in _nfc_mapped (combining marks after close stay non-edge)
+    from omni_parse_bench.reading.reader.linescan import _nfc_mapped
+    from omni_parse_bench.reading.reader.tags import EDGE, Scan
+
+    sc = Scan(f"a{EDGE}1{EDGE}\u0300\u0323", frozenset(), frozenset({1}), frozenset({3}))
+    mapped = _nfc_mapped(sc, sc.soft, sc.opens, sc.closes)
+    assert mapped is not None
+    _, nfc_src, _ = mapped
+    assert [e for e, r in enumerate(nfc_src) if r in sc.closes] == [3]

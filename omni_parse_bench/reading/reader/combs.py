@@ -130,16 +130,14 @@ def join_combs(s: str, decimal: bool = True) -> str:
         if joined_nfc == s_nfc:
             return s
         # Rebuild raw string by keeping only matched clusters in order
-        if len(out) == len(s_nfc):
-            # Walk `s_nfc` vs `joined_nfc` as a subsequence
-            res: list[str] = []
-            j = 0
-            for idx_c, ch_c in enumerate(s_nfc):
-                if j < len(joined_nfc) and ch_c == joined_nfc[j]:
-                    res.append(raw_clusters[idx_c])
-                    j += 1
-            if j == len(joined_nfc):
-                return "".join(res)
+        res: list[str] = []
+        j = 0
+        for raw_cl, nfc_cl in zip(raw_clusters, out, strict=True):
+            if joined_nfc.startswith(nfc_cl, j):
+                res.append(raw_cl)
+                j += len(nfc_cl)
+        if j == len(joined_nfc):
+            return "".join(res)
         return joined_nfc
     if _SPACED_SEPARATOR.search(s):
         s = _FIELD.sub(lambda m: _join_field(m, decimal), s)
