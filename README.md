@@ -5,13 +5,14 @@
 [![Code: Apache 2.0](https://img.shields.io/badge/code-Apache%202.0-blue)](https://github.com/datalab-to/omni_parse_bench/blob/main/LICENSE)
 [![Data: per source](https://img.shields.io/badge/data-per%20source-lightgrey)](https://github.com/datalab-to/omni_parse_bench/tree/main/licenses)
 [![Dataset on Hugging Face](https://img.shields.io/badge/%F0%9F%A4%97%20dataset-omni__parse__bench-yellow)](https://huggingface.co/datasets/datalab-to/omni_parse_bench)
+[![arXiv](https://img.shields.io/badge/arXiv-2612.37952-b31b1b)](https://arxiv.org/abs/2612.37952)
 
 Omni Parse Bench (OPB) tests document parsers with <!-- count:tests -->57,697<!-- /count --> unit tests on <!-- count:pages -->4,532<!-- /count --> pages. Each test is a yes/no question
 about one page (this text is present, this cell sits under these headings, this line is a heading), checked by plain
 code: no model sits in the scorer. Every test carries its provenance.
 
 **Built by Datalab, whose systems are on the leaderboard (marked).** Every test, run and verdict is public, so you can
-check any row. The dataset is on [Hugging Face](https://huggingface.co/datasets/datalab-to/omni_parse_bench).
+check any row. The dataset is on [Hugging Face](https://huggingface.co/datasets/datalab-to/omni_parse_bench). The paper is on [arXiv](https://arxiv.org/abs/2612.37952).
 
 ## Leaderboard
 
