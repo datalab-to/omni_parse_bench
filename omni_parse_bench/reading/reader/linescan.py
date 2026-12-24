@@ -257,7 +257,10 @@ class _LineScan:
                 old_src, old_pad = self.src, self.pad
                 self.src = [old_src[r] for r in nfc_src]
                 self.src_end = [old_src[e - 1] + 1 for e in nfc_end]
-                self.pad = [old_pad[r] for r in nfc_src]
+                self.pad = [
+                    0 if (e - r > 1 and old_src[r] != old_src[e - 1]) else old_pad[r]
+                    for r, e in zip(nfc_src, nfc_end, strict=True)
+                ]
             else:
                 self.src = nfc_src
                 self.src_end = nfc_end
@@ -607,32 +610,52 @@ class _LineScan:
 
     def _lowered_at(self, i: int) -> bool:
         """Whether the character at `i` of the scanned line is written lowered."""
-        if self.mk is None:
+        if self.mk is None or i < 0:
             return False
-        k = self.src[i] if self.src else i
+        if self.src is not None:
+            if i >= len(self.src):
+                return False
+            k = self.src[i]
+        else:
+            k = i
         return 0 <= k < len(self.mk) and "sub" in self.mk[k]
 
     def _in_code(self, i: int) -> bool:
         """Whether the character at `i` of the scanned line is written in code (`<code>`, `<tt>`, `<pre>`)."""
-        if self.mk is None:
+        if self.mk is None or i < 0:
             return False
-        k = self.src[i] if self.src else i
+        if self.src is not None:
+            if i >= len(self.src):
+                return False
+            k = self.src[i]
+        else:
+            k = i
         return 0 <= k < len(self.mk) and bool(self.mk[k] & {"code", CODE_TEXT})
 
     def _in_math(self, i: int) -> bool:
         """Whether the character at `i` of the scanned line is one the page's maths spans fold to
         (`MATH_FOLD_TAG`): `[0, 1]` there is an interval, not a footnote mark."""
-        if self.mk is None:
+        if self.mk is None or i < 0:
             return False
-        k = self.src[i] if self.src else i
+        if self.src is not None:
+            if i >= len(self.src):
+                return False
+            k = self.src[i]
+        else:
+            k = i
         return 0 <= k < len(self.mk) and MATH_FOLD_TAG in self.mk[k]
 
     def _in_math_reading(self, i: int) -> bool:
         """Whether the character at `i` is read as maths text: the character is the text of a
         math span (a segment or a fold). Bars one by one there, `||` of plain text one token."""
-        if self.mk is None:
+        if self.mk is None or i < 0:
             return False
-        k = self.src[i] if self.src else i
+        if self.src is not None:
+            if i >= len(self.src):
+                return False
+            k = self.src[i]
+        else:
+            k = i
         return 0 <= k < len(self.mk) and bool(self.mk[k] & {MATH_SEG_TAG, MATH_FOLD_TAG})
 
     def _scan_bracket_mark(self, i: int) -> int | None:

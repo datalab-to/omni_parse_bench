@@ -513,8 +513,9 @@ def _cjk_latin(tokens: list[Token], i: int) -> bool:
     a, b = tokens[j], tokens[k]
 
     def unspaced(t: Token, end: int) -> bool:
+        s = t.canon if t.canon and not t.text.isascii() else t.text
         return (
-            t.cls == WORD and bool(t.text) and classes.script_class(t.text[end]) == classes.CHARACTER
+            t.cls == WORD and bool(s) and classes.script_class(s[end]) == classes.CHARACTER
         )
 
     def spaced_or_digit(t: Token, end: int) -> bool:
@@ -597,11 +598,12 @@ def _space_free_context(
         return True
 
     def unspaced(t: Token, end: int) -> bool:
+        s = t.canon if t.canon and not t.text.isascii() else t.text
         return (
             t.cls == WORD
-            and bool(t.text)
-            and ucd.isalpha(t.text[end])
-            and classes.script_class(t.text[end]) != classes.SPACED
+            and bool(s)
+            and ucd.isalpha(s[end])
+            and classes.script_class(s[end]) != classes.SPACED
         )
 
     if (
