@@ -153,7 +153,7 @@ _SUB_DIGIT_INDEX = {ch: str(idx) for idx, ch in enumerate(SUBSCRIPT_DIGITS)}
 _PAIR = 2
 
 
-def _nfc_mapped(
+def nfc_mapped(
     u: str,
     soft: frozenset[int],
     opens: frozenset[int],
@@ -251,7 +251,7 @@ class _LineScan:
                 printed = frozenset(e for e, r in enumerate(self.src) if r in printed)
                 no_wrap = frozenset(e for e, r in enumerate(self.src) if r in no_wrap)
                 no_inner = frozenset(e for e, r in enumerate(self.src) if r in no_inner)
-        if (nfc := _nfc_mapped(u, soft, opens, closes)) is not None:
+        if (nfc := nfc_mapped(u, soft, opens, closes)) is not None:
             u, nfc_src, nfc_end = nfc
             if self.src is not None:
                 old_src, old_pad = self.src, self.pad

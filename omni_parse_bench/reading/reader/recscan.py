@@ -301,9 +301,9 @@ def _nfc_sub(sub_u: str) -> str:
         return ucd.normalize("NFC", sub_u)
     if ucd.normalize("NFC", sub_u) == sub_u:
         return sub_u
-    from .linescan import _nfc_mapped
+    from .linescan import nfc_mapped
 
-    mapped = _nfc_mapped(sub_u, sub_u.soft, sub_u.opens, sub_u.closes)
+    mapped = nfc_mapped(sub_u, sub_u.soft, sub_u.opens, sub_u.closes)
     if mapped is None:
         return sub_u
     u_nfc, nfc_src, _ = mapped

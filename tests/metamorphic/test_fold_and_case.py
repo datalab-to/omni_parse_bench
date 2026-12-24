@@ -1568,12 +1568,12 @@ def test_nfd_audit_regressions_sup_pm_neg_index_format_kana_combs_and_pad():
         unicodedata.normalize("NFD", comb_html),
     )
 
-    # 8. Scan edges fenced on both sides in _nfc_mapped (combining marks after close stay non-edge)
-    from omni_parse_bench.reading.reader.linescan import _nfc_mapped
+    # 8. Scan edges fenced on both sides in nfc_mapped (combining marks after close stay non-edge)
+    from omni_parse_bench.reading.reader.linescan import nfc_mapped
     from omni_parse_bench.reading.reader.tags import EDGE, Scan
 
     sc = Scan(f"a{EDGE}1{EDGE}\u0300\u0323", frozenset(), frozenset({1}), frozenset({3}))
-    mapped = _nfc_mapped(sc, sc.soft, sc.opens, sc.closes)
+    mapped = nfc_mapped(sc, sc.soft, sc.opens, sc.closes)
     assert mapped is not None
     _, nfc_src, _ = mapped
     assert [e for e, r in enumerate(nfc_src) if r in sc.closes] == [3]
