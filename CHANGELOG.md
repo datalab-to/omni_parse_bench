@@ -16,9 +16,12 @@ regrade of saved predictions. Each PR used its own set of systems, so the counts
   `unsupported` and its run has no headline, as the published v1.1 results already report them.
 
 ### Added
-- `unit_tests` option `outputs`: the outputs the system can produce (e.g. `[html]`). Tests on any other output are
-  `unsupported`, left out of every count; a run whose headline family is unsupported has no headline (`score` None).
-  Needs an omni-bench-core that accepts a null headline.
+- `unit_tests` option `outputs` (and `opb grade --outputs`): the outputs the system can produce (e.g. `[html]`),
+  canonicalized in sorted order. Tests on any other output are `unsupported`, left out of every count in
+  `UnitTests.summarize`, `unit_tests.summarize`, and `uncertainty.intervals`/`paired`; a run whose headline
+  family is unsupported has no headline (`score` None). `opb intervals`, `opb compare`, and `opb reliability`
+  auto-discover `unit_tests-<hash>/scores.jsonl` and accept `--outputs` or a direct scorer folder. Requires
+  `omni-bench-core>=0.14.4`.
 
 ## [1.13.2] - 2026-12-22
 

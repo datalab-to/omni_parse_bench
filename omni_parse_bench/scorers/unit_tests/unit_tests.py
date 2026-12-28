@@ -80,7 +80,7 @@ class UnitTests(scorer.Scorer[data.Page, tuple[_tests.Test, ...], Mapping[str, A
                 f"unit_tests outputs {self.outputs!r}: give the outputs the system can produce, each once, "
                 f"from {list(vocab.OUTPUT_TYPES)}, or None for all"
             )
-        object.__setattr__(self, "outputs", outputs)
+        object.__setattr__(self, "outputs", tuple(sorted(outputs)))
 
     def options(self) -> dict[str, Any]:
         """The scorer's options; `outputs` only when it is set, so the default keeps 1.13.2's options (`{}`)
@@ -227,12 +227,7 @@ class UnitTests(scorer.Scorer[data.Page, tuple[_tests.Test, ...], Mapping[str, A
         family's unsupported tests, and `score` is None when a headline family has any."""
         out = _summary(lines)
         if self.outputs is not None:
-            counts = collections.Counter()
-            for x in lines:
-                counts.update(x.get("unsupported", {}))
-            out["unsupported"] = dict(sorted(counts.items()))
-            if set(counts) & set(vocab.HEADLINE_FAMILIES):
-                out["score"] = None
+            out.setdefault("unsupported", {})
         return out
 
     def check_gold(self, rows: Sequence[data.Page]) -> None:
@@ -357,11 +352,19 @@ def summarize(lines: Iterable[Line]) -> dict[str, Any]:
     ids (a collision is not impossible, only negligible), carries `same_tests_as`, the other keys, sorted.
     Nothing is merged or dropped; a report can show the group once. Only the tag and arg kind slices can
     have twins, since every test has one suite, test type and derivation. A key is compared only when every
-    page carries the page-level `ids` digest and every page that holds the key carries its digest."""
+    page carries the page-level `ids` digest and every page that holds the key carries its digest.
+
+    Note: lines whose `result` is `"unsupported"` (from `UnitTests(outputs=...)`) are neither passed nor
+    failed and are left out of every count and slice; when any are present, `unsupported` counts them by
+    family and `score` is None if a headline family has any."""
     by_page: dict[str, list[Line]] = collections.defaultdict(list)
+    unsupported: collections.Counter[str] = collections.Counter()
     for x in lines:
+        if x["result"] == "unsupported":
+            unsupported[vocab.FAMILIES[x["test_type"]]] += 1
+            continue
         by_page[x.get("page_id", x["document"])].append(x)
-    return _summary(
+    out = _summary(
         {
             "row": {"document": xs[0]["document"], **({"suite": xs[0]["suite"]} if "suite" in xs[0] else {})},
             "tests": len(xs),
@@ -381,6 +384,11 @@ def summarize(lines: Iterable[Line]) -> dict[str, Any]:
         )
         for xs in by_page.values()
     )
+    if unsupported:
+        out["unsupported"] = dict(sorted(unsupported.items()))
+        if set(unsupported) & set(vocab.HEADLINE_FAMILIES):
+            out["score"] = None
+    return out
 
 
 MASK = 2**64
@@ -527,11 +535,19 @@ def _summary(pages: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
         )
         auxiliary[family] = families[family] | {"per_suite": per_suite}
     errors_by_suite: dict[str, int] = collections.Counter()
+    unsupported: collections.Counter[str] = collections.Counter()
     for x in pages:
         if "suite" in x["row"]:
             errors_by_suite[x["row"]["suite"]] += x.get("scorer_errors", 0)
-    return {
-        "score": statistics.fmean(head) if head else None,
+        unsupported.update(x.get("unsupported", {}))
+    unsupported_counts = dict(sorted((k, n) for k, n in unsupported.items() if n))
+    score = (
+        None
+        if set(unsupported_counts) & set(vocab.HEADLINE_FAMILIES)
+        else (statistics.fmean(head) if head else None)
+    )
+    out = {
+        "score": score,
         "scorer_errors": sum(x.get("scorer_errors", 0) for x in pages),
         "scorer_errors_by_suite": {k: errors_by_suite.get(k, 0) for k in sorted(suites)},
         "families": families,
@@ -542,3 +558,6 @@ def _summary(pages: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
         "per_arg_kind": _entries(counted("per_arg_kind"), tuple(_tests.KINDS), twins=twins),
         "per_derivation": _entries(counted("per_derivation")),
     }
+    if unsupported_counts:
+        out["unsupported"] = unsupported_counts
+    return out

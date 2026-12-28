@@ -465,14 +465,13 @@ def test_a_403_is_the_accounts_unless_it_is_a_moderation_flag():
 
 
 def test_the_commands_and_flags_from_before_1_0_are_gone(capsys):
-    """`opb providers`, `opb reparse`, and `--provider`, `--wants`, `--outputs` on grade and `--unsupported`
+    """`opb providers`, `opb reparse`, and `--provider`, `--wants` on predict and `--unsupported` on grade
     are not commands or flags of `opb`: each is a usage error."""
     for argv in (
         ["providers"],
         ["reparse", "x"],
         ["predict", "--provider", "alpha", "--page", "p.pdf"],
         ["predict", "--system", "alpha", "--page", "p.pdf", "--wants", "html"],
-        ["grade", "x", "--outputs", "blocks"],
         ["grade", "x", "--unsupported", "blocks"],
     ):
         with pytest.raises(SystemExit) as e:

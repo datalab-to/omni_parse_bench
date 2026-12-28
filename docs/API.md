@@ -33,7 +33,7 @@ A config has every key written out, and nothing has a default:
 
 - `dataset`: a folder, or `hf://datasets/<repo>[@<revision>]`;
 - `manifest`: a manifest inside the dataset;
-- `scorers`: `unit_tests: {}`;
+- `scorers`: `unit_tests: {}` (or `unit_tests: {outputs: [html]}` for a system that can't produce every output);
 - `rows`: `sample` N evenly spaced, `limit` the first N (0 for every page), or `only` these ids;
 - `timeout`: seconds each page may take;
 - `workers`: pages in flight at once, 0 for the system's default; and
@@ -102,6 +102,7 @@ In Python, `b.run(system, out="runs", resume="<run>", retry_failed=True)` and `b
 
 ```bash
 opb grade runs/<run>                                # the dataset and manifest its settings.json names
+opb grade runs/<run> --outputs html                 # html-only system: blocks tests are unsupported
 opb grade mine/ --dataset my-dataset/               # your own predictions/<page_id>.json
 opb grade runs/<run> --partial                      # an unfinished run: what's missing fails
 ```
@@ -109,12 +110,21 @@ opb grade runs/<run> --partial                      # an unfinished run: what's 
 ```python
 if __name__ == "__main__":
     benchmark.default().grade("runs/<run>")
+    benchmark.default(outputs=("html",)).grade("runs/<run>")
     benchmark.default("my-dataset/").grade("mine/", partial=True)
 ```
 
 A run is graded over the pages it chose, on every test of those pages, and only when it is finished: every page
 has an answer or a recorded failure. Otherwise grading refuses and names the pages. `--partial` counts them as 0,
 and the summary counts them under `partial`.
+
+For a system that cannot produce every output (such as an html-only parser without `blocks`), pass `--outputs`
+(or set `scorers.unit_tests.outputs` in a config, or `UnitTests(outputs=("html",))` in Python). Output names are
+canonicalized in sorted order, so `("html", "blocks")` and `("blocks", "html")` share one option set and folder
+hash. Tests on any other output get verdict `unsupported`: neither passed nor failed, left out of every count and
+slice, and counted per family under `unsupported`. A family emptied by unsupported tests drops out of `families`,
+and `score` (the headline) is `null` (`None`) whenever a headline family has any unsupported test. Results go into
+`unit_tests-<8 hex>/` beside `unit_tests/`, leaving any default grading untouched.
 
 For your own predictions, write one file per page, `predictions/<page_id>.json`, each
 `{"pages": [{"html": ..., "blocks": [...]}]}`, as a system's output is. Such a folder is graded over the whole
@@ -133,14 +143,18 @@ of the headline. The summary's `failed` counts those pages by cause, and `covera
 unit_tests.score(pred, tests) -> [Verdict(id, result, why)]   # pred: one page's {"html": ..., "blocks": [...]}
 unit_tests.lines(verdicts, tests, page) -> [test line]        # each verdict beside its page and its test
 unit_tests.summarize(lines) -> {"score", "families", "auxiliary", "per_tag", "per_suite", "per_test_type", "per_arg_kind", "per_derivation"}
-unit_tests.UnitTests()                                        # the same, as an omni-bench-core scorer
+unit_tests.UnitTests(outputs=None)                            # the same, as an omni-bench-core scorer
 ```
 
 ```bash
 opb score --pred outputs.json --gold gold/<page_id>.json     # outputs.json: one page's {"html": ..., "blocks": [...]}
 ```
 
-A verdict is `pass` or `fail`, with `why`. A test whose output is missing or malformed fails. A summary holds
+A verdict is `pass`, `fail` or `unsupported`, with `why`. A test whose output is missing or malformed fails;
+when `UnitTests(outputs=...)` is given, a test whose `output_type` is not in `outputs` is `unsupported` instead,
+excluded from every count and slice, and counted per family under `unsupported`. `unit_tests.summarize(lines)`
+applies the same rule to test lines (including `details/<page_id>.jsonl`): `unsupported` lines are never counted
+as failed, and `score` is `None` when a headline family has any. A summary holds
 `score`, the headline (the mean of the available text, tables and layout family scores; if none are present,
 the mean of the available families), and `families`, in the order text, tables, layout, format: each
 family's `score` (the share of its tests passed), `tests`, `documents` (the source documents its tests are
@@ -336,12 +350,12 @@ runs/datalab-20261021-160012-3f9a/       <system>-<YYYYMMDD-HHMMSS>-<4 hex>
   server.json                            for a model you serve: what its server said it serves, at each launch
   records/<page_id>.json                 what the system returned for each page
   predictions/<page_id>.json             each page's outputs alone; all grading reads
-  unit_tests/
-    summary.json                         the grade
+  unit_tests/                            or unit_tests-<8 hex>/ when graded with `outputs`
+    summary.json                         the grade (`score` is null when a headline family is unsupported)
     scores.jsonl                         one line per page: id, status, row.document, row.suite, tests, passed, ids, per_family, per_tag,
-                                         per_test_type, per_arg_kind, per_derivation
+                                         per_test_type, per_arg_kind, per_derivation (and unsupported, with `outputs`)
     details/<page_id>.jsonl              one line per test: page_id, suite, document, test_id, test_type,
-                                         output_type, derivation, tags, args, settings, result and why
+                                         output_type, derivation, tags, args, settings, result (`pass`/`fail`/`unsupported`) and why
 ```
 
 `settings.json` is written before the first call. A resume is checked against it, and you don't edit it. It holds
@@ -388,11 +402,13 @@ A failed page's details are its tests, each failed, so a slice counts them as th
 ## Intervals and comparisons
 
 A document's tests pass or fail together, so a score rests on its documents more than on its tests. Two commands
-read a graded run's `unit_tests/scores.jsonl` and print JSON to stdout; the run's summary is not changed.
+read a graded run's `unit_tests/scores.jsonl` (or `unit_tests-<8 hex>/scores.jsonl` when graded with `--outputs`)
+and print JSON to stdout; the run's summary is not changed. When a run has multiple `unit_tests*` gradings, pass
+`--outputs` or the scorer folder directly (e.g. `runs/<run>/unit_tests-<8 hex>`).
 
 ```
-opb intervals RUN [--resamples 1000] [--seed 0] [--level 0.95]
-opb compare RUN_A RUN_B [--resamples 1000] [--seed 0] [--level 0.95]
+opb intervals RUN [--outputs ...] [--resamples 1000] [--seed 0] [--level 0.95]
+opb compare RUN_A RUN_B [--outputs ...] [--resamples 1000] [--seed 0] [--level 0.95]
 ```
 
 `opb intervals` prints the summary's shape (`headline`, `families`, `per_tag`, `per_suite`, `per_test_type`,
@@ -400,7 +416,10 @@ opb compare RUN_A RUN_B [--resamples 1000] [--seed 0] [--level 0.95]
 `low` and `high` being the central `--level` of its score over `--resamples` draws of the documents (a cluster
 bootstrap). Every entry shares each draw, so the headline and the families agree. A slice with no tests is left
 out. The headline is a mean over every family, so a draw missing a family is not one of its draws; `draws` is
-how many draws an entry was present in.
+how many draws an entry was present in. When a run has `unsupported` tests, `intervals` excludes them from every
+count, includes `unsupported` per family, and returns `"headline": null` whenever a headline family has any
+unsupported tests (never averaging the remaining headline families). Likewise, `compare` returns `"headline": null`
+and `"headline_families": []` when either run marks a headline family unsupported on the paired documents.
 
 Scores are pooled over tests, so a document with many tests weighs more than one with a few, and the
 bootstrap, which draws whole documents, already reflects that. `documents` is a raw count;
@@ -446,7 +465,7 @@ A slice that ranks systems the same way on different documents is reliable; one 
 other tests don't capture is worth reading on its own.
 
 ```
-opb reliability RUN RUN RUN RUN RUN ... [--splits 100] [--seed 0] [--threshold 0.7] [--min-documents 10] [--random-halves] [--flagged]
+opb reliability RUN RUN RUN RUN RUN ... [--outputs ...] [--splits 100] [--seed 0] [--threshold 0.7] [--min-documents 10] [--random-halves] [--flagged]
 ```
 
 It needs at least 5 graded runs (a rank correlation over fewer systems takes too few values to say anything),
