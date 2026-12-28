@@ -1014,7 +1014,7 @@ wheels = [
 
 [[package]]
 name = "omni-bench-core"
-version = "0.14.1"
+version = "0.14.4"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "pyarrow" },
@@ -1022,9 +1022,9 @@ dependencies = [
     { name = "pyyaml" },
     { name = "rich" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/7e/e3/07f9afe5fa31a5bcf71b039d3cfa8450d954c03274409cfeaafb9a3f7d3b/omni_bench_core-0.14.1.tar.gz", hash = "sha256:1af288787c7e211f4fc3d222a7a28e5651f92d14f6157d69ce5da493f1747ac9", size = 71011, upload-time = "2026-11-09T18:43:06.908Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/6f/63/1f5775aadcb2fd98b9809264f675556245783ba671aea5942aa30db9b287/omni_bench_core-0.14.4.tar.gz", hash = "sha256:94a7a2ece61492dc284d8183090489e7a06f60967f1b791c2c2d82312b3775b9", size = 89860, upload-time = "2026-12-28T20:13:43.482Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/26/f8/6facc98444fb5a179896ee97b8282e9069175b95d1de2614b0ce09cb6adf/omni_bench_core-0.14.1-py3-none-any.whl", hash = "sha256:e3000dceaae38c0d11df9ddd1c892c5d6948df2546cda6d4ef22cade6ec546e4", size = 52295, upload-time = "2026-11-09T18:43:05.649Z" },
+    { url = "https://files.pythonhosted.org/packages/99/a3/4e2576fe813b51349c23f1e2a088ec6ba4b28e7ca3ab4746f7a03495da28/omni_bench_core-0.14.4-py3-none-any.whl", hash = "sha256:728dd4a8861c124a23d05db674c2235e0ad233172cfc059dfbcb73ca038bf9bf", size = 56177, upload-time = "2026-12-28T20:13:42.242Z" },
 ]
 
 [package.optional-dependencies]
@@ -1034,7 +1034,7 @@ hub = [
 
 [[package]]
 name = "omni-parse-bench"
-version = "1.13.1"
+version = "1.13.2"
 source = { editable = "." }
 dependencies = [
     { name = "html5lib" },
@@ -1136,8 +1136,8 @@ requires-dist = [
     { name = "liteparse", marker = "extra == 'liteparse'", specifier = "==2.21.1" },
     { name = "markdown-it-py", marker = "extra == 'harness'", specifier = ">=3.0" },
     { name = "markitdown", extras = ["pdf"], marker = "extra == 'markitdown'", specifier = "==0.1.9" },
-    { name = "omni-bench-core", specifier = ">=0.14,<0.15" },
-    { name = "omni-bench-core", extras = ["hub"], marker = "extra == 'benchmark'", specifier = ">=0.14,<0.15" },
+    { name = "omni-bench-core", specifier = ">=0.14.4,<0.15" },
+    { name = "omni-bench-core", extras = ["hub"], marker = "extra == 'benchmark'", specifier = ">=0.14.4,<0.15" },
     { name = "omni-parse-bench", extras = ["benchmark"], marker = "extra == 'dev'" },
     { name = "omni-parse-bench", extras = ["harness"], marker = "extra == 'benchmark'" },
     { name = "omni-parse-bench", extras = ["harness"], marker = "extra == 'liteparse'" },
