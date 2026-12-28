@@ -14,6 +14,7 @@ regrade of saved predictions. Each PR used its own set of systems, so the counts
 ### Score impact
 - None by default: no verdict changes. With the new option, a text-only system's layout tests read
   `unsupported` and its run has no headline, as the published v1.1 results already report them.
+- No verdict of a saved run changes. A new run of the `liteparse-ocria-nano-1.5` row scores higher than the published one: 68.1 against 66.3 on dataset v1.1 (measured by the LiteParse maintainers with scorer 1.13.2). The published leaderboard was not regraded.
 
 ### Added
 - `unit_tests` option `outputs` (and `opb grade --outputs`): the outputs the system can produce (e.g. `[html]`),
@@ -22,6 +23,9 @@ regrade of saved predictions. Each PR used its own set of systems, so the counts
   family is unsupported has no headline (`score` None). `opb intervals`, `opb compare`, and `opb reliability`
   auto-discover `unit_tests-<hash>/scores.jsonl` and accept `--outputs` or a direct scorer folder. Requires
   `omni-bench-core>=0.14.4`.
+
+### Changed
+- The `liteparse-ocria-nano-1.5` row is pinned to LiteParse 2.26.0, which installs the OCRia-nano 1.5.2 models (from 2.23.3 and 1.5.0). The other LiteParse rows stay on 2.21.1.
 
 ## [1.13.2] - 2026-12-22
 
