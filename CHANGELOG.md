@@ -11,6 +11,12 @@ regrade of saved predictions. Each PR used its own set of systems, so the counts
 
 ## [Unreleased]
 
+### Score impact
+- None on published v1.1: bare `<ins>` no longer carries `underline` (`<ins>` carries `inserted` only, and `underline` only when explicitly styled with `text-decoration: underline`), so redline insertions do not trip negative `format(marks={"underline": false})` claims. Published v1.1 scores do not change.
+
+### Fixed
+- Decoupled `<ins>` (`inserted`) from `underline` in the format-mark reader (`reading/classes.py`, `reading/reader/markmap.py`): bare `<ins>` carries `inserted` only, and carries `underline` only when explicitly styled with `text-decoration: underline` (or inside an underlined ancestor).
+
 ## [1.13.3] - 2026-12-28
 
 ### Score impact
