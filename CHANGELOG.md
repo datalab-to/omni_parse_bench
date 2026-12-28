@@ -11,6 +11,8 @@ regrade of saved predictions. Each PR used its own set of systems, so the counts
 
 ## [Unreleased]
 
+## [1.13.3] - 2026-12-28
+
 ### Score impact
 - None by default: no verdict changes. With the new option, a text-only system's layout tests read
   `unsupported` and its run has no headline, as the published v1.1 results already report them.
