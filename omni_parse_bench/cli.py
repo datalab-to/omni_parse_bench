@@ -3,7 +3,7 @@
     opb init datalab > datalab.yaml                                # a config: one run, every key written out
     opb run --config datalab.yaml --set rows.sample=20             # predict its system, then grade: a new run
     opb resume RUN_DIR [--retry-failed] [--set timeout=...]        # continue a run where it stopped
-    opb grade RUN_DIR [--partial]                                  # a folder of predictions/, yours or a run
+    opb grade RUN_DIR [--outputs ...] [--partial]                  # a folder of predictions/, yours or a run
     opb reread RUN_DIR [RUN_DIR ...]                               # read saved answers again, after a fix
     opb score --pred outputs.json --gold gold/<page_id>.json       # one page's verdicts
     opb predict --system datalab --page pages/<page_id>.pdf        # one page through one system
@@ -26,6 +26,7 @@ import importlib.metadata
 import json
 import logging
 import math
+import re
 import sys
 from collections.abc import Sequence
 from pathlib import Path
@@ -165,10 +166,11 @@ def launched(a: argparse.Namespace, c: config.Config, out: Path, resume: str | N
 
 
 def cmd_grade(a: argparse.Namespace) -> int:
-    """Grades a run, or a folder of your own predictions, on every test of its pages. A run is graded on the
-    dataset and manifest its settings.json names; a folder of your own, on ours unless given."""
+    """Grades a run, or a folder of your own predictions, on every test of its pages (or only those reading
+    `--outputs`, marking the rest unsupported). A run is graded on the dataset and manifest its settings.json
+    names; a folder of your own, on ours unless given."""
     run = runs.Run.at(a.run)
-    b = benchmark.default(*recorded(run.settings(), a.dataset, a.manifest))
+    b = benchmark.default(*recorded(run.settings(), a.dataset, a.manifest), outputs=a.outputs)
     print(json.dumps(b.grade(run, partial=a.partial), indent=2, default=str, ensure_ascii=False))
     return 0
 
@@ -283,13 +285,49 @@ def cmd_tests(a: argparse.Namespace) -> int:
     return 0
 
 
-def read_scores(folder: str) -> list[dict[str, Any]]:
-    """The score lines of a run's unit tests (`unit_tests/scores.jsonl`), as grading wrote them."""
-    path = Path(folder) / "unit_tests" / "scores.jsonl"
-    if not path.is_file():
-        raise ValueError(
-            f"{folder} has no unit_tests/scores.jsonl; it is not a graded run (grade it with `opb grade`)"
+_SCORER_DIR = re.compile(r"^unit_tests(?:-[0-9a-f]{8})?$")
+
+
+def _run_name(folder: str) -> str:
+    """The run's name: its folder's name, or its parent's when a scorer folder is passed directly."""
+    p = Path(folder).resolve()
+    if (p / "scores.jsonl").is_file() and _SCORER_DIR.match(p.name):
+        return p.parent.name
+    return p.name
+
+
+def read_scores(folder: str, outputs: Sequence[str] | None = None) -> list[dict[str, Any]]:
+    """The score lines of a run's unit tests (`unit_tests/scores.jsonl` or `unit_tests-<hash>/scores.jsonl`),
+    or of a scorer folder passed directly, as grading wrote them."""
+    root = Path(folder)
+    if outputs is not None:
+        name = unit_tests.UnitTests(outputs=outputs).folder_name
+        path = root / name / "scores.jsonl"
+        if not path.is_file():
+            raise ValueError(
+                f"{folder} has no {name}/scores.jsonl; grade it with "
+                f"`opb grade {folder} --outputs {' '.join(outputs)}`"
+            )
+    elif (direct := root / "scores.jsonl").is_file():
+        path = direct
+    else:
+        found = sorted(
+            p / "scores.jsonl"
+            for p in (root.iterdir() if root.is_dir() else ())
+            if p.is_dir() and _SCORER_DIR.match(p.name) and (p / "scores.jsonl").is_file()
         )
+        if not found:
+            raise ValueError(
+                f"{folder} has no unit_tests/scores.jsonl (or unit_tests-<hash>/scores.jsonl); "
+                "it is not a graded run (grade it with `opb grade`)"
+            )
+        if len(found) > 1:
+            names = ", ".join(p.parent.name for p in found)
+            raise ValueError(
+                f"{folder} has multiple unit_tests gradings ({names}); pass --outputs or "
+                f"the scorer folder directly (e.g. {found[0].parent})"
+            )
+        path = found[0]
     return [json.loads(x) for x in path.read_text(encoding="utf-8").splitlines() if x.strip()]
 
 
@@ -298,7 +336,9 @@ def cmd_intervals(a: argparse.Namespace) -> int:
     bootstrap), read from its scores.jsonl; the summary is not changed."""
     print(
         json.dumps(
-            uncertainty.intervals(read_scores(a.run), resamples=a.resamples, seed=a.seed, level=a.level),
+            uncertainty.intervals(
+                read_scores(a.run, a.outputs), resamples=a.resamples, seed=a.seed, level=a.level
+            ),
             indent=2,
             ensure_ascii=False,
         )
@@ -312,7 +352,11 @@ def cmd_compare(a: argparse.Namespace) -> int:
     print(
         json.dumps(
             uncertainty.paired(
-                read_scores(a.run_a), read_scores(a.run_b), resamples=a.resamples, seed=a.seed, level=a.level
+                read_scores(a.run_a, a.outputs),
+                read_scores(a.run_b, a.outputs),
+                resamples=a.resamples,
+                seed=a.seed,
+                level=a.level,
             ),
             indent=2,
             ensure_ascii=False,
@@ -329,11 +373,11 @@ def cmd_reliability(a: argparse.Namespace) -> int:
         raise ValueError(f"--threshold must be a number above -1 and at most 1, not {a.threshold}")
     if a.seed < 0:
         raise ValueError(f"--seed must not be negative, not {a.seed}")
-    names = [Path(r).resolve().name for r in a.runs]
+    names = [_run_name(r) for r in a.runs]
     if len(set(names)) < len(names):
         raise ValueError(f"a run is named by its folder's name, and these runs' folders share one: {names}")
     got = uncertainty.reliability(
-        {n: read_scores(r) for n, r in zip(names, a.runs, strict=True)},
+        {n: read_scores(r, a.outputs) for n, r in zip(names, a.runs, strict=True)},
         splits=a.splits,
         seed=a.seed,
         threshold=a.threshold,
@@ -431,6 +475,13 @@ def _grade_commands(sub: argparse._SubParsersAction) -> None:
         "--manifest", help="default: the one the folder's settings.json names, else manifest.parquet"
     )
     g.add_argument(
+        "--outputs",
+        nargs="+",
+        choices=vocab.OUTPUT_TYPES,
+        help="the outputs the system can produce (e.g. html); tests on any other output are marked "
+        "unsupported instead of failing, and results go to unit_tests-<hash>/ (default: grade every test)",
+    )
+    g.add_argument(
         "--partial",
         action="store_true",
         help="grade an unfinished run anyway: its pages with no answer (or no score) fail, "
@@ -479,11 +530,20 @@ def _dataset_commands(sub: argparse._SubParsersAction) -> None:
 def _analysis_commands(sub: argparse._SubParsersAction) -> None:
     """`intervals`, `compare` and `reliability`: a run's numbers with their uncertainty."""
     iv = sub.add_parser("intervals", help="a run's scores, each with an interval over its documents")
-    iv.add_argument("run", help="a graded run's folder")
+    iv.add_argument("run", help="a graded run's folder, or its unit_tests* scorer folder")
     cp = sub.add_parser("compare", help="two runs' scores over the documents both have: gap and interval")
-    cp.add_argument("run_a", help="a graded run's folder; the gap is its score minus the other's")
-    cp.add_argument("run_b", help="a graded run's folder")
+    cp.add_argument(
+        "run_a",
+        help="a graded run's folder (or scorer folder); the gap is its score minus the other's",
+    )
+    cp.add_argument("run_b", help="a graded run's folder (or scorer folder)")
     for q in (iv, cp):
+        q.add_argument(
+            "--outputs",
+            nargs="+",
+            choices=vocab.OUTPUT_TYPES,
+            help="pick the unit_tests-<hash>/ grading made with these --outputs (when a run has several)",
+        )
         q.add_argument(
             "--resamples",
             type=int,
@@ -498,7 +558,13 @@ def _analysis_commands(sub: argparse._SubParsersAction) -> None:
     rl = sub.add_parser(
         "reliability", help="which slices rank systems reproducibly, and beyond the other tests"
     )
-    rl.add_argument("runs", nargs="+", help="graded runs' folders, at least 5")
+    rl.add_argument("runs", nargs="+", help="graded runs' folders (or scorer folders), at least 5")
+    rl.add_argument(
+        "--outputs",
+        nargs="+",
+        choices=vocab.OUTPUT_TYPES,
+        help="pick the unit_tests-<hash>/ grading made with these --outputs (when a run has several)",
+    )
     rl.add_argument("--splits", type=int, default=100, help="random half-splits (default: %(default)s)")
     rl.add_argument("--seed", type=int, default=0, help="the splits' seed (default: %(default)s)")
     rl.add_argument(
