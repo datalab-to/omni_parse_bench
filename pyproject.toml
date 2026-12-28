@@ -27,17 +27,17 @@ harness = [
 # A local text-layer parser's package, pinned: the markitdown adapter.
 markitdown = [
     "omni-parse-bench[harness]",
-    "markitdown[pdf]==0.1.9",
+    "markitdown[pdf]==0.1.10",
 ]
 # Local layout-aware parser; PyMuPDF is AGPL-3.0 or Artifex commercial.
 pymupdf4llm = [
     "omni-parse-bench[harness]",
-    "pymupdf4llm==2.1",
+    "pymupdf4llm==2.3",
 ]
 # OpenDataLoader PDF's Java engine (Java 11+); img2pdf losslessly wraps image pages.
 opendataloader = [
     "omni-parse-bench[harness]",
-    "opendataloader-pdf==2.5.24",
+    "opendataloader-pdf==2.7.0",
     "img2pdf==0.6.3",
 ]
 # Running the published benchmark end to end: the adapters, and the Hugging Face Hub client that downloads
@@ -49,13 +49,13 @@ benchmark = [
 # The local pdf-inspector adapter; its OCR mode also needs PDFium and ONNX Runtime libraries (docs/providers.md).
 pdf-inspector = [
     "omni-parse-bench[harness]",
-    "pdf-inspector==1.27.1",
+    "pdf-inspector==1.27.2",
     "img2pdf==0.6.3",
 ]
 # The local LiteParse adapter (Apache-2.0); its Tesseract engine is built into the package.
 liteparse = [
     "omni-parse-bench[harness]",
-    "liteparse==2.21.1",
+    "liteparse==2.26.0",
 ]
 dev = [
     "omni-parse-bench[benchmark]",
