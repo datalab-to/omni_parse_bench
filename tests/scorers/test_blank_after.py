@@ -725,3 +725,34 @@ def test_struck_overlay_in_blank_field_is_empty():
 
     t = blank_fields.BlankField(content=schema.Text("Name :", 0, exact_case=False))
     assert blank_fields.blank_after(t, views.html("<p>Name : d\u0336o\u0336n\u0336e\u0336</p>")) == (True, "")
+
+
+@pytest.mark.parametrize(
+    "html",
+    [
+        f"<p>{DOB} <p></p> 0 Name: Ann Lee</p>",
+        f"<p>{DOB} <br> 0 Name: Ann Lee</p>",
+        f"<p>{DOB} <br><br> 0 Name: Ann Lee</p>",
+        f"<p>{DOB} 0. Name: Ann Lee</p>",
+        f"<p>{DOB}<br>00 Name: Ann Lee</p>",
+        f"<p>{DOB}<br>0a Name: Ann Lee</p>",
+        f"<p>{DOB}<br>\u0660 Name: Ann Lee</p>",
+        rows(f"<td>{DOB}</td><td>0 Name: Ann Lee</td>"),
+    ],
+)
+def test_zero_before_a_stop_is_a_value_not_an_item_number(html):
+    """An all-zero digit token before a stop is a filled value, never a printed item number."""
+    assert not passes(html)
+
+
+@pytest.mark.parametrize(
+    "html",
+    [
+        f"<p>{DOB}<br>5 Name: Ann Lee</p>",
+        rows(f"<td>{DOB}</td><td>01. Name: Ann Lee</td>"),
+        rows(f"<td>{DOB}</td><td>\u0661\u0662. Name: Ann Lee</td>"),
+    ],
+)
+def test_positive_item_number_before_a_stop_still_passes(html):
+    """Positive item numbers (including zero-padded and non-ASCII digits) still belong to the stop."""
+    assert passes(html)

@@ -1882,7 +1882,7 @@ In universal `seq`, each anchor's gap ends at the nearest following closing anch
 
 **Follows from:** One reading for everything (A1), Count and order (D5), Verdict rules (D6), Plain text, empty gaps, placeholders (D10).
 
-A stop is the next field's label together with its printed item number: an item-number token (digits of any numeral system, optionally with one letter and/or a closing `.` or `)`, e.g. `9`, `12.`, `9B.`, `3a`, `١٢.`) standing directly before the stop with nothing else between belongs to the stop, not to the gap; any other text in the gap still fails. `(1)`, `a)` and `IV.` are not item numbers and stay part of the gap. A printed text of a blank field is read like a text claim: `N/A` is found as `n/a` at `folded` only, and `____` is found as `_ _ _ _` at both levels.
+A stop is the next field's label together with its printed item number: a positive item-number token (1–3 decimal digits of any numeral system, not all zeros, optionally with one letter and/or a closing `.` or `)`, e.g. `9`, `12.`, `9B.`, `3a`, `١٢.`) standing directly before the stop with nothing else between belongs to the stop, not to the gap; any other text in the gap still fails. `0`, `(1)`, `a)` and `IV.` are not item numbers and stay part of the gap. A printed text of a blank field is read like a text claim: `N/A` is found as `n/a` at `folded` only, and `____` is found as `_ _ _ _` at both levels.
 
 `∀ label, stop, item_no` directly preceding `stop`: `blank_field(label, stops={stop})` passes on `label ... item_no stop`, and fails on `label value item_no stop` (e.g. `Name: Ann 12 Address:`).
 
