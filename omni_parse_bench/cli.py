@@ -8,6 +8,7 @@
     opb score --pred outputs.json --gold gold/<page_id>.json       # one page's verdicts
     opb predict --system datalab --page pages/<page_id>.pdf        # one page through one system
     opb check --dataset <folder or hf://...>                       # is the dataset one opb can run?
+    opb verify-release <folder>                                    # verify manifest hashes & leaderboard.csv
     opb tests --dataset <folder or hf://...> > tests.jsonl         # every test as a JSON line
     opb intervals RUN_DIR                                          # a graded run's scores with intervals
     opb compare RUN_A RUN_B                                        # two runs, paired by document
@@ -271,6 +272,29 @@ def cmd_check(a: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_verify_release(a: argparse.Namespace) -> int:
+    """Verify a dataset release directory's SHA-256 digests and recompute `leaderboard.csv` from
+    `results.parquet`. Exits 0 when every check passes, 1 on any mismatch."""
+    from omni_parse_bench import audit
+
+    expected: dict[str, str] = {}
+    for spec in a.expected_sha256:
+        if "=" not in spec:
+            raise ValueError(f"--expected-sha256 {spec!r}: expected FILE=HEX_SHA256")
+        fname, digest = spec.split("=", 1)
+        expected[fname.strip()] = digest.strip()
+
+    report = audit.verify_release(
+        Path(a.dataset_dir),
+        releases_json=Path(a.releases_json) if a.releases_json else None,
+        release_tag=a.tag,
+        expected_hashes=expected or None,
+        tolerance=a.tolerance,
+    )
+    print(json.dumps(report, indent=2, ensure_ascii=False))
+    return 0 if report["ok"] else 1
+
+
 def cmd_tests(a: argparse.Namespace) -> int:
     """Every test of a dataset as a JSON line, with its page's id, suite and document, and the kinds of its
     args (`arg_kinds`: text, number, latex): a flat table to query (polars, DuckDB, pandas), made from the
@@ -517,10 +541,33 @@ def _grade_commands(sub: argparse._SubParsersAction) -> None:
 
 
 def _dataset_commands(sub: argparse._SubParsersAction) -> None:
-    """`check` and `tests`: check a dataset and list its tests."""
+    """`check`, `verify-release` and `tests`: check/verify a dataset and list its tests."""
     ck = sub.add_parser("check", help="whether a dataset is one opb can run: its manifest, files and gold")
     ck.add_argument("--dataset", default=data.DEFAULT_DATASET, help=DATASET_HELP)
     ck.add_argument("--manifest", default=core_data.MANIFEST, help=MANIFEST_HELP)
+
+    vr = sub.add_parser(
+        "verify-release",
+        help="verify release SHA-256 digests and recompute leaderboard.csv from results.parquet",
+    )
+    vr.add_argument(
+        "dataset_dir", help="local release snapshot directory holding manifest.parquet and results.parquet"
+    )
+    vr.add_argument("--releases-json", help="optional audit/releases.json file with expected SHA-256 digests")
+    vr.add_argument("--tag", help="release tag to select from --releases-json (default: latest release)")
+    vr.add_argument(
+        "--expected-sha256",
+        action="append",
+        default=[],
+        metavar="FILE=SHA256",
+        help="explicit expected SHA-256 digest (e.g. manifest.parquet=...); repeatable",
+    )
+    vr.add_argument(
+        "--tolerance",
+        type=float,
+        default=0.01,
+        help="allowed absolute score difference in percentage points (default: %(default)g)",
+    )
 
     tt = sub.add_parser("tests", help="every test as a JSON line, with its page's id, suite and document")
     tt.add_argument("--dataset", default=data.DEFAULT_DATASET, help=DATASET_HELP)
@@ -631,6 +678,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "score": cmd_score,
         "predict": cmd_predict,
         "check": cmd_check,
+        "verify-release": cmd_verify_release,
         "tests": cmd_tests,
         "intervals": cmd_intervals,
         "compare": cmd_compare,
