@@ -351,7 +351,6 @@ def qty_end(
     spaced_unit: bool = False,
     spec: bool = False,
     slash_bounds: bool = False,
-    mk: list[frozenset[str]] | None = None,
 ) -> tuple[int | None, int]:
     """Where the quantity starting at `i` ends (see `_qty_one`), extended over a fraction chain `a/b/c`
     (iteratively: a long run of slashes must not recurse). With `slash_bounds` a slash between two numbers
@@ -375,7 +374,6 @@ def qty_end(
         exponent,
         spaced_unit,
         spec,
-        mk=mk,
     )
     if j is None:
         return None, core
@@ -538,7 +536,7 @@ def _qty_digits(u: str, j: int, spec: bool) -> int | None:
     return j
 
 
-def _qty_exponent(u: str, j: int, sup_exponent: bool, mk: list[frozenset[str]] | None = None) -> int:
+def _qty_exponent(u: str, j: int, sup_exponent: bool) -> int:
     """Phase 4 of `_qty_one`: the end of an `e`/`E` scientific exponent glued after a number at `j`
     (never a raised run: `10⁵` / `10<sup>5</sup>` emit `Qty('10')` + `Mark('5', {'sup'})`)."""
     n = len(u)
@@ -601,7 +599,6 @@ def _qty_one(
     spaced_unit: bool = False,
     spec: bool = False,
     second: bool = False,
-    mk: list[frozenset[str]] | None = None,
 ) -> tuple[int | None, int]:
     """Where the quantity starting at `i` ends, or (None, core_end): no quantity, with the end of the number
     when letters glued to it are what rule it out (the run is then one Word). `sign_ok` says a sign may start
@@ -616,7 +613,7 @@ def _qty_one(
     j = _qty_digits(u, j, spec)
     if j is None:
         return None, i
-    j = _qty_exponent(u, j, sup_exponent, mk)
+    j = _qty_exponent(u, j, sup_exponent)
     core = j
     j, done = _qty_suffix(u, j, core, sup_exponent, dot, spaced_suffix, exponent, spaced_unit, spec)
     if done:

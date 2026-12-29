@@ -83,7 +83,8 @@ class LineEnds:
                 (ln[0][0].lstrip(" \t\f") for ln in lines[k + 1 :] if ln and ln[0][0].strip(" \t\f")), ""
             )
             head = line[-1][0][:-1]
-            if nxt and ucd.isalpha(head[-1:]) and wrap_case_ok(nxt[0], word_base(head)):
+            base = word_base(head)
+            if nxt and ucd.isalpha(base) and wrap_case_ok(nxt[0], base):
                 line[-1] = (head + "-", line[-1][1])
             else:
                 self._drop_line_end_shy(line, fline, rline)

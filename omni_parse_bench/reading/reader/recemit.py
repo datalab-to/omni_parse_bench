@@ -337,6 +337,7 @@ class RecordEmitter:
         plain_line: bool,
         baseline: bool,
         opt_mark_at: Callable[[int, int], bool],
+        nfc_cache: list[tuple[str, list[int] | None]],
         cls: str,
         text: str,
         canon: str,
@@ -382,10 +383,12 @@ class RecordEmitter:
             and hi == lo + 1
             and u[lo] in TYPO_DASHES
         )
+        ch_lo = u[lo] if 0 <= lo < hi <= len(u) and hi == lo + 1 else ""
+        ch_nfc = ch_lo if ch_lo.isascii() else ucd.normalize("NFC", ch_lo)
         fullwidth_sep = (
             0 <= lo < hi <= len(u)
             and (
-                (cls == SYM and hi == lo + 1 and u[lo] in CJK_SEPARATORS and u[lo] not in TYPO_DASHES)
+                (cls == SYM and hi == lo + 1 and ch_nfc in CJK_SEPARATORS and ch_lo not in TYPO_DASHES)
                 or (cls == QTY and FULLWIDTH_COMMA in u[lo:hi])
             )
         )
@@ -428,7 +431,7 @@ class RecordEmitter:
         if cls == QTY and not SLASHES_SET.isdisjoint(canon):
             both = both - SCRIPT_MARKS
         tab = cls == SPACE and "\t" in text
-        left_operand, pm_value_before = sign_flags(u, lo, hi, cls, self._records)
+        left_operand, pm_value_before = sign_flags(u, lo, hi, cls, self._records, nfc_cache)
         return stacks.Record(
             cls, text, canon, both, script, has_math_fold, has_soft, tok_marks,
             opt_mark, sign_after, typo_dash, inline_mark, folded_dash, comb_site, colspan,
@@ -485,11 +488,12 @@ class RecordEmitter:
         )
         recs = fold_records(u, recs, u_fmt=None if plain_line else u_fmt)
         opt_mark_at = _within_a_span(opt_spans)
+        nfc_cache: list[tuple[str, list[int] | None]] = []
         for r in recs:
             self._records.append(
                 self._build_record(
                     u, mk, u_fmt, u_raw, run_at, run_mk,
-                    plain_line, baseline, opt_mark_at, *r,
+                    plain_line, baseline, opt_mark_at, nfc_cache, *r,
                 )
             )
 
