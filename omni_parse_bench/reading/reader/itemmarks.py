@@ -1,9 +1,9 @@
 """The one grammar of written list markers and item numbers: what stands before a list item's text.
 
-An item number is 1-3 decimal digits of any numeral system, optionally with one letter (`9`, `12B`, `3a`,
-`١٢`). A written marker wraps an item number, a single letter of any script or a short run of roman
-numeral letters (`1.`, `(1)`, `a)`, `а)`, `क.`, `一、`, `iv.`, `[12]`); its value is never read. Scorers
-ask these functions and read no text themselves.
+An item number is a positive 1-3 decimal digit number of any numeral system (not all zeros), optionally
+with one letter (`9`, `12B`, `3a`, `١٢`). A written marker wraps an item number, a single letter of any
+script or a short run of roman numeral letters (`1.`, `(1)`, `a)`, `а)`, `क.`, `一、`, `iv.`, `[12]`); its
+value is never read. Scorers ask these functions and read no text themselves.
 """
 
 from collections.abc import Sequence
@@ -69,8 +69,11 @@ def ends_with_number_closer(text: str) -> bool:
 
 
 def is_item_number(text: str) -> bool:
-    """`text` is an item number, with at most one closing `.` or `)`."""
-    return _ITEM_NUMBER.match(text) is not None
+    """`text` is a positive item number (at least one non-zero decimal digit), with at most one closing
+    `.` or `)`."""
+    return _ITEM_NUMBER.match(text) is not None and any(
+        ucd.isdecimal(ch) and ucd.digit(ch) > 0 for ch in text
+    )
 
 
 _MARKER_RUN = READER_ITEM_MARKER_RUN_RE
