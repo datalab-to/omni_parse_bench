@@ -24,7 +24,7 @@ from . import tests as _tests
 log = logging.getLogger("omni_parse_bench.scorer")
 SCORER_ERROR = "scorer error: "  # the start of the reason of a test that raised
 BOUNDED = "bounded"  # explicit outcome marker when a work bound is exceeded
-Result = Literal["pass", "fail"]
+Result = Literal["pass", "fail", "unsupported"]  # unsupported: only `UnitTests(outputs=...)` gives it
 _RAISE_ERRORS: ContextVar[bool] = ContextVar("opb_raise_scorer_errors", default=False)
 
 

@@ -554,7 +554,11 @@ class SegmentWriter:
         """Whether the text so far on this line ends on what a raised charge stands on: a letter, a closing
         bracket or a lowered digit."""
         seg = self._open[2][-1] if self._open is not None and self._open[2] else None
-        last = seg[-1][0][-1:] if seg else ""
+        text = seg[-1][0] if seg else ""
+        k = len(text) - 1
+        while k >= 0 and ucd.category(text[k]) in READER_COMBINING_CATEGORIES:
+            k -= 1
+        last = text[k] if k >= 0 else ""
         return bool(last) and (
             ucd.isalpha(last) or last in CHARGE_BASES or last in _SUB_GLYPHS or "sub" in seg[-1][1]
         )

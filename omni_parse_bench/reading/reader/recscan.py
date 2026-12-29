@@ -1,6 +1,8 @@
 """The record helpers of the reader's builder: script and sign flags of a record, free blanks, the n-ary and
 group-only marks, wrap checks and the scan of a segment's text into tokens."""
 
+import bisect
+
 
 from omni_parse_bench.reading.classes import (
     WRAPPED_TAGS,
@@ -178,10 +180,11 @@ def _nary_and_group_only_marks(seq) -> tuple[dict[int, str], set[int]]:
                 j += 1
             if j < n and j >= i + _WRAP_PAREN_MIN and seq[j].cls == SYM and seq[j].text == CLOSE_PAREN:
                 base, rest = seq[i + 1], seq[i + _PAIR_STEP : j]
+                base_s = base.canon if base.canon and not base.text.isascii() else base.text
                 if (
                     base.cls in (WORD, QTY)
                     and not _is_script_record(base)
-                    and (len(base.text) == 1 or base.cls == QTY)
+                    and (len(base_s) == 1 or base.cls == QTY)
                     and all(_is_script_record(u) for u in rest)
                     and (
                         (i > 0 and seq[i - 1].cls == SYM and seq[i - 1].text in SLASHES_SET)
@@ -293,30 +296,42 @@ def strip_baseline_scripts(segments: list, fmt_segs: list) -> tuple[list, list]:
     return new_segs, new_fmt
 
 
-def _nfc_sub(sub_u: str) -> str:
-    """NFC-compose `sub_u` while preserving `Scan` edge flags (`opens`/`closes`/`soft`)."""
-    if sub_u.isascii():
-        return sub_u
-    if not isinstance(sub_u, Scan):
-        return ucd.normalize("NFC", sub_u)
-    if ucd.normalize("NFC", sub_u) == sub_u:
-        return sub_u
+def nfc_line(u: str) -> tuple[str, list[int] | None]:
+    """NFC-compose `u` once per line while preserving `Scan` edge flags (`opens`/`closes`/`soft`).
+    Returns `(u_nfc, nfc_src)` where `nfc_src` maps each `u_nfc` offset back to `u`, or `(u, None)`
+    when `u` is already NFC."""
+    if u.isascii():
+        return u, None
     from .linescan import nfc_mapped
 
-    mapped = nfc_mapped(sub_u, sub_u.soft, sub_u.opens, sub_u.closes)
+    if isinstance(u, Scan):
+        mapped = nfc_mapped(u, u.soft, u.opens, u.closes)
+        if mapped is None:
+            return u, None
+        u_nfc, nfc_src, _ = mapped
+        return (
+            Scan(
+                u_nfc,
+                frozenset(e for e, r in enumerate(nfc_src) if r in u.soft),
+                frozenset(e for e, r in enumerate(nfc_src) if r in u.opens),
+                frozenset(e for e, r in enumerate(nfc_src) if r in u.closes),
+            ),
+            nfc_src,
+        )
+    mapped = nfc_mapped(u, frozenset(), frozenset(), frozenset())
     if mapped is None:
-        return sub_u
+        return u, None
     u_nfc, nfc_src, _ = mapped
-    return Scan(
-        u_nfc,
-        frozenset(e for e, r in enumerate(nfc_src) if r in sub_u.soft),
-        frozenset(e for e, r in enumerate(nfc_src) if r in sub_u.opens),
-        frozenset(e for e, r in enumerate(nfc_src) if r in sub_u.closes),
-    )
+    return u_nfc, nfc_src
 
 
 def sign_flags(
-    u: str, lo: int, hi: int, cls: str, records: list[stacks.Record]
+    u: str,
+    lo: int,
+    hi: int,
+    cls: str,
+    records: list[stacks.Record],
+    nfc_cache: list[tuple[str, list[int] | None]] | None = None,
 ) -> tuple[bool, bool]:
     """Return `(left_operand, pm_value_before)` for a sign `Sym` record."""
     # (a dash folds to `-`, so its role is the hyphen-minus's: D13, present-text text-dash)
@@ -327,11 +342,18 @@ def sign_flags(
         and classes.DASH_RE.sub("-", u[lo]) in qtyscan.SIGNS_SET
     ):
         return False, False
-    sub_u = _nfc_sub(u[:lo])  # (a tab is a blank, not a line start: chain.md N1)
+    if nfc_cache is not None:
+        if not nfc_cache:
+            nfc_cache.append(nfc_line(u))
+        scan_u, nfc_src = nfc_cache[0]
+    else:
+        scan_u, nfc_src = nfc_line(u)
+    pos = bisect.bisect_left(nfc_src, lo) if nfc_src is not None else lo
+    # (a tab is a blank, not a line start: chain.md N1)
     # a raised or lowered run is no operand: `operand_before` looks past it (D11)
-    left_operand = qtyscan.operand_before(sub_u, len(sub_u))
+    left_operand = qtyscan.operand_before(scan_u, pos)
     pm_value_before = (
-        qtyscan.value_before_pm(sub_u, len(sub_u)) if u[lo] == PLUS_MINUS_SIGN else False
+        qtyscan.value_before_pm(scan_u, pos) if u[lo] == PLUS_MINUS_SIGN else False
     )
     return left_operand, pm_value_before
 

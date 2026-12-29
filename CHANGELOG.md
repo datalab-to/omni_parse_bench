@@ -12,13 +12,31 @@ regrade of saved predictions. Each PR used its own set of systems, so the counts
 ## [Unreleased]
 
 ### Score impact
-- Pending full saved-run regrade (targets next scorer release `1.13.3`+; released v1.1 verdicts remain frozen).
-- Fixes canonical NFC/NFD equivalence across line tokenization (`linescan.py`), sign operand flags (`recscan.py`), and held-glyph folding (`foldmap.py`). On the full 4,532-page / 57,697-test `FINAL3Z58_public` corpus, NFC↔NFD tokenization divergences drop from **45 → 0** across 9 suites: Korean Hangul currency (`원`, U+C6D0; 18 hits), negated math operators / spacing marks before digits (`≠2`; 1 hit in corpus, 54 Unicode code points), `left_operand` before dashes after accented letters (17 hits across 6 suites + 8 `– N` → `-N` merges in `synth_exact`), and `foldmap._held` on NFD words containing held fraction/superscript glyphs (`ÜÊÜá¾`; 1 hit).
+- Canonical NFC/NFD equivalence across line tokenization (`linescan.py`), sign operand flags (`recscan.py`, `recemit.py`), held-glyph folding (`foldmap.py`), marked-token folding (`fold.py`), comb matching (`combs.py`), line-end soft hyphens (`lineends.py`), raised ionic-charge detection (`segwrite.py`), and cell-stream script/spacing rules (`spacing.py`, `roles.py`, `words.py`). Isolated across all 67 canonical v1.1 systems: 0 verdict flips (0 fail to pass, 0 pass to fail). On the full 4,532-page / 57,697-test published v1.1 corpus, NFC↔NFD tokenization divergences drop from **45 → 0** across 9 suites: Korean Hangul currency (`원`, U+C6D0; 18 hits), negated math operators / spacing marks before digits (`≠2`; 1 hit in corpus, 54 Unicode code points), `left_operand` before dashes after accented letters (17 hits across 6 suites + 8 `– N` → `-N` merges in `synth_exact`), and `foldmap._held` on NFD words containing held fraction/superscript glyphs (`ÜÊÜá¾`; 1 hit).
 
 ### Fixed
-- `linescan.py`: compose grapheme clusters to NFC before scanning (mapping offsets back to `orig_u` via `src`/`src_end` without crossing `Scan` edges or `MATH_SPACE_QUAD` U+2001, and aligning `mk` reads via `src`).
-- `recscan.py`: NFC-compose `u[:lo]` in `sign_flags` before checking `operand_before` and `value_before_pm`.
-- `foldmap.py`: run `_held` checks on non-ASCII `canon` even when `len(at) != len(canon)` (e.g. NFD raw length differs from NFC `canon` length).
+- `linescan.py`: compose grapheme clusters to NFC before scanning (trimming unchanged common prefix/suffix so non-letter bases followed by reordered combining marks keep disjoint lossless spans without crossing `Scan` edges or `MATH_SPACE_QUAD` U+2001).
+- `recscan.py` & `recemit.py`: hoist per-line NFC composition (`nfc_line`) for linear-work `sign_flags` on `Scan` NFD lines, check `base.canon` length in `_nary_and_group_only_marks`, and normalize singletons (`U+2329`/`U+232A`) for `fullwidth_sep`.
+- `foldmap.py`, `fold.py`, `combs.py`, `lineends.py`, `segwrite.py`: preserve NFC/NFD equivalence in `_held`, `tokens_to_marked`, `comb_spans`/`join_combs`, `_settle_line_end_shy`, and `_charge_base`.
+- `spacing.py`, `roles.py`, `words.py`: inspect NFC `canon` on non-ASCII words in `_number_letters_seam`, `_cjk_cjk`, `_cjk_latin`, `_free_raised_run`, `role_change`, `merge_role`, and `phrase_script_edges`.
+
+## [1.13.3] - 2026-12-28
+
+### Score impact
+- None by default: no verdict changes. With the new option, a text-only system's layout tests read
+  `unsupported` and its run has no headline, as the published v1.1 results already report them.
+- No verdict of a saved run changes. A new run of the `liteparse-ocria-nano-1.5` row scores higher than the published one: 68.1 against 66.3 on dataset v1.1 (measured by the LiteParse maintainers with scorer 1.13.2). The published leaderboard was not regraded.
+
+### Added
+- `unit_tests` option `outputs` (and `opb grade --outputs`): the outputs the system can produce (e.g. `[html]`),
+  canonicalized in sorted order. Tests on any other output are `unsupported`, left out of every count in
+  `UnitTests.summarize`, `unit_tests.summarize`, and `uncertainty.intervals`/`paired`; a run whose headline
+  family is unsupported has no headline (`score` None). `opb intervals`, `opb compare`, and `opb reliability`
+  auto-discover `unit_tests-<hash>/scores.jsonl` and accept `--outputs` or a direct scorer folder. Requires
+  `omni-bench-core>=0.14.4`.
+
+### Changed
+- The `liteparse-ocria-nano-1.5` row is pinned to LiteParse 2.26.0, which installs the OCRia-nano 1.5.2 models (from 2.23.3 and 1.5.0). The other LiteParse rows stay on 2.21.1.
 
 ## [1.13.2] - 2026-12-22
 

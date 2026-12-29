@@ -99,3 +99,13 @@ def test_a_long_word_costs_its_length_with_or_without_a_digit(head):
         return lambda: text_claims.present(test, views.html("<p>" + head + "a" * n + "</p>"))
 
     assert_linear_work(make, (500, 1000, 2000), per_unit=15000)
+
+
+def test_nfd_scan_line_with_many_signs_reads_in_linear_work():
+    """An NFD line carrying `Scan` edges (such as a soft newline) and many signs reads in linear work:
+    `sign_flags` reuses one per-line NFC mapping rather than re-scanning prefixes per sign."""
+    assert_linear_work(
+        lambda n: lambda: reader.read("<p>a\n" + "e\u0301 - " * n + "</p>"),
+        (100, 200, 400),
+        per_unit=6000,
+    )

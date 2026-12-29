@@ -201,9 +201,30 @@ def nfc_mapped(
                 src_end.extend(range(start + a + 1, start + b + 1))
             else:
                 changed = True
+                # Trim unchanged common prefix/suffix so non-letter bases (digits, spaces,
+                # brackets, superscripts, fractions, daggers, dots, folded enclosed numerals)
+                # keep exact 1-to-1 spans and never overlap when split from reordered marks.
+                p = 0
+                lim = min(len(cl), len(cl_nfc))
+                while p < lim and cl[p] == cl_nfc[p]:
+                    p += 1
+                s = 0
+                while s < lim - p and cl[len(cl) - 1 - s] == cl_nfc[len(cl_nfc) - 1 - s]:
+                    s += 1
                 out.append(cl_nfc)
-                src.extend([start + a] * len(cl_nfc))
-                src_end.extend([start + b] * len(cl_nfc))
+                mid_len = len(cl_nfc) - p - s
+                if mid_len <= 0:
+                    src.extend([start + a] * len(cl_nfc))
+                    src_end.extend([start + b] * len(cl_nfc))
+                else:
+                    if p:
+                        src.extend(range(start + a, start + a + p))
+                        src_end.extend(range(start + a + 1, start + a + p + 1))
+                    src.extend([start + a + p] * mid_len)
+                    src_end.extend([start + b - s] * mid_len)
+                    if s:
+                        src.extend(range(start + b - s, start + b))
+                        src_end.extend(range(start + b - s + 1, start + b + 1))
     if not changed:
         return None
     return "".join(out), src, src_end
@@ -319,7 +340,6 @@ class _LineScan:
             self.spaced_unit,
             self.spec,
             slash_bounds=True,
-            mk=self.mk,
         )[0]
 
     def put_code(self, u: str, i: int, em: frozenset[int]) -> int | None:
@@ -373,12 +393,18 @@ class _LineScan:
                 # part of the line: it stands at the numeral's edge
                 lo = hi = self.src[lo] + (side > 0)
             else:
-                end_src = (
-                    self.src_end[hi - 1]
-                    if self.src_end is not None
-                    else self.src[hi - 1] + 1
-                )
-                lo, hi = self.src[lo], end_src if hi > lo else self.src[lo]
+                start_src = self.src[lo] + (self.pad[lo] > 0) if hi > lo else self.src[lo]
+                if hi > lo and self.pad[hi - 1] < 0:
+                    end_src = self.src[hi - 1]
+                elif hi > lo:
+                    end_src = (
+                        self.src_end[hi - 1]
+                        if self.src_end is not None
+                        else self.src[hi - 1] + 1
+                    )
+                else:
+                    end_src = start_src
+                lo, hi = start_src, max(start_src, end_src)
         text = plain(self.orig_u[lo:hi]) if raw is None and cls != SPACE and hi > lo else folded
         if self.opt_spans is not None and raw_lo < self.opt_mark_end:
             self.opt_spans.append((lo, hi))
@@ -1022,7 +1048,6 @@ class _LineScan:
                 spaced_unit,
                 True,
                 slash_bounds=True,
-                mk=self.mk,
             )
             return self._emit_quantity_core(i, core, end, sign_ok, across_sup, code_tail, em)
         return None

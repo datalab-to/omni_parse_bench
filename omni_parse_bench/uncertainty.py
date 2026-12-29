@@ -75,8 +75,19 @@ def _documents(table: Table) -> list[str]:
     return sorted({d for ks in table.values() for v in ks.values() for d in v})
 
 
-def _headline(fams: Sequence[str]) -> list[str]:
-    """The headline families present, or all families when none is present."""
+def _unsupported(pages: Iterable[Mapping[str, Any]]) -> dict[str, int]:
+    """Total unsupported tests per family across score lines, sorted by family name."""
+    counts: collections.Counter[str] = collections.Counter()
+    for x in pages:
+        counts.update(x.get("unsupported", {}))
+    return dict(sorted((k, n) for k, n in counts.items() if n))
+
+
+def _headline(fams: Sequence[str], unsupported: Mapping[str, int] = ()) -> list[str]:
+    """The headline families present, or all families when none is present; empty when any headline family
+    has unsupported tests, so a run with an unsupported headline family never gets a partial headline."""
+    if set(unsupported) & set(vocab.HEADLINE_FAMILIES):
+        return []
     return [k for k in fams if k in vocab.HEADLINE_FAMILIES] or list(fams)
 
 
@@ -192,6 +203,9 @@ def intervals(
     `interval` says how it was made. Deterministic for a `seed`. A slice with no tests is left out. The
     headline is a mean over the headline families (`vocab.HEADLINE_FAMILIES`: text, tables, layout), so a
     draw missing one of them is not one of its draws. With none present, it averages the available families.
+    When score lines report `unsupported` tests (from `UnitTests(outputs=...)`), unsupported tests are
+    excluded from every count, `unsupported` reports their totals per family, and `headline` is None whenever
+    a headline family has any.
     `auxiliary.<family>.per_suite` gives intervals for each auxiliary family in each suite.
 
     Note: scores are pooled over tests, so a document with many tests weighs more, and the draws of
@@ -201,10 +215,12 @@ def intervals(
     dependence. A percentile interval on few documents is too narrow (about 0.88 coverage at 10 documents,
     0.93 at 30, for a 95% interval); read a slice of few documents as rough."""
     _check(resamples, level)
+    pages = list(pages)
     table = _table(pages)
+    unsupported = _unsupported(pages)
     docs = _documents(table)
     sparse = _sparse(table, {d: i for i, d in enumerate(docs)})
-    fams = _headline(_keys("families", table))
+    fams = _headline(_keys("families", table), unsupported)
     point = _scores(sparse, [1] * len(docs), fams)
     draws: dict[tuple[str, str], list[float]] = {sk: [] for sk in point}
     rng = random.Random(seed)
@@ -242,6 +258,8 @@ def intervals(
         for f, s in AUX_SLICES.items()
         if table[s]
     }
+    if unsupported:
+        out["unsupported"] = unsupported
     return out | {"interval": _method(resamples, seed, level)}
 
 
@@ -319,8 +337,9 @@ def paired(
     entry, within the paired set.
 
     The headline is the mean over `headline_families`, those both systems have tests for on the paired
-    documents, and a draw missing one of them is not one of its draws. `a` and `b` are scores over the
-    paired documents only, so they need not equal each run's own summary.
+    documents, and a draw missing one of them is not one of its draws; when either system marks a headline
+    family `unsupported` on the paired documents, `headline` is None and `headline_families` is empty.
+    `a` and `b` are scores over the paired documents only, so they need not equal each run's own summary.
 
     `documents_paired` counts the documents in both; `documents_unpaired` how many each system has that the
     other lacks, and they are left out. `entries_unpaired` counts, per side, the entries only that system
@@ -332,6 +351,7 @@ def paired(
     several slices; with many slices some will exclude 0 by chance, and the interval is optimistic on
     few documents."""
     _check(resamples, level)
+    pages_a, pages_b = list(pages_a), list(pages_b)
     ta, tb = _table(pages_a), _table(pages_b)
     da, db = set(_documents(ta)), set(_documents(tb))
     both = sorted(da & db)
@@ -344,8 +364,14 @@ def paired(
     index = {d: i for i, d in enumerate(both)}
     sa, sb = _sparse(ta, index), _sparse(tb, index)
     ones = [1] * len(both)
+    unsupported = _unsupported(
+        x for pages in (pages_a, pages_b) for x in pages if x["row"]["document"] in index
+    )
     present = lambda sp: {k for (s, k), v in sp.items() if s == "families" and v}
-    fams = _headline([k for k in _keys("families", ta) if k in present(sa) and k in present(sb)])
+    fams = _headline(
+        [k for k in _keys("families", ta) if k in present(sa) and k in present(sb)],
+        unsupported,
+    )
     pa, pb = _scores(sa, ones, fams), _scores(sb, ones, fams)
     keys = [sk for sk in pa if sk in pb]
     draws: dict[tuple[str, str], list[float]] = {sk: [] for sk in keys}
@@ -482,13 +508,13 @@ def _check_reliability(splits: int, min_documents: int, systems: int) -> None:
 
 
 def _document_totals(pages: Iterable[Mapping[str, Any]]) -> dict[str, list[int]]:
-    """Each document's `[tests, passed]` over its page lines."""
+    """Each document's `[tests, passed]` over its page lines, leaving out documents with no graded tests."""
     t: dict[str, list[int]] = {}
     for x in pages:
         c = t.setdefault(x["row"]["document"], [0, 0])
         c[0] += x["tests"]
         c[1] += x["passed"]
-    return t
+    return {d: c for d, c in t.items() if c[0]}
 
 
 def _shared_documents(totals: Mapping[str, Mapping[str, list[int]]]) -> tuple[set[str], list[str]]:

@@ -449,8 +449,8 @@ Per vendor:
   `ocr_backend: ocria-nano`) is LiteParse's own OCR and table model package (README, "OCR with ocria-nano": a
   line detector, a script router, four recognizers and LayoutNet, a learned table and layout model; CPU),
   A fourth row, `liteparse-ocria-nano-1.5` ("LiteParse (ocria-nano 1.5)", `ocr: true`, `ocr_backend: ocria-nano-1.5`), is the same backend with the
-  OCRia-nano 1.5 model package (1.5.0) and so with its own package, LiteParse 2.23.3: install it in an environment of its own
-  (`pip install liteparse==2.23.3`; the `liteparse` extra stays on 2.21.1) and pull `ocria-nano` at revision `333fa66a` of
+  OCRia-nano 1.5 model package (1.5.2) and so with its own package, LiteParse 2.26.0: install it in an environment of its own
+  (`pip install liteparse==2.26.0`; the `liteparse` extra stays on 2.21.1) and pull `ocria-nano` at revision `v1.5.2` of
   `llamaindex/OCRia-nano`. The row refuses a different LiteParse or models that are not 1.5.x. Its weights' licence allows evaluation
   and the publishing of results ("Research Purposes").
   enabled by `from liteparse import models; models.pull("ocria-nano")` once and then
