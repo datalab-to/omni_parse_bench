@@ -73,14 +73,14 @@ slices: those pool what the headline families measure, and a format test has no 
 |---|---|
 | bold | `<b>`, `<strong>`, `font-weight` bold, bolder or 600 and over, the `font` shorthand |
 | italic | `<i>`, `<em>`, `font-style` italic or oblique, the `font` shorthand |
-| underline | `<u>`, `<ins>`, `text-decoration` underline |
-| inserted | `<ins>` only; `<ins>` is also underlined |
+| underline | `<u>`, `text-decoration` underline |
+| inserted | `<ins>` only (not underlined unless styled with `text-decoration: underline` or inside an underlined ancestor) |
 | strike | `<s>`, `<strike>`, `<del>`, `text-decoration` line-through |
 | sup, sub | `<sup>`, `<sub>`, `vertical-align` super or sub (the style replaces the other script) |
 | code | `<pre>`, `<code>` (a markdown fence is `<pre><code>`) |
 
-An element that is a mark by default is a mark, and a style sheet is not read: `<ins>` is underlined and `<del>` struck
-through (cases fm-ins, fm-class). `inserted` is read from `<ins>` alone, for an insertion (a handwritten caret or interlinear addition, a redline); `<u>`, `<sup>`, an underline style and a caret character are not it (cases fm-inserted, fm-ins-both, fm-inserted-u, fm-inserted-sup, fm-inserted-caret, fm-inserted-style, fm-neg-inserted-u), and a deletion stays a strikethrough (case fm-inserted-del). `text-decoration: none` takes the underline off an `<ins>`, not the insertion (case fm-ins-none). An `<ins>` drawn with no underline is no mark for the absent tests of the other kinds (cases fm-neg-ins-none-bold, fm-neg-ins-none-underline), so no verdict of those moves; an absent `inserted` passes with or without a mark elsewhere (case fm-neg-inserted-evidence). A style that draws the text plain (`font-weight: normal`, `font-style: normal`, a `font` shorthand
+An element that is a mark by default is a mark, and a style sheet is not read: `<del>` is struck
+through and a class is not read (case fm-class). `inserted` is read from `<ins>` alone, for an insertion (a handwritten caret or interlinear addition, a redline); bare `<ins>` is not underlined (cases fm-ins, fm-neg-ins-underline) unless explicitly styled with `text-decoration: underline` or inside an underlined ancestor (case fm-ins-both), and `<u>`, `<sup>`, an underline style and a caret character are not `inserted` (cases fm-inserted, fm-inserted-u, fm-inserted-sup, fm-inserted-caret, fm-inserted-style, fm-neg-inserted-u), while a deletion stays a strikethrough (case fm-inserted-del). `text-decoration: none` does not take off the insertion (case fm-ins-none). An `<ins>` is no mark for the absent tests of the other kinds (cases fm-neg-ins-none-bold, fm-neg-ins-none-underline), so no verdict of those moves; an absent `inserted` passes with or without a mark elsewhere (case fm-neg-inserted-evidence). A style that draws the text plain (`font-weight: normal`, `font-style: normal`, a `font` shorthand
 that names neither) takes bold or italic off (cases fm-style-cancelled, fm-font-resets); on an element's own mark,
 `text-decoration: none` takes off its underline or strikethrough and `vertical-align: baseline` its script
 (case fm-own-none), but neither takes off a mark an ancestor makes, as in a browser (cases fm-underline-none,
@@ -168,10 +168,11 @@ former code test type is this mark; no published test used it.
 | P | the whole paragraph marked | bold on `total`, context `the total due` | `<p><b>the total due</b></p>` | fail: `['bold'] runs onto the text around the span` | `fm-whole-paragraph` |
 | P | a neighboring word marked too | bold on `total`, context `the total due` | `the <b>total due</b>` | fail: `['bold'] runs onto the text around the span` | `fm-neighbour` |
 | I | a negative test on an output with no mark anywhere passes: the span carries none (laws.md 7b) | not bold on `total`, context `the total due` | `the total due` | pass | `fm-neg-no-marks` |
-| I | `<ins>` is underlined | underline on `total`, context `the total due` | `the <ins>total</ins> due` | pass | `fm-ins` |
+| P | bare `<ins>` is an insertion, not underlined | underline on `total`, context `the total due` | `the <ins>total</ins> due` | fail: `the span lacks ['underline']` | `fm-ins` |
+| I | a negative test for underline passes on bare `<ins>` | not underline on `total`, context `the total due` | `the <ins>total</ins> due` | pass | `fm-neg-ins-underline` |
 | I | `<ins>` is an insertion | inserted on `total`, context `the total due` | `the <ins>total</ins> due` | pass | `fm-inserted` |
-| I | `<ins>` is an insertion and underlined | inserted + underline on `total`, context `the total due` | `the <ins>total</ins> due` | pass | `fm-ins-both` |
-| I | `text-decoration: none` takes off the underline of `<ins>`, not the insertion | inserted on `total`, context `the total due` | `the <ins style="text-decoration:none">total</ins> due` | pass | `fm-ins-none` |
+| I | `<ins>` with `text-decoration: underline` is both inserted and underlined | inserted + underline on `total`, context `the total due` | `the <ins style="text-decoration:underline">total</ins> due` | pass | `fm-ins-both` |
+| I | `text-decoration: none` does not take off the insertion of `<ins>` | inserted on `total`, context `the total due` | `the <ins style="text-decoration:none">total</ins> due` | pass | `fm-ins-none` |
 | P | `<u>` is underlined, not inserted | inserted on `total`, context `the total due` | `the <u>total</u> due` | fail: `the span lacks ['inserted']` | `fm-inserted-u` |
 | P | a superscript word is not inserted | inserted on `total`, context `the total due` | `the <sup>total</sup> due` | fail: `the span lacks ['inserted']` | `fm-inserted-sup` |
 | P | a caret written before the word is no mark | inserted on `total`, context `the total due` | `<p>^ the total due</p><p><ins>x</ins></p>` | fail: `the span lacks ['inserted']` | `fm-inserted-caret` |
@@ -179,7 +180,7 @@ former code test type is this mark; no published test used it.
 | P | an underline style is not inserted | inserted on `total`, context `the total due` | `the <span style="text-decoration:underline">total</span> due` | fail: `the span lacks ['inserted']` | `fm-inserted-style` |
 | I | a negative test for inserted, the span underlined by `<u>` | not inserted on `total`, context `the total due` | `the <u>total</u> due` | pass | `fm-neg-inserted-u` |
 | P | a negative test for inserted, the span in `<ins>` | not inserted on `total`, context `the total due` | `the <ins>total</ins> due` | fail: `the span carries ['inserted']` | `fm-neg-inserted` |
-| I | an `<ins>` drawn with no underline is no mark, and an absent-bold test passes without one | not bold on `total`, context `the total due` | `<p>the <ins style="text-decoration:none">total</ins> due</p>` | pass | `fm-neg-ins-none-bold` |
+| I | an `<ins>` with `text-decoration: none` carries no bold mark, so an absent-bold test passes | not bold on `total`, context `the total due` | `<p>the <ins style="text-decoration:none">total</ins> due</p>` | pass | `fm-neg-ins-none-bold` |
 | I | the same for an absent-underline test, with the `<ins>` elsewhere | not underline on `total`, context `the total due` | `<p>the total due</p><p><ins style="text-decoration:none">x</ins></p>` | pass | `fm-neg-ins-none-underline` |
 | I | an absent-inserted test passes on a page with a mark elsewhere | not inserted on `total`, context `the total due` | `<p>the total due</p><p><b>x</b></p>` | pass | `fm-neg-inserted-evidence` |
 | I | the mark takes in the comma after the span | bold on `total`, context `the total, due` | `the <b>total,</b> due` | pass | `fm-punct-inside` |
@@ -309,7 +310,7 @@ Each reason is the text a failed test records, with `{x}` for text from the page
 <!-- why:format-rules -->
 | reason | rule | cases |
 |---|---|---|
-| `the span lacks [{x}]` | [How it reads](#how-it-reads) | `fm-no-mark`, `fm-inserted-u`, `fm-inserted-sup`, `fm-inserted-caret`, `fm-inserted-del` (+15 more) |
+| `the span lacks [{x}]` | [How it reads](#how-it-reads) | `fm-no-mark`, `fm-ins`, `fm-inserted-u`, `fm-inserted-sup`, `fm-inserted-caret` (+16 more) |
 | `the span carries [{x}]` | [How it reads](#how-it-reads) | `fm-neg-inserted`, `fm-fn-absent-raised`, `fm-math-bold-absent`, `fm-glyph-absent`, `fm-latex-sup-absent` (+4 more) |
 | `[{x}] runs onto the text around the span` | [What a mark is](#what-a-mark-is) | `fm-whole-paragraph`, `fm-neighbour`, `fm-math-bold-neighbour`, `fm-glyph-neighbour`, `fm-overlay-neighbour` (+2 more) |
 | `the context is not in the output` | [How it reads](#how-it-reads) | `fm-wrong-letter`, `fm-context-other-letters`, `fm-span-sign`, `fm-span-separator`, `fm-span-blank-digits` (+12 more) |

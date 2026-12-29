@@ -44,12 +44,15 @@ _SHORT_MARKS = {
     "bold": "b",
     "italic": "i",
     "underline": "u",
+    "inserted": "ins",
     "strike": "s",
     "sup": "sup",
     "sub": "sub",
     "code": "code",
 }
-_INLINE_MARKUP = {t: _SHORT_MARKS[m] for t, m in markmap.TAGS.items() if t != "pre"} | {
+_INLINE_MARKUP = {
+    t: _SHORT_MARKS[m] for t, m in (markmap.TAGS | markmap.ALSO).items() if t != "pre"
+} | {
     "mark": "mark",
     "tt": "code",
 }
