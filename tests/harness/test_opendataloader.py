@@ -13,7 +13,7 @@ from omni_parse_bench.harness.providers import opendataloader as odl
 # A page of 200 x 100 points, as the engine writes its elements (boxes: left, bottom, right, top).
 ANSWER = {
     "size": [200.0, 100.0],
-    "version": "2.5.24",
+    "version": "2.7.0",
     "html": "<!DOCTYPE html>\n<html><head><title>page.pdf</title></head>\n<body>\n<h1>Title</h1>\n\n"
     "<p>alpha beta</p>\n</body></html>\n",
     "json": {
@@ -158,14 +158,14 @@ def test_a_page_with_nothing_on_it_is_an_empty_page_not_a_failure():
     assert errs == {} and outs == {"html": "", "blocks": []}
 
 
-def _child_env(monkeypatch, tmp_path):
+def _child_env(monkeypatch, tmp_path, version: str = "2.7.0"):
     import os
 
     inherited = os.environ.get("PYTHONPATH", "")
     monkeypatch.setenv("PYTHONPATH", str(tmp_path) + (os.pathsep + inherited if inherited else ""))
-    dist = tmp_path / "opendataloader_pdf-2.5.24.dist-info"
+    dist = tmp_path / f"opendataloader_pdf-{version}.dist-info"
     dist.mkdir(exist_ok=True)
-    (dist / "METADATA").write_text("Metadata-Version: 2.1\nName: opendataloader-pdf\nVersion: 2.5.24\n")
+    (dist / "METADATA").write_text(f"Metadata-Version: 2.1\nName: opendataloader-pdf\nVersion: {version}\n")
 
 
 def _fake_vendor(tmp_path, source: str):
@@ -271,6 +271,32 @@ def convert(input_path, output_dir, **kwargs):
     assert outputs["blocks"][0]["text"] == "fake child"
 
 
+def test_lone_utf16_surrogates_from_vendor_json_are_replaced_not_crashed(tmp_path, monkeypatch):
+    _child_env(monkeypatch, tmp_path)
+    _fake_vendor(
+        tmp_path,
+        r"""
+from pathlib import Path
+def convert(input_path, output_dir, **kwargs):
+    out = Path(output_dir); out.mkdir(parents=True)
+    # Valid supplementary pair (\uD81A\uDF09 -> 𖬉) followed by a lone low surrogate (\uDF30).
+    (out / "page.json").write_text(
+        '{"kids":[{"type":"paragraph","bounding box":[1,2,5,6],"content":"\\uD81A\\uDF09\\uDF30"}]}',
+        encoding="utf-8",
+    )
+    (out / "page.html").write_text("<html><body><p>𖬉?</p></body></html>", encoding="utf-8")
+""",
+    )
+    pdf = tmp_path / "page.pdf"
+    _blank_pdf(pdf)
+    (request,) = odl.OpenDataLoader().requests(frozenset({"html", "blocks"}))
+    got = odl.call(pdf, request, timeout=10)
+    outputs, errs = odl.parse(got.raw, request)
+    assert errs == {}
+    assert outputs["blocks"][0]["text"] == "\U00016b09\ufffd"
+    json.dumps({"raw": got.raw, "output": outputs}, ensure_ascii=False).encode("utf-8")
+
+
 def test_missing_package_has_install_hint_without_vendor_package(tmp_path, monkeypatch):
     _child_env(monkeypatch, tmp_path)
     (tmp_path / "sitecustomize.py").write_text("""
@@ -301,6 +327,19 @@ def convert(**kwargs):
     _blank_pdf(pdf)
     (request,) = odl.OpenDataLoader().requests(frozenset({"html"}))
     with pytest.raises(FileNotFoundError, match="Java 11 or later"):
+        odl.call(pdf, request, timeout=10)
+
+
+def test_mismatched_version_is_refused(tmp_path, monkeypatch):
+    _child_env(monkeypatch, tmp_path, version="2.5.24")
+    _fake_vendor(tmp_path, "def convert(**kwargs): raise AssertionError('conversion must not start')")
+    pdf = tmp_path / "page.pdf"
+    _blank_pdf(pdf)
+    (request,) = odl.OpenDataLoader().requests(frozenset({"html"}))
+    with pytest.raises(
+        RuntimeError,
+        match=r"opendataloader-pdf 2\.5\.24 is installed; this adapter is for opendataloader-pdf==2\.7\.0",
+    ):
         odl.call(pdf, request, timeout=10)
 
 

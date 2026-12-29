@@ -260,7 +260,7 @@ that is missing stops a run before any call and says which `export` to type.
 | `markitdown` | the local `markitdown` 0.1.9 package, a PDF's text layer as Markdown | html | kept: it has no notion of them | none |
 | `pdf-inspector` | the local pdf-inspector package: its text mode, or with `ocr` its PP-OCRv6 Small mode | html | kept: it filters page numbers only | none |
 | `pymupdf4llm` (+ `-ocr`) | the local `pymupdf4llm` 2.3 (`pymupdf` 2.3) package (AGPL-3.0), text layer plus a layout model | html, blocks | kept (`header=True, footer=True`) | none |
-| `opendataloader` | OpenDataLoader PDF 2.5.24, local Java engine (Apache-2.0) | html, blocks | kept (`include_header_footer`) | none |
+| `opendataloader` | OpenDataLoader PDF 2.7.0, local Java engine (Apache-2.0) | html, blocks | kept (`include_header_footer`) | none |
 | `opendataloader-hybrid` | the same, `hybrid=full`: every page goes to its CPU Docling backend | html, blocks | kept (`include_header_footer`) | none |
 | `liteparse` | the local LiteParse package: its text-layer mode, or with `ocr` its Tesseract mode or (`ocr_backend=ocria-nano`) its ocria-nano mode, or (`ocr_backend=ocria-nano-1.5`) its ocria-nano 1.5 mode | html, blocks | kept (`keep_headers_footers`) | none |
 
@@ -392,14 +392,14 @@ Per vendor:
   table cell text is joined with spaces. Needs `pip install 'omni-parse-bench[pymupdf4llm]'`.
   Full public v1.1 run (4,532 pages, graded on 1.14.0): `pymupdf4llm` scored 4,524/4,532 pages (8 `large_format` 900s timeouts); `pymupdf4llm-ocr` scored 4,521/4,532 pages (8 `large_format` and 3 `newspapers` 900s timeouts; OCR used Tesseract).
 
-- opendataloader: OpenDataLoader PDF 2.5.24 (Apache-2.0, no model weights), run locally on the CPU in the
+- opendataloader: OpenDataLoader PDF 2.7.0 (Apache-2.0, no model weights), run locally on the CPU in the
   default Java engine without the hybrid backend, so it does no OCR. A scan without a text layer and an image
   page are empty; a scan with an embedded OCR layer returns that text. Input PDFs are copied unchanged; image
   inputs are decoded and rewritten as canonical PNGs,
   then losslessly wrapped by `img2pdf` 0.6.3 (LGPL-3.0) in a one-page PDF at 72 DPI (one point per source pixel).
   The image wrapper preserves decoded pixels, dimensions and RGBA alpha; it is an adapter input conversion
   from the vendor's PDF-only input. One Java engine call writes both html and JSON; `html` is the body of the
-  vendor html. Blocks map the classes in the [2.5.24 JSON schema](https://github.com/opendataloader-project/opendataloader-pdf/blob/v2.5.24/schema.json)
+  vendor html. Blocks map the classes in the [2.7.0 JSON schema](https://github.com/opendataloader-project/opendataloader-pdf/blob/v2.7.0/schema.json)
   to the page frame:
 
   | OpenDataLoader JSON type | OPB label / handling |
@@ -438,7 +438,7 @@ Per vendor:
       opb run --config config.yaml --set system.opendataloader.hybrid=full \
           --set system.opendataloader.base_url=http://localhost:8001
 
-  Without Docker, `pip install 'opendataloader-pdf[hybrid]==2.5.24'` and run `opendataloader-pdf-hybrid
+  Without Docker, `pip install 'opendataloader-pdf[hybrid]==2.7.0'` and run `opendataloader-pdf-hybrid
   --device cpu` (Docker pins `docling==2.153.0`). The vendor's server has no authentication.
 - liteparse: LiteParse 2.21.1 (run-llama/liteparse, Apache-2.0; no model weights), run locally on the CPU, as
   three rows. `liteparse` ("LiteParse") reads the PDF's text layer alone (`ocr_enabled=False`), so a page with

@@ -22,7 +22,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends libgl1 libglib2
 # package's [hybrid] extra allows (fastapi<0.142, uvicorn<0.53).
 RUN pip install --no-cache-dir --extra-index-url https://download.pytorch.org/whl/cpu \
         torch==2.11.0+cpu torchvision==0.26.0+cpu \
-        "opendataloader-pdf[hybrid]==2.5.24" docling==2.153.0 fastapi==0.141.1 uvicorn==0.52.4
+        "opendataloader-pdf[hybrid]==2.7.0" docling==2.153.0 fastapi==0.141.1 uvicorn==0.52.4
 ENV PORT=8001 HF_HOME=/opt/hf
 COPY start.sh /srv/
 # Note: starts the server once, so that its models (Docling's layout and table models, EasyOCR's) are downloaded
