@@ -36,6 +36,14 @@ updates:
       python:
         patterns: ["*"]
         update-types: ["minor", "patch"]
-    # The scorer checks the Unicode version against its generated tables.
+    # The scorer checks the Unicode version against its generated tables, and
+    # optional local parser extras are pinned for runtime version guards and
+    # leaderboard reproducibility.
     ignore:
       - dependency-name: unicodedata2
+      - dependency-name: opendataloader-pdf
+      - dependency-name: pdf-inspector
+      - dependency-name: liteparse
+      - dependency-name: markitdown
+      - dependency-name: pymupdf4llm
+      - dependency-name: img2pdf
