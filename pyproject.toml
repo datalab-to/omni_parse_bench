@@ -32,7 +32,8 @@ markitdown = [
 # Local layout-aware parser; PyMuPDF is AGPL-3.0 or Artifex commercial.
 pymupdf4llm = [
     "omni-parse-bench[harness]",
-    "pymupdf4llm==2.1",
+    "pymupdf4llm==2.3",
+    "pymupdf==2.3",
 ]
 # OpenDataLoader PDF's Java engine (Java 11+); img2pdf losslessly wraps image pages.
 opendataloader = [

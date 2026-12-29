@@ -11,7 +11,15 @@ regrade of saved predictions. Each PR used its own set of systems, so the counts
 
 ## [Unreleased]
 
+### Score impact
+- `blank_field` verdicts can move only from pass to fail (fewer false passes) when a blank field holds an all-zero digit token (`0`, `00`, `000`, `0.`, `0a`, or a non-ASCII decimal zero such as `٠`) directly before a stop label at line or cell start; `itemmarks.is_item_number` now requires at least one non-zero decimal digit so `0` is graded as a filled value rather than absorbed into the stop anchor. Isolated across all 67 canonical published v1.1 systems (7,667 `blank_field` verdicts across 82 pages; 7,911 verdicts across all 69 saved runs): 0 verdict flips (0 fail to pass, 0 pass to fail) (#216).
+- On `opb-public` v1.1 (4,532 pages, graded on `1.14.0`), bumping `pymupdf4llm` `2.1 -> 2.3` in place moves `PyMuPDF4LLM` from `40.5%` to `40.5%` (`-0.02 pp`, 95% CI `[-0.07, +0.02]`, 4,524/4,532 scored) and `PyMuPDF4LLM (OCR)` from `48.3%` to `47.8%` (`-0.48 pp`, 95% CI `[-0.70, -0.28]`, 4,521/4,532 scored; `2.3` fixes `SELECT_DROP_OLD` in `tesseract_api.py` to redact pre-existing invisible OCR spans before running 150-DPI Tesseract); no verdict of a saved run changes.
+
+### Fixed
+- `itemmarks.is_item_number` (`omni_parse_bench/reading/reader/itemmarks.py`) now rejects all-zero digit tokens (`0`, `00`, `000`, `0.`, `0a`, `٠`) so a zero written in a blank form field directly before a stop label is not swallowed as a printed item number by `page.with_item_number` (#216).
+
 ### Changed
+- Pinned the `pymupdf4llm` optional extra and adapter to `pymupdf4llm==2.3` and `pymupdf==2.3` (from `2.1`), refusing mismatched installed versions at runtime.
 - Bumped `opendataloader-pdf` from `2.5.24` to `2.7.0` in the `opendataloader` optional dependency, adapter runtime version guard (`opendataloader.py`), and `serve/opendataloader-hybrid` Dockerfile (pulls in `#949` hybrid table-cell box alignment, `#962` overprinted fake-bold glyph deduplication, and `#668` heading classification improvements); sanitized lone UTF-16 surrogates (e.g. `\uDF30` emitted by Java's JSON writer on supplementary-plane glyphs) to `U+FFFD` so saved records and predictions stay valid UTF-8.
 
 ## [1.14.0] - 2026-12-29
