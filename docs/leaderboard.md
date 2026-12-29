@@ -34,7 +34,7 @@ The headline is the equal-weight mean of Text, Tables, and Layout (1/3 each), an
 | 4 | Datalab balanced (Datalab) | closed | — | 92.3 | [91.7, 92.8] | 3–4 | 92.3 | 93.5 | 91.0 | 92.3 | $3.00 |
 | 5 | Datalab fast (Datalab) | closed | — | 91.7 | [91.2, 92.3] | 5 | 91.5 | 93.6 | 89.5 | 92.2 | $1.00 |
 | 6 | Gemini 4 Hydrogen | closed | — | 89.8 | [88.8, 90.7] | 6 | 88.0 | 88.9 | 87.2 | 93.2 | $73.18 |
-| 7 | Gemini 3.8 Flash * | closed | — | 87.5 | [86.6, 88.5] | 7–9 | 89.2 | 90.4 | 88.1 | 84.2 | $55.32 |
+| 7 | Gemini 3.8 Flash * | closed | — | 87.6 | [86.6, 88.5] | 7–9 | 89.2 | 90.4 | 88.1 | 84.2 | $55.32 |
 | 8 | Claude Opus 5.5 * | closed | — | 87.5 | [86.8, 88.3] | 7–9 | 93.4 | 94.0 | 92.8 | 75.8 | $53.69 |
 | 9 | LlamaParse (Agentic Plus) | closed | — | 86.9 | [86.2, 87.6] | 8–11 | 88.3 | 88.1 | 88.5 | 84.0 | $31.25 |
 | 10 | Claude Sonnet 5.5 * | closed | — | 86.4 | [85.7, 87.1] | 9–12 | 92.1 | 93.3 | 91.0 | 74.8 | $58.82 |
@@ -67,21 +67,21 @@ The headline is the equal-weight mean of Text, Tables, and Layout (1/3 each), an
 | 37 | Unlimited-OCR 2 | open | 3.3B | 71.2 | [70.0, 72.4] | 36–39 | 68.3 | 68.0 | 68.5 | 77.1 | — |
 | 38 | Granite-Docling | open | 2.7B | 70.8 | [69.8, 71.9] | 36–39 | 67.5 | 66.6 | 68.5 | 77.5 | — |
 | 39 | Nemotron 3.5 Parse | open | 0.63B | 70.6 | [69.1, 72.1] | 36–39 | 67.7 | 65.8 | 69.6 | 76.5 | — |
-| 40 | Unlimited-OCR | open | 3.3B | 68.6 | [67.3, 69.8] | 40–42 | 65.9 | 66.3 | 65.5 | 74.1 | — |
-| 41 | MonkeyOCR | open | 4.1B | 68.3 | [67.2, 69.4] | 40–42 | 65.8 | 66.3 | 65.2 | 73.5 | — |
-| 42 | Indra OCR (Datalab) | open | ~17M | 68.3 | [67.4, 69.3] | 40–42 | 69.2 | 74.2 | 64.3 | 66.5 | — |
-| 43 | LiteParse (OCRia-nano-1.5) | open | 32M | 66.4 | [65.4, 67.4] | 43–45 | 68.5 | 71.9 | 65.0 | 62.2 | — |
-| 44 | Docling (formula) | open | — | 66.3 | [65.2, 67.4] | 43–44 | 57.4 | 60.0 | 54.8 | 84.1 | — |
-| 45 | Docling | open | — | 65.8 | [64.6, 66.9] | 44–45 | 56.6 | 58.5 | 54.8 | 84.1 | — |
+| 40 | Unlimited-OCR | open | 3.3B | 68.6 | [67.3, 69.8] | 40–43 | 65.9 | 66.3 | 65.5 | 74.1 | — |
+| 41 | MonkeyOCR | open | 4.1B | 68.3 | [67.2, 69.4] | 40–43 | 65.8 | 66.3 | 65.2 | 73.5 | — |
+| 42 | Indra OCR (Datalab) | open | ~17M | 68.3 | [67.4, 69.3] | 40–43 | 69.2 | 74.2 | 64.3 | 66.5 | — |
+| 43 | LiteParse (OCRia-nano-1.5) | open | 32M | 68.1 | [67.2, 69.0] | 40–43 | 70.3 | 73.2 | 67.4 | 63.8 | — |
+| 44 | Docling (formula) | open | — | 66.3 | [65.2, 67.4] | 44 | 57.4 | 60.0 | 54.8 | 84.1 | — |
+| 45 | Docling | open | — | 65.8 | [64.6, 66.9] | 45 | 56.6 | 58.5 | 54.8 | 84.1 | — |
 | 46 | HunyuanOCR-1.5 | open | 1.0B | 64.4 | [63.1, 65.6] | 46 | 59.6 | 63.9 | 55.3 | 73.9 | — |
 | 47 | DeepSeek-OCR-2 | open | 3.4B | 62.3 | [61.1, 63.5] | 47 | 58.2 | 57.0 | 59.4 | 70.3 | — |
 | 48 | LiteParse (ocria-nano) | open | — | 59.8 | [58.7, 60.8] | 48 | 59.5 | 61.5 | 57.6 | 60.3 | — |
-| 49 | PyMuPDF4LLM (OCR) | open | — | 48.3 | [47.0, 49.6] | 49–50 | 40.0 | 44.6 | 35.4 | 64.8 | — |
+| 49 | PyMuPDF4LLM (OCR) | open | — | 47.8 | [46.5, 49.1] | 49–50 | 39.5 | 43.7 | 35.3 | 64.3 | — |
 | 50 | PP-StructureV3 | open | — | 47.5 | [46.4, 48.5] | 49–50 | 44.2 | 45.0 | 43.5 | 53.9 | — |
-| 51 | PyMuPDF4LLM | open | — | 40.5 | [39.3, 41.9] | 51 | 35.1 | 34.3 | 35.8 | 51.5 | — |
+| 51 | PyMuPDF4LLM | open | — | 40.5 | [39.2, 41.9] | 51 | 35.1 | 34.3 | 35.8 | 51.4 | — |
 | 52 | LiteParse (Tesseract) | open | — | 36.6 | [35.7, 37.6] | 52 | 34.6 | 49.6 | 19.5 | 40.7 | — |
 | 53 | LiteParse | open | — | 30.8 | [29.8, 31.7] | 53 | 29.2 | 38.4 | 20.0 | 33.9 | — |
-| 54 | OpenDataLoader | open | — | 26.6 | [25.7, 27.5] | 54 | 24.1 | 34.8 | 13.3 | 31.5 | — |
+| 54 | OpenDataLoader | open | — | 26.6 | [25.8, 27.5] | 54 | 24.1 | 34.8 | 13.3 | 31.7 | — |
 
 ### No layout output (no headline)
 
@@ -110,7 +110,7 @@ comparable with the rows above.
   fresh draws for pairwise p-values), Holm-corrected across all 1,431 pairs of the 54 headline systems at
   family-wise 5%.
 - **Resolved gaps:** 13 of 53 adjacent gaps are resolved after Holm correction (20 of 53 unadjusted). Across all
-  1,431 pairs, 1,323 are resolved after Holm correction (1,373 unadjusted).
+  1,431 pairs, 1,323 are resolved after Holm correction (1,372 unadjusted).
 - **Noise floor:** the largest unresolved adjacent gap is 1.84 points and the smallest resolved adjacent gap is
   0.52 points (after Holm correction). 95% headline intervals range from ±0.5 to ±1.5 points.
 - **Format-only invariance:** ten format-only rewrites move the headline by 0.01 points on average and by at most
@@ -130,7 +130,7 @@ starred models.
 
 ### Settings
 
-Settings for each provider, commercial and open, are in [providers.md](providers.md).
+Settings for each provider, commercial and open, are in [providers.md](providers.md). Updated open-tool rows on this board use OpenDataLoader PDF 2.7.0 (`OpenDataLoader`), PyMuPDF4LLM 2.3 (`PyMuPDF4LLM` and `PyMuPDF4LLM (OCR)`), and LiteParse 2.26.0 with OCRia-nano 1.5.2 (`LiteParse (OCRia-nano-1.5)`).
 
 ### Run dates of hosted systems
 
@@ -166,7 +166,7 @@ depends on this one behavior.
 | 4 | Datalab balanced | 92.3 | 91.7 | -0.5 | 6 |
 | 5 | Datalab fast | 91.7 | 91.5 | -0.3 | 7 |
 | 6 | Gemini 4 Hydrogen | 89.8 | 93.1 | +3.3 | 3 |
-| 7 | Gemini 3.8 Flash | 87.5 | 92.1 | +4.6 | 4 |
+| 7 | Gemini 3.8 Flash | 87.6 | 92.2 | +4.6 | 4 |
 | 8 | Claude Opus 5.5 | 87.5 | 90.5 | +3.0 | 8 |
 | 9 | LlamaParse (Agentic Plus) | 86.9 | 88.6 | +1.7 | 11 |
 | 10 | Claude Sonnet 5.5 | 86.4 | 88.1 | +1.7 | 12 |
@@ -202,18 +202,18 @@ depends on this one behavior.
 | 40 | Unlimited-OCR | 68.6 | 73.9 | +5.3 | 40 |
 | 41 | MonkeyOCR | 68.3 | 73.8 | +5.5 | 41 |
 | 42 | Indra OCR | 68.3 | 70.9 | +2.6 | 42 |
-| 43 | LiteParse (OCRia-nano-1.5) | 66.4 | 70.0 | +3.6 | 43 |
+| 43 | LiteParse (OCRia-nano-1.5) | 68.1 | 70.9 | +2.8 | 43 |
 | 44 | Docling (formula) | 66.3 | 69.5 | +3.2 | 44 |
 | 45 | Docling | 65.8 | 68.9 | +3.2 | 46 |
 | 46 | HunyuanOCR-1.5 | 64.4 | 69.0 | +4.6 | 45 |
 | 47 | DeepSeek-OCR-2 | 62.3 | 67.7 | +5.4 | 47 |
 | 48 | LiteParse (ocria-nano) | 59.8 | 64.2 | +4.5 | 48 |
-| 49 | PyMuPDF4LLM (OCR) | 48.3 | 53.7 | +5.5 | 49 |
+| 49 | PyMuPDF4LLM (OCR) | 47.8 | 53.2 | +5.4 | 49 |
 | 50 | PP-StructureV3 | 47.5 | 51.4 | +4.0 | 50 |
 | 51 | PyMuPDF4LLM | 40.5 | 45.1 | +4.5 | 51 |
 | 52 | LiteParse (Tesseract) | 36.6 | 39.9 | +3.3 | 52 |
 | 53 | LiteParse | 30.8 | 33.9 | +3.1 | 53 |
-| 54 | OpenDataLoader | 26.6 | 29.6 | +3.1 | 54 |
+| 54 | OpenDataLoader | 26.6 | 29.7 | +3.1 | 54 |
 
 ## Price per 1,000 pages
 
@@ -279,15 +279,15 @@ headline order above.
 | Unlimited-OCR | 45.4 | 83.7 | 66.4 | 59.6 | 45.6 | 31.9 | 20.8 | 43.2 | 44.6 |
 | MonkeyOCR | 57.1 | 83.8 | 68.0 | 62.0 | 42.8 | 23.6 | 55.7 | 36.2 | 36.5 |
 | Indra OCR (Datalab) | 44.0 | 62.1 | 70.3 | 59.3 | 63.7 | 62.7 | 73.1 | 60.3 | 64.1 |
-| LiteParse (OCRia-nano-1.5) | 44.2 | 60.4 | 70.9 | 64.4 | 58.2 | 55.2 | 73.5 | 54.9 | 58.0 |
+| LiteParse (OCRia-nano-1.5) | 43.3 | 60.9 | 72.8 | 63.8 | 62.1 | 61.1 | 75.6 | 58.7 | 61.8 |
 | Docling (formula) | 36.7 | 32.0 | 61.6 | 54.7 | 40.8 | 29.7 | 50.5 | 35.6 | 41.6 |
 | Docling | 36.7 | 20.2 | 61.6 | 54.7 | 40.3 | 29.7 | 50.5 | 35.3 | 41.3 |
 | HunyuanOCR-1.5 | 52.6 | 67.2 | 60.3 | 58.3 | 42.8 | 28.1 | 56.5 | 41.1 | 44.5 |
 | DeepSeek-OCR-2 | 39.6 | 73.1 | 58.2 | 52.5 | 36.4 | 20.9 | 15.8 | 33.1 | 38.1 |
 | LiteParse (ocria-nano) | 31.5 | 52.7 | 62.8 | 56.8 | 41.0 | 34.0 | 61.4 | 35.9 | 41.2 |
-| PyMuPDF4LLM (OCR) | 15.8 | 18.6 | 41.7 | 30.3 | 21.7 | 12.7 | 27.7 | 14.7 | 20.8 |
+| PyMuPDF4LLM (OCR) | 15.8 | 18.5 | 41.5 | 30.8 | 20.8 | 12.4 | 26.4 | 14.4 | 20.7 |
 | PP-StructureV3 | 19.7 | 67.2 | 47.0 | 31.2 | 28.1 | 16.0 | 47.3 | 21.5 | 23.9 |
-| PyMuPDF4LLM | 4.4 | 14.9 | 37.7 | 12.0 | 18.4 | 9.1 | 26.3 | 9.3 | 12.8 |
+| PyMuPDF4LLM | 4.4 | 15.0 | 37.7 | 12.0 | 18.3 | 9.1 | 26.3 | 9.3 | 12.8 |
 | LiteParse (Tesseract) | 16.8 | 49.2 | 31.9 | 33.1 | 23.2 | 18.0 | 33.4 | 17.8 | 24.0 |
 | LiteParse | 4.4 | 46.9 | 26.6 | 12.1 | 16.4 | 9.9 | 31.5 | 9.2 | 13.1 |
 | OpenDataLoader | 4.4 | 14.3 | 21.2 | 12.6 | 14.3 | 10.1 | 23.4 | 9.3 | 12.6 |

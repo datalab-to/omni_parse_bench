@@ -24,7 +24,7 @@ check any row. The dataset is on [Hugging Face](https://huggingface.co/datasets/
 | Datalab balanced (Datalab) | closed | 92.3 | 92.3 | 93.5 | 91.0 | 92.3 | $3.00 |
 | Datalab fast (Datalab) | closed | 91.7 | 91.5 | 93.6 | 89.5 | 92.2 | $1.00 |
 | Gemini 4 Hydrogen | closed | 89.8 | 88.0 | 88.9 | 87.2 | 93.2 | $73.18 |
-| Gemini 3.8 Flash * | closed | 87.5 | 89.2 | 90.4 | 88.1 | 84.2 | $55.32 |
+| Gemini 3.8 Flash * | closed | 87.6 | 89.2 | 90.4 | 88.1 | 84.2 | $55.32 |
 | Claude Opus 5.5 * | closed | 87.5 | 93.4 | 94.0 | 92.8 | 75.8 | $53.69 |
 | LlamaParse (Agentic Plus) | closed | 86.9 | 88.3 | 88.1 | 88.5 | 84.0 | $31.25 |
 | Claude Sonnet 5.5 * | closed | 86.4 | 92.1 | 93.3 | 91.0 | 74.8 | $58.82 |
@@ -60,18 +60,18 @@ check any row. The dataset is on [Hugging Face](https://huggingface.co/datasets/
 | Unlimited-OCR | open | 68.6 | 65.9 | 66.3 | 65.5 | 74.1 | — |
 | MonkeyOCR | open | 68.3 | 65.8 | 66.3 | 65.2 | 73.5 | — |
 | Indra OCR (Datalab) | open | 68.3 | 69.2 | 74.2 | 64.3 | 66.5 | — |
-| LiteParse (OCRia-nano-1.5) | open | 66.4 | 68.5 | 71.9 | 65.0 | 62.2 | — |
+| LiteParse (OCRia-nano-1.5) | open | 68.1 | 70.3 | 73.2 | 67.4 | 63.8 | — |
 | Docling (formula) | open | 66.3 | 57.4 | 60.0 | 54.8 | 84.1 | — |
 | Docling | open | 65.8 | 56.6 | 58.5 | 54.8 | 84.1 | — |
 | HunyuanOCR-1.5 | open | 64.4 | 59.6 | 63.9 | 55.3 | 73.9 | — |
 | DeepSeek-OCR-2 | open | 62.3 | 58.2 | 57.0 | 59.4 | 70.3 | — |
 | LiteParse (ocria-nano) | open | 59.8 | 59.5 | 61.5 | 57.6 | 60.3 | — |
-| PyMuPDF4LLM (OCR) | open | 48.3 | 40.0 | 44.6 | 35.4 | 64.8 | — |
+| PyMuPDF4LLM (OCR) | open | 47.8 | 39.5 | 43.7 | 35.3 | 64.3 | — |
 | PP-StructureV3 | open | 47.5 | 44.2 | 45.0 | 43.5 | 53.9 | — |
-| PyMuPDF4LLM | open | 40.5 | 35.1 | 34.3 | 35.8 | 51.5 | — |
+| PyMuPDF4LLM | open | 40.5 | 35.1 | 34.3 | 35.8 | 51.4 | — |
 | LiteParse (Tesseract) | open | 36.6 | 34.6 | 49.6 | 19.5 | 40.7 | — |
 | LiteParse | open | 30.8 | 29.2 | 38.4 | 20.0 | 33.9 | — |
-| OpenDataLoader | open | 26.6 | 24.1 | 34.8 | 13.3 | 31.5 | — |
+| OpenDataLoader | open | 26.6 | 24.1 | 34.8 | 13.3 | 31.7 | — |
 
 Rows marked **(Datalab)** are Datalab's systems. Rows marked \* are models that helped make or verify tests, which may favor them.
 
