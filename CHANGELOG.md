@@ -11,6 +11,9 @@ regrade of saved predictions. Each PR used its own set of systems, so the counts
 
 ## [Unreleased]
 
+### Changed
+- Bumped `opendataloader-pdf` from `2.5.24` to `2.7.0` in the `opendataloader` optional dependency, adapter runtime version guard (`opendataloader.py`), and `serve/opendataloader-hybrid` Dockerfile (pulls in `#949` hybrid table-cell box alignment, `#962` overprinted fake-bold glyph deduplication, and `#668` heading classification improvements); sanitized lone UTF-16 surrogates (e.g. `\uDF30` emitted by Java's JSON writer on supplementary-plane glyphs) to `U+FFFD` so saved records and predictions stay valid UTF-8.
+
 ## [1.14.0] - 2026-12-29
 
 ### Score impact

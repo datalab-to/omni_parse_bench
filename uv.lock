@@ -1146,7 +1146,7 @@ requires-dist = [
     { name = "omni-parse-bench", extras = ["harness"], marker = "extra == 'pdf-inspector'" },
     { name = "omni-parse-bench", extras = ["harness"], marker = "extra == 'pymupdf4llm'" },
     { name = "openai", marker = "extra == 'harness'", specifier = ">=1.0" },
-    { name = "opendataloader-pdf", marker = "extra == 'opendataloader'", specifier = "==2.5.24" },
+    { name = "opendataloader-pdf", marker = "extra == 'opendataloader'", specifier = "==2.7.0" },
     { name = "pdf-inspector", marker = "extra == 'pdf-inspector'", specifier = "==1.27.1" },
     { name = "pillow", marker = "extra == 'harness'", specifier = ">=10.0" },
     { name = "pymupdf4llm", marker = "extra == 'pymupdf4llm'", specifier = "==2.1" },
@@ -1211,11 +1211,11 @@ wheels = [
 
 [[package]]
 name = "opendataloader-pdf"
-version = "2.5.24"
+version = "2.7.0"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/27/88/bd7bd5f8854885cb1b18e7db32bdbc982fe447ee5171bda3baea17c220e2/opendataloader_pdf-2.5.24.tar.gz", hash = "sha256:2ac4f1445ab6ee64f5b4053e562de86063db8a4cf7e9b2db945cd6087ca6c668", size = 22905482, upload-time = "2026-11-23T01:18:05.594Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/26/0a/6358e8679f2bd2f17e699904605b21dbcddcf47fd95c6c6a05f388cc10ab/opendataloader_pdf-2.7.0.tar.gz", hash = "sha256:c631ab73d2502910e34de7ad861958f0359b41419acde4dc61df21911db99da3", size = 22859664, upload-time = "2026-12-17T10:52:42.49Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/19/7c/c5d311c23bcef242080cb65d3f129df1dd9991fc2bcdcbbc6c87528bdf8a/opendataloader_pdf-2.5.24-py3-none-any.whl", hash = "sha256:067a90605501d195cc4d0b012dba0acd5b55289a0d91cc2f8f69e125cf7d5034", size = 22916169, upload-time = "2026-11-23T01:18:02.673Z" },
+    { url = "https://files.pythonhosted.org/packages/39/8e/37fbdf135eafe31f1de153004fc0da5f685076f1b5fd537b7583accdf899/opendataloader_pdf-2.7.0-py3-none-any.whl", hash = "sha256:c31e0d89fd582176d63e20447d64275cca66fe1b17749b13735cd46cb087ae3d", size = 22873526, upload-time = "2026-12-17T10:52:39.89Z" },
 ]
 
 [[package]]
