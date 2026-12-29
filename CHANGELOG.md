@@ -11,6 +11,12 @@ regrade of saved predictions. Each PR used its own set of systems, so the counts
 
 ## [Unreleased]
 
+### Score impact
+- `blank_field` verdicts can move only from pass to fail (fewer false passes) when a blank field holds an all-zero digit token (`0`, `00`, `000`, `0.`, `0a`, or a non-ASCII decimal zero such as `٠`) directly before a stop label at line or cell start; `itemmarks.is_item_number` now requires at least one non-zero decimal digit so `0` is graded as a filled value rather than absorbed into the stop anchor. Regrade counts across saved predictions were not measured.
+
+### Fixed
+- `itemmarks.is_item_number` (`omni_parse_bench/reading/reader/itemmarks.py`) now rejects all-zero digit tokens (`0`, `00`, `000`, `0.`, `0a`, `٠`) so a zero written in a blank form field directly before a stop label is not swallowed as a printed item number by `page.with_item_number`.
+
 ## [1.14.0] - 2026-12-29
 
 ### Score impact

@@ -951,11 +951,21 @@ def test_a_cell_left_of_the_label_is_never_its_value(left):
 
 def test_a_printed_item_number_directly_before_a_stop_belongs_to_the_stop():
     """An item-number token directly before a stop belongs to the stop, not the gap; other text fails."""
-    # Negative guard: non-item-number text before the item number still fills the gap
+    # Negative guard: non-item-number text before the item number still fills the gap,
+    # and all-zero digit tokens (`0`, `0.`, `00`, Arabic-Indic `٠`) are values, not item numbers
     guard_claim = blank_fields.BlankField(
         schema.Text("Name:", 0), stops=(schema.Text("Address:", 0),)
     )
     assert not blank_fields.blank_after(guard_claim, views.html("<p>Name: Ann 12 Address:</p>"))[0]
+    for zero_html in (
+        "<p>Name:<br>0 Address:</p>",
+        "<p>Name: <p></p> 0 Address:</p>",
+        "<p>Name: 0. Address:</p>",
+        "<p>Name:<br>00 Address:</p>",
+        "<p>Name:<br>\u0660 Address:</p>",
+        "<table><tr><td>Name:</td><td>0 Address:</td></tr></table>",
+    ):
+        assert not blank_fields.blank_after(guard_claim, views.html(zero_html))[0], zero_html
 
     # 24 cases from test_blank_stops.py (6 stops x ['9G. ', '12 '] x {cell right, cell below}) + Arabic-Indic
     for stop in ("Address:", "M (SD):", "5个Inception:", "τέλος:", "1: 2:", "2.1 ± 0.1:"):
@@ -1131,9 +1141,13 @@ _ITEM_NUMBER_ROWS = [  # (token before the stop, is an item number)
     ("9B.", True),
     ("3a", True),
     ("\u0661\u0662.", True),
-    ("(1)", False),  # a bracketed number, a letter with a bracket and a Roman numeral stay in the gap
+    ("(1)", False),  # a bracketed number, a letter with a bracket, a Roman numeral and zero stay in the gap
     ("a)", False),
     ("IV.", False),
+    ("0", False),
+    ("0.", False),
+    ("00", False),
+    ("\u0660", False),
 ]
 
 
