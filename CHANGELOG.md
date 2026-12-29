@@ -11,6 +11,12 @@ regrade of saved predictions. Each PR used its own set of systems, so the counts
 
 ## [Unreleased]
 
+### Score impact
+- `repeat` (and in principle `order`, `blank_field`, `format`, and LaTeX `present`) verdicts for claims holding a quantity (`QTY`) inside a cuttable Code run (`<= 48` characters after a `letter|non-letter` boundary, such as URLs, DOIs, or `p<0.05`) can move in both directions, predominantly from fail to pass: `_with_cuts` no longer emits a phantom duplicate window clamped onto later tokens or misaligns cut bounds. Isolated across all 67 canonical v1.1 systems: 2,906 verdicts changed across 192 tests on 190 pages — 2,905 `repeat` (2,589 fail to pass, 316 pass to fail) and 1 LaTeX `present` (1 fail to pass); 0 flips on `order`, `blank_field`, or `format`.
+
+### Fixed
+- `_with_cuts` (`omni_parse_bench/chain/windows.py`) no longer adds `c1` a second time to the already-global token offsets returned by `cut_parts`, locates cut tokens directly in `out` (handling unordered/zero-width token edge cases), and maps new cut windows' `(lo, hi)` cell offsets into the page's cell stream.
+
 ## [1.13.3] - 2026-12-28
 
 ### Score impact

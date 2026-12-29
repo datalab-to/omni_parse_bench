@@ -426,6 +426,82 @@ def _local_bracket_alt(
     return res
 
 
+def _forked_page_cells(
+    a: list[Cell],
+    b: list[Cell],
+    gold: list[Token],
+    out: list[Token],
+    point: str,
+    rules: Policy,
+    keep: bool,
+) -> tuple[list[Cell], list[Cell]]:
+    """Transform `(a, b)` with quantity-tail regluing, unit-chain/exponent alignment, `lead_cells`,
+    format-location relaxation, and 2-way `apply_site_forks` (reusing `PAGE_RUN`'s `b_forked` cache)."""
+    a, b = reglue_quantity_tails(a, gold, b, out), reglue_quantity_tails(b, out, a, gold)
+    a, b = align_unit_chains(a, b, gold, out, point)
+    a, b = align_signed_exponents(a, b), align_signed_exponents(b, a)
+    from .cell_build import apply_site_forks
+
+    page = PAGE_RUN.get()
+    units = bracket_units(out)
+    alt = _local_bracket_alt(out, b, units, point, rules, keep) if units else None
+    a = apply_site_forks(a, gold)
+    if page is not None:
+        bf_key = ("b_forked", id(b), id(out), rules.relaxed_edges, id(alt) if alt is not None else 0)
+        cached_b = page.get(bf_key)
+        if cached_b is not None:
+            b = cached_b
+        else:
+            b_in = b
+            b = lead_cells(b, out)  # (a mark of the page's own cells: no claim is read)
+            if rules.relaxed_edges:
+                b = Cells([_format_located(c) for c in b], getattr(b, "forks", ()))
+            b = apply_site_forks(b, out, alt, units)
+            refs = page.setdefault("_refs", {})
+            refs[id(b_in)] = b_in
+            refs[id(out)] = out
+            if alt is not None:
+                refs[id(alt)] = alt
+            page[bf_key] = b
+    else:
+        b = lead_cells(b, out)  # (a mark of the page's own cells: no claim is read)
+        if rules.relaxed_edges:
+            b = Cells([_format_located(c) for c in b], getattr(b, "forks", ()))
+        b = apply_site_forks(b, out, alt, units)
+    return a, b
+
+
+def _searched_cells(
+    gold: list[Token],
+    out: list[Token],
+    point: str,
+    rules: Policy,
+) -> list[Cell]:
+    """The transformed cell stream (`apply_site_forks` + `numbered_markers`) whose indices match the
+    `Window.(lo, hi)` coordinates emitted by `_windows_read(gold, out, point, ...)`."""
+    keep = not any(t.cls in CONTENT for t in gold) and any(t.cls == MARK for t in gold)
+    a = cells(
+        gold,
+        point,
+        gold=True,
+        marks_free=rules.marks_free,
+        currency_join=rules.currency_join,
+        sign_join=rules.sign_join,
+        keep_marks=keep,
+    )
+    b = cells(
+        out,
+        point,
+        gold=False,
+        marks_free=rules.marks_free,
+        currency_join=rules.currency_join,
+        sign_join=rules.sign_join,
+        keep_marks=keep,
+    )
+    a, b = _forked_page_cells(a, b, gold, out, point, rules, keep)
+    return chain_search.numbered_markers(a, b)
+
+
 def _windows_once(
     gold: list[Token],
     out: list[Token],
@@ -476,38 +552,8 @@ def _windows_once(
             keep_marks=keep,
         )
     )
-    a, b = reglue_quantity_tails(a, gold, b, out), reglue_quantity_tails(b, out, a, gold)
-    a, b = align_unit_chains(a, b, gold, out, point)
-    a, b = align_signed_exponents(a, b), align_signed_exponents(b, a)
+    a, b = _forked_page_cells(a, b, gold, out, point, rules, keep)
     edges = claim_number_edges(gold) if not whole else 0
-    from .cell_build import apply_site_forks
-
-    page = PAGE_RUN.get()
-    units = bracket_units(out)
-    alt = _local_bracket_alt(out, b, units, point, rules, keep) if units else None
-    a = apply_site_forks(a, gold)
-    if page is not None:
-        bf_key = ("b_forked", id(b), id(out), rules.relaxed_edges, id(alt) if alt is not None else 0)
-        cached_b = page.get(bf_key)
-        if cached_b is not None:
-            b = cached_b
-        else:
-            b_in = b
-            b = lead_cells(b, out)  # (a mark of the page's own cells: no claim is read)
-            if rules.relaxed_edges:
-                b = Cells([_format_located(c) for c in b], getattr(b, "forks", ()))
-            b = apply_site_forks(b, out, alt, units)
-            refs = page.setdefault("_refs", {})
-            refs[id(b_in)] = b_in
-            refs[id(out)] = out
-            if alt is not None:
-                refs[id(alt)] = alt
-            page[bf_key] = b
-    else:
-        b = lead_cells(b, out)  # (a mark of the page's own cells: no claim is read)
-        if rules.relaxed_edges:
-            b = Cells([_format_located(c) for c in b], getattr(b, "forks", ()))
-        b = apply_site_forks(b, out, alt, units)
     a_extra = sum(end - mid for _, mid, end in getattr(a, "forks", ()))
     b_extra = sum(end - mid for _, mid, end in getattr(b, "forks", ()))
     if whole:
@@ -698,6 +744,58 @@ def _with_leader_blank(
     return sorted(found + placed, key=lambda w: (w.first, -w.last)) if placed else found
 
 
+def _token_index(
+    out: list[Token],
+    starts: list[int],
+    ordered: bool,
+    tok: Token,
+    *,
+    is_last: bool,
+    min_pos: int = 0,
+    by_tok: dict[Token, list[int]] | None = None,
+) -> int:
+    """Locate a cut token (sliced from `out`, carrying global offsets) back in `out` at or after
+    `min_pos`."""
+    if ordered:
+        pos = bisect.bisect_left(starts, tok.start, lo=min_pos)
+        while pos < len(out) and out[pos].start == tok.start:
+            if out[pos] == tok:
+                return pos
+            pos += 1
+        offset = max(tok.start, tok.end - 1) if is_last else tok.start
+        return max(bisect.bisect_right(starts, offset, lo=min_pos) - 1, min_pos)
+    if by_tok is not None:
+        positions = by_tok.get(tok)
+        if positions:
+            k = bisect.bisect_left(positions, min_pos)
+            if k < len(positions):
+                return positions[k]
+    for pos in range(min_pos, len(out)):
+        if out[pos] == tok:
+            return pos
+    return min_pos
+
+
+def _tok_cell_spans(b: list[Cell]) -> dict[int, tuple[int, int]]:
+    """Map each token index to its `(first_cell, last_cell_excl)` span in `b`."""
+    spans: dict[int, tuple[int, int]] = {}
+    for idx, c in enumerate(b):
+        prev = spans.get(c.tok)
+        spans[c.tok] = (idx, idx + 1) if prev is None else (prev[0], idx + 1)
+    return spans
+
+
+def _span_in_range(
+    spans: dict[int, tuple[int, int]], lo_tok: int, hi_tok: int, *, reverse: bool = False
+) -> tuple[int, int] | None:
+    """Return the first (or last, when `reverse=True`) token cell span present in `[lo_tok, hi_tok]`."""
+    seq = range(hi_tok, lo_tok - 1, -1) if reverse else range(lo_tok, hi_tok + 1)
+    for t_idx in seq:
+        if (sp := spans.get(t_idx)) is not None:
+            return sp
+    return None
+
+
 def _with_cuts(
     found: list[Window],
     gold: list[Token],
@@ -708,15 +806,23 @@ def _with_cuts(
     *,
     first: bool = False,
 ) -> list[Window]:
-    """`found` and the windows of the cut readings of `out`, placed on the page's tokens by their offsets."""
+    """`found` and the windows of the cut readings of `out`, placed on the page's tokens and forked
+    cell coordinates by their global offsets."""
     pol = Policy() if rules is None else rules
     if pol.relaxed_edges or not any(t.cls == QTY for t in gold) or not getattr(out, "text", ""):
         return found
-    starts = [t.start for t in out]
-    have = {(w.first, w.last) for w in found}
-    more: list[Window] = []
+    parts = cut_parts(out)
+    if not parts:
+        return found
+    starts: list[int] | None = None
+    ordered = True
+    by_tok: dict[Token, list[int]] | None = None
+    best: dict[tuple[int, int, int], Window] = {(w.first, w.last, w.lo): w for w in found}
+    changed = False
     matches: dict[tuple[Token, ...], list[Window]] = {}
-    for c1, alt in cut_parts(out):
+    out_b: list[Cell] | None = None
+    out_spans: dict[int, tuple[int, int]] | None = None
+    for _, alt in parts:
         key = tuple(alt)
         if key not in matches:
             matches[key] = _windows_read(gold, alt, point, k, rules=pol, first=first)
@@ -724,10 +830,43 @@ def _with_cuts(
             if matches[key]:
                 return matches[key]
             continue
+        if not matches[key]:
+            continue
+        if starts is None:
+            starts = [t.start for t in out]
+            ordered = all(a <= b for a, b in zip(starts, starts[1:], strict=False))
+            if not ordered:
+                by_tok = collections.defaultdict(list)
+                for pos, t in enumerate(out):
+                    by_tok[t].append(pos)
+        alt_spans: dict[int, tuple[int, int]] | None = None
         for w in matches[key]:
-            first_t = max(bisect.bisect_right(starts, c1 + alt[w.first].start) - 1, 0)
-            last_t = max(bisect.bisect_right(starts, c1 + alt[w.last].end - 1) - 1, 0)
-            if (first_t, last_t) not in have:
-                have.add((first_t, last_t))
-                more.append(Window(first_t, last_t, w.cost, w.lo, w.hi))
-    return sorted(found + more, key=lambda w: (w.first, -w.last)) if more else found
+            # `alt` holds original `Token` objects sliced from `out`, so their offsets are already global.
+            first_t = _token_index(out, starts, ordered, alt[w.first], is_last=False, by_tok=by_tok)
+            last_t = _token_index(
+                out, starts, ordered, alt[w.last], is_last=True, min_pos=first_t, by_tok=by_tok
+            )
+            if out_spans is None:
+                out_b = _searched_cells(gold, out, point, pol)
+                out_spans = _tok_cell_spans(out_b)
+            if alt_spans is None:
+                alt_spans = _tok_cell_spans(_searched_cells(gold, alt, point, pol))
+            out_first = _span_in_range(out_spans, first_t, last_t)
+            out_last = _span_in_range(out_spans, first_t, last_t, reverse=True)
+            alt_first = _span_in_range(alt_spans, w.first, w.last)
+            alt_last = _span_in_range(alt_spans, w.first, w.last, reverse=True)
+            if out_first and out_last:
+                if alt_first and alt_last:
+                    lo = min(out_first[0] + max(w.lo - alt_first[0], 0), out_first[1] - 1)
+                    hi = max(out_last[1] - max(alt_last[1] - w.hi, 0), lo + 1)
+                else:
+                    lo, hi = out_first[0], max(out_last[1], out_first[0] + 1)
+            else:
+                assert out_b is not None
+                lo, hi = 0, min(len(out_b), 1)
+            w_key = (first_t, last_t, lo)
+            prev = best.get(w_key)
+            if prev is None or w.cost < prev.cost:
+                best[w_key] = Window(first_t, last_t, w.cost, lo, hi)
+                changed = True
+    return sorted(best.values(), key=lambda w: (w.first, -w.last)) if changed else found

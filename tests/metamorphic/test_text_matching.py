@@ -3472,3 +3472,51 @@ def test_a_table_cell_reads_a_line_end_wrap_as_the_page_reads_it():
     Why it matters for a score: the cell read the raw newline as a blank, and a flat `Me- et` is no wrap."""
     assert not agree([(g, f"<p>{p}</p>") for g, p in WRAPPED], True)
     assert not agree([(g, f"<p>{p}</p>") for g, p in WRAPPED_WRONG], False)
+
+
+@given(
+    prefix=st.sampled_from(["", "intro ", "(47,8) ", "x±5 ", "alpha beta gamma delta ", "x " * 12]),
+    suffix=st.sampled_from(["", " tail", " omega zeta theta", " y" * 10]),
+    pair=st.sampled_from(
+        [
+            ("CPH-1-A", "www.census.gov/prod/cen2010/cph-1-a.pdf"),
+            ("bar-2-b", "docs/ref/bar-2-b/index.html"),
+            ("1/2", "ratio(1/2)x"),
+            ("<0.05", "sig:p<0.05;ok"),
+            ("$5", "price=$5/unit"),
+            ("-5", "val(-5)z"),
+            ("K-1", "5 W·K-1"),
+            ("12345", "a/(47,5)/12345....b"),
+        ]
+    ),
+)
+def test_cut_windows_do_not_shift_or_duplicate_under_prefix_and_suffix_padding(prefix, suffix, pair):
+    """Adding prefix or suffix text (including site-fork prefixes like `(47,8)` or `x±5`) around a
+    cuttable Code never duplicates a `repeat` count, never shifts a window onto unrelated tokens,
+    keeps `(lo, hi)` aligned with the forked page cell stream, and never reverses an `order` verdict.
+    Why it matters for a score: `_with_cuts` previously added `c1` twice to global token offsets, emitting
+    phantom windows clamped onto later tokens and breaking `repeat` and `order` on URLs and codes."""
+    from omni_parse_bench.chain.policy import Policy
+    from omni_parse_bench.chain.windows import _searched_cells, _tok_cell_spans
+
+    claim, code = pair
+    page = f"<p>{prefix}PREMARK {escaped(code)} POSTMARK{suffix}</p>"
+    out = chain.tokens_of_output(page)
+    gold = ops.tokens_of_gold(claim)
+    ws = ops.match(gold, out, "folded", 0)
+    b_out = _searched_cells(gold, out, chain.WORDS, Policy())
+    spans = _tok_cell_spans(b_out)
+    [sole] = ops.non_overlapping(ws)
+    assert sole in ws
+    for w in ws:
+        first_span = spans.get(w.first)
+        last_span = spans.get(w.last)
+        assert first_span and last_span and first_span[0] <= w.lo < w.hi <= last_span[1]
+        span_text = "".join(t.text for t in out[w.first : w.last + 1])
+        assert "PREMARK" not in span_text and "POSTMARK" not in span_text and "pdf" not in span_text
+    assert passes(repeat.Repeat(schema.Text(claim, 0), 1), page)
+    assert not passes(repeat.Repeat(schema.Text(claim, 0), 2), page)
+    assert passes(text_claims.Order("PREMARK", claim, 0), page)
+    assert not passes(text_claims.Order(claim, "PREMARK", 0), page)
+    assert passes(text_claims.Order(claim, "POSTMARK", 0), page)
+    assert not passes(text_claims.Order("POSTMARK", claim, 0), page)
