@@ -20,7 +20,7 @@ COST_POINTS = [
     ("Datalab balanced", 92.3, 3.00, "datalab"),
     ("Datalab fast", 91.7, 1.00, "datalab"),
     ("Gemini 4 Hydrogen", 89.8, 73.18, "other"),
-    ("Gemini 3.8 Flash", 87.5, 55.32, "test"),
+    ("Gemini 3.8 Flash", 87.6, 55.32, "test"),
     ("Claude Opus 5.5", 87.5, 53.69, "test"),
     ("LlamaParse (Agentic Plus)", 86.9, 31.25, "other"),
     ("Claude Sonnet 5.5", 86.4, 58.82, "test"),
