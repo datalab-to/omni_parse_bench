@@ -97,8 +97,8 @@ def cut_parts(out: list[Token]) -> list[tuple[int, list[Token]]]:
     and quantities, an edge may fall at a letter|non-letter boundary (never inside a digit run), and what
     stands between two edges is read by its own roles: `-5` in `x-5` is a Sign and a Number, `¾` in `a¾` is a
     fraction. A part that starts at a letter or a digit is not a cut reading (a digit glued to a letter stays
-    glued). Each is (offset of the part in the text, its tokens); only those that read otherwise than the
-    page's tokens."""
+    glued). Each is `(c1, tokens)` where `c1` is the part's start offset in `out.text` and `tokens` are
+    original `Token` slices from `out` carrying global offsets in `out.text`."""
     cached = getattr(out, "cuts", None)
     if cached is not None:
         return cached
