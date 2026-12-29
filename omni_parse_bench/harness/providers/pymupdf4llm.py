@@ -3,8 +3,8 @@
 License: PyMuPDF, which since 2.x holds the 4LLM and layout code (the `pymupdf4llm` and `pymupdf-layout`
 packages are empty shims that pull it), is dual-licensed, GNU AGPL-3.0 or an Artifex commercial license. OPB
 uses it under the AGPL-3.0 and never ships it: it is an optional extra, installed by the person who runs it.
-Its layout model's weights (ONNX, shipped in the wheel) carry the same license. Pinned: pymupdf4llm 2.1
-(`pip install 'omni-parse-bench[pymupdf4llm]'`).
+Its layout model's weights (ONNX, shipped in the wheel) carry the same license. Pinned: pymupdf4llm 2.3
+(pymupdf 2.3; `pip install 'omni-parse-bench[pymupdf4llm]'`).
 """
 
 import dataclasses
@@ -24,6 +24,8 @@ from .. import budget, contract, errors, layout
 from ..adapter import Parser
 
 SUPPORTS = frozenset({"html", "blocks"})
+PACKAGE = "pymupdf4llm==2.3"
+PYMUPDF_PACKAGE = "pymupdf==2.3"
 # PyMuPDF4LLM's layout classes (the `class_list` of its layout model, pymupdf/layout/resources/onnx/
 # layout_rf2.4.1.yaml, which `to_json` gives as each box's `boxclass`) onto views.LABELS. Every class is
 # mapped: each is plainly the same kind as its label. The model has no class for code, a form or a key-value
@@ -126,8 +128,12 @@ def call(
     """Run the package's function on the page; the answer is its markdown, or its boxes, and the engines."""
     fn, use_ocr = request.sent["function"], request.sent["use_ocr"]
     deadline = budget.Budget(timeout)
+    expected_p4 = PACKAGE.split("==")[1]
+    expected_pm = PYMUPDF_PACKAGE.split("==")[1]
     script = r"""import contextlib, importlib.metadata, importlib.util, json, shutil, sys
-fn, page, use_ocr = sys.argv[1], sys.argv[2], sys.argv[3] == "1"
+fn, page, use_ocr, expected_p4, expected_pm = (
+    sys.argv[1], sys.argv[2], sys.argv[3] == "1", sys.argv[4], sys.argv[5]
+)
 try:
     with contextlib.redirect_stdout(sys.stderr):
         import pymupdf4llm
@@ -140,15 +146,24 @@ except (ModuleNotFoundError, importlib.metadata.PackageNotFoundError) as exc:
     print(json.dumps({"setup_error": {"type": type(exc).__name__, "name": getattr(exc, "name", None),
                                       "message": str(exc)}}))
     sys.exit(2)
+if p4v != expected_p4 or pmv != expected_pm:
+    print(json.dumps({
+        "version_error": f"{version} is installed; this adapter is for "
+                         f"pymupdf4llm=={expected_p4} (pymupdf=={expected_pm})"
+    }))
+    sys.exit(3)
 with contextlib.redirect_stdout(sys.stderr):
     answer = getattr(pymupdf4llm, fn)(page, use_ocr=use_ocr)
 print(json.dumps({"version": version, "engines": engines, "answer": answer}))"""
-    out = run_python(script, [fn, str(page), "1" if use_ocr else "0"], deadline, fn)
+    out = run_python(script, [fn, str(page), "1" if use_ocr else "0", expected_p4, expected_pm], deadline, fn)
     if out.returncode:
         try:
-            setup_error = json.loads(out.stdout).get("setup_error", {})
+            payload = json.loads(out.stdout)
         except json.JSONDecodeError:
-            setup_error = {}
+            payload = {}
+        if version_error := payload.get("version_error"):
+            raise RuntimeError(version_error)
+        setup_error = payload.get("setup_error", {})
         if setup_error.get("type") == "PackageNotFoundError" or setup_error.get("name") in {
             "pymupdf4llm",
             "pymupdf",

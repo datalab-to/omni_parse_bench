@@ -259,7 +259,7 @@ that is missing stops a run before any call and says which `export` to type.
 | `pdftext` | the `pdftext` package (pdfium): the PDF's text layer, no OCR | html | kept: it has no notion of them | none |
 | `markitdown` | the local `markitdown` 0.1.9 package, a PDF's text layer as Markdown | html | kept: it has no notion of them | none |
 | `pdf-inspector` | the local pdf-inspector package: its text mode, or with `ocr` its PP-OCRv6 Small mode | html | kept: it filters page numbers only | none |
-| `pymupdf4llm` (+ `-ocr`) | the local `pymupdf4llm` 2.1 package (AGPL-3.0), text layer plus a layout model | html, blocks | kept (`header=True, footer=True`) | none |
+| `pymupdf4llm` (+ `-ocr`) | the local `pymupdf4llm` 2.3 (`pymupdf` 2.3) package (AGPL-3.0), text layer plus a layout model | html, blocks | kept (`header=True, footer=True`) | none |
 | `opendataloader` | OpenDataLoader PDF 2.5.24, local Java engine (Apache-2.0) | html, blocks | kept (`include_header_footer`) | none |
 | `opendataloader-hybrid` | the same, `hybrid=full`: every page goes to its CPU Docling backend | html, blocks | kept (`include_header_footer`) | none |
 | `liteparse` | the local LiteParse package: its text-layer mode, or with `ocr` its Tesseract mode or (`ocr_backend=ocria-nano`) its ocria-nano mode, or (`ocr_backend=ocria-nano-1.5`) its ocria-nano 1.5 mode | html, blocks | kept (`keep_headers_footers`) | none |
@@ -365,7 +365,7 @@ Per vendor:
   (`usd` 0.0). Needs `pip install 'omni-parse-bench[pdf-inspector]'`.
   Full public run: both rows scored 2,937/2,937 pages with 0 failures; OCR used PP-OCRv6 Small.
 
-- pymupdf4llm: PyMuPDF4LLM 2.1 (PyMuPDF is AGPL-3.0 or Artifex commercial), run locally at no cost at
+- pymupdf4llm: PyMuPDF4LLM 2.3 (`pymupdf` 2.3; PyMuPDF is AGPL-3.0 or Artifex commercial), run locally at no cost at
   the package's defaults, one page at a time (PyMuPDF isn't thread-safe), as two rows: `pymupdf4llm`
   (text layer only, `use_ocr=False`) and `pymupdf4llm-ocr` (`use_ocr=True`). Calls `to_markdown(page)` for
   html and `to_json(page)` for layout boxes. Headers and footers are kept, tables are Markdown, and images
@@ -390,7 +390,7 @@ Per vendor:
 
   The layout model defines no code, form or key-value class. Layout boxes are normalized to the page frame;
   table cell text is joined with spaces. Needs `pip install 'omni-parse-bench[pymupdf4llm]'`.
-  Full public run: each row scored 2,920/2,937 pages, with 17 failures (14 unsupported image formats, 3 form-widget errors); OCR used Tesseract.
+  Full public v1.1 run (4,532 pages, graded on 1.14.0): `pymupdf4llm` scored 4,524/4,532 pages (8 `large_format` 900s timeouts); `pymupdf4llm-ocr` scored 4,521/4,532 pages (8 `large_format` and 3 `newspapers` 900s timeouts; OCR used Tesseract).
 
 - opendataloader: OpenDataLoader PDF 2.5.24 (Apache-2.0, no model weights), run locally on the CPU in the
   default Java engine without the hybrid backend, so it does no OCR. A scan without a text layer and an image

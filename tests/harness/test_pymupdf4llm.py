@@ -49,12 +49,12 @@ JSON_PAGE = {
 }
 
 
-def fake_package(tmp_path, monkeypatch, source):
+def fake_package(tmp_path, monkeypatch, source, *, p4_version="2.3", pm_version="2.3"):
     (tmp_path / "pymupdf4llm.py").write_text(source)
-    for package in ("pymupdf4llm", "pymupdf"):
-        info = tmp_path / f"{package}-2.1.dist-info"
+    for package, version in (("pymupdf4llm", p4_version), ("pymupdf", pm_version)):
+        info = tmp_path / f"{package}-{version}.dist-info"
         info.mkdir()
-        (info / "METADATA").write_text(f"Metadata-Version: 2.1\nName: {package}\nVersion: 2.1\n")
+        (info / "METADATA").write_text(f"Metadata-Version: 2.1\nName: {package}\nVersion: {version}\n")
     monkeypatch.setenv("PYTHONPATH", os.pathsep.join((str(tmp_path), os.environ.get("PYTHONPATH", ""))))
 
 
@@ -97,6 +97,7 @@ def {fn}(path, use_ocr):
     page.touch()
     got = p4.call(page, request)
     assert json.loads(marker.read_text()) == [str(page), use_ocr]
+    assert got.raw["version"] == "pymupdf4llm 2.3 (pymupdf 2.3)"
     assert got.cost.usd == 0.0
     if output == "blocks":
         assert got.raw["json"] == vendor_json
@@ -196,3 +197,19 @@ def test_the_two_modes_are_two_rows():
     assert p4.PyMuPDF4LLM(use_ocr=True).provider == "pymupdf4llm-ocr"
     [r] = p4.PyMuPDF4LLM(use_ocr=True).requests(frozenset({"html"}))
     assert r.sent["use_ocr"] is True
+
+
+@pytest.mark.parametrize(("p4_version", "pm_version"), [("2.1", "2.1"), ("2.3", "2.1"), ("2.1", "2.3")])
+def test_mismatched_version_is_refused(monkeypatch, tmp_path, p4_version, pm_version):
+    fake_package(
+        tmp_path,
+        monkeypatch,
+        "def to_markdown(path, use_ocr): return 'x'\n",
+        p4_version=p4_version,
+        pm_version=pm_version,
+    )
+    [r] = p4.PyMuPDF4LLM().requests(frozenset({"html"}))
+    page = tmp_path / "p.pdf"
+    page.touch()
+    with pytest.raises(RuntimeError, match=r"pymupdf4llm==2\.3 \(pymupdf==2\.3\)"):
+        p4.call(page, r)

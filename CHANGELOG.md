@@ -11,6 +11,12 @@ regrade of saved predictions. Each PR used its own set of systems, so the counts
 
 ## [Unreleased]
 
+### Score impact
+- No verdict of a saved run changes. On `opb-public` v1.1 (4,532 pages, graded on `1.14.0`), bumping `pymupdf4llm` `2.1 -> 2.3` in place moves `PyMuPDF4LLM` from `40.5%` to `40.5%` (`-0.02 pp`, 95% CI `[-0.07, +0.02]`, 4,524/4,532 scored) and `PyMuPDF4LLM (OCR)` from `48.3%` to `47.8%` (`-0.48 pp`, 95% CI `[-0.70, -0.28]`, 4,521/4,532 scored; `2.3` fixes `SELECT_DROP_OLD` in `tesseract_api.py` to redact pre-existing invisible OCR spans before running 150-DPI Tesseract).
+
+### Changed
+- Pinned the `pymupdf4llm` optional extra and adapter to `pymupdf4llm==2.3` and `pymupdf==2.3` (from `2.1`), refusing mismatched installed versions at runtime.
+
 ## [1.14.0] - 2026-12-29
 
 ### Score impact
