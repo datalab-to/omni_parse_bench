@@ -18,7 +18,7 @@ from ..adapter import Parser
 SUPPORTS = frozenset({"html", "blocks"})
 # Note: the package bundles the Java engine (its jar), so its version decides the parser; each answer says
 # which was installed.
-PACKAGE = "opendataloader-pdf==2.5.24"
+PACKAGE = "opendataloader-pdf==2.7.0"
 # OpenDataLoader's JSON element types (its schema.json) onto views.LABELS. Left out on purpose:
 #   - "text block" is a container: its children are read as blocks of their own (CONTAINERS);
 #   - "list item", "table row" and "table cell" are parts of a list or a table, never blocks of their own; and
@@ -42,7 +42,7 @@ HYBRID_BACKEND = "docling-fast"
 
 @dataclasses.dataclass(frozen=True)
 class OpenDataLoader(Parser):
-    """OpenDataLoader PDF 2.5.24 (Apache-2.0; no model weights), run locally on the CPU with its documented
+    """OpenDataLoader PDF 2.7.0 (Apache-2.0; no model weights), run locally on the CPU with its documented
     default mode: the Java engine, with no hybrid backend, so no OCR (a scan without a text layer or an image
     page is empty; a scan with an embedded OCR layer returns that text). It needs Java 11 or later, and no
     key:
@@ -168,7 +168,7 @@ try:
     with contextlib.redirect_stdout(sys.stderr):
         import opendataloader_pdf
         version = importlib.metadata.version("opendataloader-pdf")
-    if version != "2.5.24":
+    if version != "2.7.0":
         print(json.dumps({"version_error": version}))
         sys.exit(4)
     with contextlib.redirect_stdout(sys.stderr):
@@ -220,7 +220,22 @@ print(json.dumps({"json": data, "html": html, "size": size, "version": version})
                 f"opendataloader-pdf {result['version_error']} is installed; this adapter is for {PACKAGE}"
             )
         raise errors.SystemFailed(f"opendataloader failed: {out.stderr.strip()}", status=None)
-    return contract.Call(json.loads(out.stdout), cost=contract.Cost(usd=0.0))
+    return contract.Call(_clean_utf8(json.loads(out.stdout)), cost=contract.Cost(usd=0.0))
+
+
+_LONE_SURROGATE = re.compile(r"[\ud800-\udfff]")
+
+
+def _clean_utf8(value: Any) -> Any:
+    """Replace lone UTF-16 surrogates (e.g. `\\uDF30` from Java's JSON writer) with U+FFFD so records and
+    predictions always serialize to valid UTF-8 JSON."""
+    if isinstance(value, str):
+        return _LONE_SURROGATE.sub("\ufffd", value)
+    if isinstance(value, list):
+        return [_clean_utf8(item) for item in value]
+    if isinstance(value, dict):
+        return {(_clean_utf8(k) if isinstance(k, str) else k): _clean_utf8(v) for k, v in value.items()}
+    return value
 
 
 def run_python(
