@@ -902,14 +902,15 @@ def phrase_script_starts(
                 and not ucd.isspace(c.sym)
             ):
                 prev = tokens[c.tok - 1]
+                prev_s = prev.canon if prev.canon and not prev.text.isascii() else prev.text
                 if (
                     prev.end == t.start
                     and prev.cls not in (SPACE, BREAK, MARK)
-                    and prev.text
+                    and prev_s
                     and not (prev.markup & {"sup", "sub"})  # a raised run keeps its Mark role
                     and classes.script_class(c.sym[0]) == classes.PHRASE
-                    and classes.script_class(prev.text[-1]) == classes.SPACED
-                    and not _bounds_words(prev.text[-1])
+                    and classes.script_class(prev_s[-1]) == classes.SPACED
+                    and not _bounds_words(prev_s[-1])
                 ):
                     out[x] = c._replace(start=False)
 

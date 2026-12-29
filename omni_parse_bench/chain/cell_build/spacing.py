@@ -120,15 +120,17 @@ def _number_letters_seam(tokens: list[Token], i: int) -> bool:
         edge = t.text[-1:] if end else t.text[:1]
         return t.cls in (QTY, WORD) and bool(edge) and (ucd.isdigit(edge) or ucd.isnumeric(edge))
 
-    lead = letters(nxt.text, False)
-    after = nxt.cls == WORD and lead >= 1 and lead == len(nxt.text)
+    nxt_s = nxt.canon if nxt.canon and not nxt.text.isascii() else nxt.text
+    lead = letters(nxt_s, False)
+    after = nxt.cls == WORD and lead >= 1 and lead == len(nxt_s)
     if after:
         # (a run before another number, `100 ABC .5`, may be that number's currency code: a role change)
         after = not number_follows(tokens, i + 2)
-    tail = letters(prev.text, True)
+    prev_s = prev.canon if prev.canon and not prev.text.isascii() else prev.text
+    tail = letters(prev_s, True)
     # (a run that follows a number, `5m 2`, `5 kg 2`, is that number's unit: its blank is the role change's)
     alone = i < PAIR_SPAN or tokens[i - PAIR_SPAN].cls == SPACE or tokens[i - PAIR_SPAN].end != prev.start
-    before = prev.cls == WORD and tail >= 1 and tail == len(prev.text) and alone
+    before = prev.cls == WORD and tail >= 1 and tail == len(prev_s) and alone
     return (number(prev, True) and after) or (before and number(nxt, False))
 
 
@@ -379,6 +381,8 @@ def _free_raised_run(tokens: list[Token], first: int, last: int) -> bool:
     (`<del>x</del><sup>y</sup>`, an interlined correction). A longer one is page text; a run made only of
     symbols outside `FOOTNOTE_MARKS` (such as `#`) is never a footnote mark."""
     text = "".join(tokens[k].text for k in range(first, last + 1)).strip()
+    if not text.isascii():
+        text = ucd.normalize("NFC", text)
     if is_raised_non_mark_symbols(text):
         return False
     if len(text) <= caps.MAX_MARK_RUN:
@@ -494,13 +498,15 @@ def _cjk_cjk(tokens: list[Token], i: int) -> bool:
     if j < 0 or k >= len(tokens):
         return False
     a, b = tokens[j], tokens[k]
+    a_s = a.canon if a.canon and not a.text.isascii() else a.text
+    b_s = b.canon if b.canon and not b.text.isascii() else b.text
     return (
         a.cls == WORD
-        and bool(a.text)
-        and classes.script_class(a.text[-1]) == classes.CHARACTER
+        and bool(a_s)
+        and classes.script_class(a_s[-1]) == classes.CHARACTER
         and b.cls == WORD
-        and bool(b.text)
-        and classes.script_class(b.text[0]) == classes.CHARACTER
+        and bool(b_s)
+        and classes.script_class(b_s[0]) == classes.CHARACTER
     )
 
 
@@ -513,14 +519,15 @@ def _cjk_latin(tokens: list[Token], i: int) -> bool:
     a, b = tokens[j], tokens[k]
 
     def unspaced(t: Token, end: int) -> bool:
+        s = t.canon if t.canon and not t.text.isascii() else t.text
         return (
-            t.cls == WORD and bool(t.text) and classes.script_class(t.text[end]) == classes.CHARACTER
+            t.cls == WORD and bool(s) and classes.script_class(s[end]) == classes.CHARACTER
         )
 
     def spaced_or_digit(t: Token, end: int) -> bool:
         if not t.text or t.cls not in (WORD, QTY):
             return False
-        text = t.text
+        text = t.canon if t.cls == WORD and t.canon and not t.text.isascii() else t.text
         if end == 0 and t.cls == QTY:
             # the sign after a Han letter is glued to its number
             text = text.lstrip(ARITHMETIC_SIGNS) or text
@@ -597,11 +604,12 @@ def _space_free_context(
         return True
 
     def unspaced(t: Token, end: int) -> bool:
+        s = t.canon if t.canon and not t.text.isascii() else t.text
         return (
             t.cls == WORD
-            and bool(t.text)
-            and ucd.isalpha(t.text[end])
-            and classes.script_class(t.text[end]) != classes.SPACED
+            and bool(s)
+            and ucd.isalpha(s[end])
+            and classes.script_class(s[end]) != classes.SPACED
         )
 
     if (

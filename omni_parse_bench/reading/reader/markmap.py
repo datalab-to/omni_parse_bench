@@ -33,10 +33,11 @@ from omni_parse_bench.reading import ucd
 
 _BOLD_WEIGHT = 600
 
-# element -> the mark it makes
+# element -> the mark it makes (`<ins>` is decoupled from `underline`: it carries `inserted` only
+# unless explicitly styled with `text-decoration: underline`, so redline insertions do not trip
+# negative `format(marks={"underline": false})` claims)
 TAGS = READER_TAG_TO_MARK
-# Note: `<ins>` is an insertion as well as underlined: `inserted` is read from it only (no `<u>`, `<sup>`,
-# style or caret character), and `text-decoration: none` takes off its underline, not the insertion
+# Note: `inserted` is read from `<ins>` only (no `<u>`, `<sup>`, style or caret character)
 ALSO = {"ins": "inserted"}
 # elements whose text is read but carries no mark
 INERT = frozenset({"math"})

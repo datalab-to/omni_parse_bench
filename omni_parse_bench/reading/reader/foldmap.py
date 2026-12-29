@@ -169,7 +169,7 @@ def fold_records(
             i += 1
             continue
         before = u[lo - 1] if lo > 0 and not is_edge(u, lo - 1) else ""
-        if len(at) == len(canon):
+        if len(at) == len(canon) or not canon.isascii():
             is_held = [_held(canon, k, before, True, True) for k in range(len(canon))]
             if any(is_held):
                 parts: list[str] = []

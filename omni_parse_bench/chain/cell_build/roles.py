@@ -106,9 +106,11 @@ def role_change(tokens: list[Token], i: int) -> bool:
             return not _unit_word_text(nxt.canon)
         return False
     if prev.cls == WORD and nxt.cls in (WORD, QTY):
+        ps = prev.canon if prev.canon and not prev.text.isascii() else prev.text
+        ns = nxt.canon if nxt.canon and not nxt.text.isascii() else nxt.text
         return (
-            classes.script_class(prev.text[-1:]) == classes.SPACED
-            and classes.script_class(nxt.text[:1]) == classes.SPACED
+            classes.script_class(ps[-1:]) == classes.SPACED
+            and classes.script_class(ns[:1]) == classes.SPACED
         )
     return False
 
@@ -126,8 +128,10 @@ def merge_role(tokens: list[Token], i: int) -> bool:
     prev, nxt = tokens[i - 1], tokens[i + 1]
     code_before = _is_code_at(tokens, i - 1, -1)
     # an unspaced-script letter (Han, Kana, Thai,...) is its own cell and never glues into a Code
-    word_before = prev.cls == WORD and classes.script_class(prev.text[-1:]) == classes.SPACED
-    word_after = nxt.cls == WORD and classes.script_class(nxt.text[:1]) == classes.SPACED
+    ps = prev.canon if prev.canon and not prev.text.isascii() else prev.text
+    ns = nxt.canon if nxt.canon and not nxt.text.isascii() else nxt.text
+    word_before = prev.cls == WORD and classes.script_class(ps[-1:]) == classes.SPACED
+    word_after = nxt.cls == WORD and classes.script_class(ns[:1]) == classes.SPACED
     if prev.cls == QTY and "^" in prev.canon and _is_code_at(tokens, i + 1, 1):
         return True  # a quantity with an exponent and the Code after it are two roles (`10⁵ A-12b`)
     return (word_before and _is_code_at(tokens, i + 1, 1)) or (code_before and word_after)

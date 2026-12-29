@@ -2942,7 +2942,6 @@ def _build_reader_rules():
         "i": "italic",
         "em": "italic",
         "u": "underline",
-        "ins": "underline",
         "s": "strike",
         "strike": "strike",
         "del": "strike",

@@ -678,7 +678,8 @@ fm-no-mark	fail	the span lacks ['bold']
 fm-whole-paragraph	fail	['bold'] runs onto the text around the span
 fm-neighbour	fail	['bold'] runs onto the text around the span
 fm-neg-no-marks	pass
-fm-ins	pass
+fm-ins	fail	the span lacks ['underline']
+fm-neg-ins-underline	pass
 fm-inserted	pass
 fm-ins-both	pass
 fm-ins-none	pass

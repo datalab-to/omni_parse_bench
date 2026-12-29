@@ -37,7 +37,7 @@ SPELLINGS = {
         '<span style="font-weight: 700">{}</span>',
     ],
     "italic": ["<i>{}</i>", "<em>{}</em>", '<span style="font-style:italic">{}</span>'],
-    "underline": ["<u>{}</u>", "<ins>{}</ins>", '<span style="text-decoration:underline">{}</span>'],
+    "underline": ["<u>{}</u>", '<span style="text-decoration:underline">{}</span>'],
     "strike": [
         "<s>{}</s>",
         "<strike>{}</strike>",
@@ -106,8 +106,9 @@ def test_removing_the_mark_from_the_span_fails_a_positive_test_and_passes_a_nega
 @given(PHRASE, st.sampled_from([(k, s) for k, ss in SPELLINGS.items() for s in ss]))
 def test_every_element_and_style_that_marks_text_gives_the_same_verdict(phrase, kind_and_spelling):
     """`<b>`, `<strong>` and `font-weight: bold` or 700 are one mark; so are `<i>`, `<em>` and `font-style:
-    italic`; `<s>`, `<strike>`, `<del>` and `line-through`; `<u>`, `<ins>` and `underline`; `<sup>` and
-    `vertical-align: super`; `<sub>` and `sub`. A test for the mark passes on each spelling.
+    italic`; `<s>`, `<strike>`, `<del>` and `line-through`; `<u>` and `underline`; `<sup>` and
+    `vertical-align: super`; `<sub>` and `sub`; `<ins>` is `inserted` only (decoupled from `underline`).
+    A test for the mark passes on each spelling.
     Why it matters for a score: a system is not asked to guess which element the gold's author had in mind."""
     # Given a phrase marked with one spelling of a mark; When its positive test runs; Then it passes
     kind, spelling = kind_and_spelling
@@ -964,25 +965,27 @@ NOT_INSERTED = [
 
 
 @given(PHRASE, st.sampled_from(NOT_INSERTED))
-def test_only_ins_is_an_insertion_and_ins_is_also_underlined(phrase, spelling):
+def test_only_ins_is_an_insertion_and_ins_is_decoupled_from_underline(phrase, spelling):
     """A positive `inserted` test passes on `<ins>` and fails on every other spelling, `<u>` and an
-    underline style
-    included; the `underline` test passes on `<ins>` as before; a negative `inserted` test passes on the other
+    underline style included; bare `<ins>` does NOT carry `underline` (so negative `underline` claims
+    pass on it unless explicitly styled underlined); a negative `inserted` test passes on the other
     spellings (on a page with a mark) and fails on `<ins>`.
     Why it matters for a score: an insertion is a mark of its own, so an output that underlines a handwritten
-    addition is not given the credit of one that marks it as inserted, and no existing underline
-    verdict moves."""
+    addition is not given the credit of one that marks it as inserted, and redline `<ins>` tags do not
+    trip negative `underline` tests."""
     # Given a phrase with its span in `<ins>`, and the same with a spelling that is not an insertion
     # Note: a caret goes before the whole context, so the context stays whole
     ins = page(*phrase, "<ins>{}</ins>")
+    ins_underlined = page(*phrase, '<ins style="text-decoration:underline">{}</ins>')
     other = ("<p>^ " + page(*phrase)[3:] if spelling == "^" else page(*phrase, spelling)) + elsewhere(
         "inserted"
     )
-    # When the tests run; Then `inserted` is read from `<ins>` alone, and `<ins>` is underlined too
+    # When the tests run; Then `inserted` is read from `<ins>` alone, and bare `<ins>` is not underlined
     assert passes(fmt(*phrase, kind="inserted"), ins) and not passes(fmt(*phrase, kind="inserted"), other)
     assert passes(fmt(*phrase, absent="inserted"), other) and not passes(fmt(*phrase, absent="inserted"), ins)
-    assert passes(fmt(*phrase, kind="underline"), ins)
-    assert passes(layout_format.Format(*phrase, 0, ("inserted", "underline"), ()), ins)
+    assert not passes(fmt(*phrase, kind="underline"), ins)
+    assert passes(fmt(*phrase, absent="underline"), ins)
+    assert passes(layout_format.Format(*phrase, 0, ("inserted", "underline"), ()), ins_underlined)
 
 
 OLD_KINDS = tuple(k for k in KINDS if k not in ("inserted", "code"))
@@ -992,25 +995,27 @@ OLD_KINDS = tuple(k for k in KINDS if k not in ("inserted", "code"))
 def test_an_insertion_with_no_underline_gives_the_absent_tests_of_the_older_marks_their_plain_verdict(
     phrase, kind, on_span, elsewhere_ins, other
 ):
-    """On a page where `<ins style="text-decoration:none">` stands for a plain span (it carries no
-    older mark), every
-    test for an older mark gives the verdict it gives with `<span>` there: `inserted` is no evidence
-    that a page
-    has marks.
+    """On a page where bare `<ins>` or `<ins style="text-decoration:none">` stands for a plain span (it
+    carries no older mark), every test for an older mark gives the verdict it gives with `<span>` there:
+    `inserted` is no evidence that a page has marks.
     Why it matters for a score: adding the `inserted` mark moves no verdict of a test written before it."""
 
-    # Given a page with the `<ins>` (no underline) where a plain `<span>` could be
+    # Given a page with bare `<ins>` and styled-none `<ins>` where a plain `<span>` could be
     def build(tag):
         span = f"<{tag}>{{}}</{tag}>" if on_span else "{}"
         extra = f"<p><{tag}>9999</{tag}></p>" if elsewhere_ins else ""
         return page(*phrase, span) + extra + (elsewhere(kind) if other else "")
 
-    ins = build('ins style="text-decoration:none"').replace('</ins style="text-decoration:none">', "</ins>")
+    ins_bare = build("ins")
+    ins_none = build('ins style="text-decoration:none"').replace(
+        '</ins style="text-decoration:none">', "</ins>"
+    )
     plain = build("span")
-    # When the tests for the older mark run on both; Then they agree
+    # When the tests for the older mark run on all three; Then they agree
     for t in (fmt(*phrase, kind=kind), fmt(*phrase, absent=kind)):
         with witness_check(locals()):
-            assert passes(t, ins) == passes(t, plain)
+            assert passes(t, ins_bare) == passes(t, plain)
+            assert passes(t, ins_none) == passes(t, plain)
 
 
 # the raised-digit rule: a raised or lowered digit is the plain digit in a text-family test, after a

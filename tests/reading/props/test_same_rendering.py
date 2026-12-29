@@ -44,7 +44,17 @@ def stream(source: str, *, marks_only: bool = False):
                 t.cls,
                 t.canon,
                 None if marks_only or t.cls in BLANKS else t.markup,
-                t.marks if marks_only and t.cls not in BLANKS else None,
+                (
+                    None
+                    if t.cls in BLANKS
+                    else (
+                        t.marks
+                        if marks_only
+                        else tuple(m & {"inserted"} for m in t.marks)
+                        if isinstance(t.marks, tuple)
+                        else t.marks
+                    )
+                ),
                 t.cell,
                 t.script,
                 t.math,
