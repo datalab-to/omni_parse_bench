@@ -995,25 +995,27 @@ OLD_KINDS = tuple(k for k in KINDS if k not in ("inserted", "code"))
 def test_an_insertion_with_no_underline_gives_the_absent_tests_of_the_older_marks_their_plain_verdict(
     phrase, kind, on_span, elsewhere_ins, other
 ):
-    """On a page where `<ins style="text-decoration:none">` stands for a plain span (it carries no
-    older mark), every
-    test for an older mark gives the verdict it gives with `<span>` there: `inserted` is no evidence
-    that a page
-    has marks.
+    """On a page where bare `<ins>` or `<ins style="text-decoration:none">` stands for a plain span (it
+    carries no older mark), every test for an older mark gives the verdict it gives with `<span>` there:
+    `inserted` is no evidence that a page has marks.
     Why it matters for a score: adding the `inserted` mark moves no verdict of a test written before it."""
 
-    # Given a page with the `<ins>` (no underline) where a plain `<span>` could be
+    # Given a page with bare `<ins>` and styled-none `<ins>` where a plain `<span>` could be
     def build(tag):
         span = f"<{tag}>{{}}</{tag}>" if on_span else "{}"
         extra = f"<p><{tag}>9999</{tag}></p>" if elsewhere_ins else ""
         return page(*phrase, span) + extra + (elsewhere(kind) if other else "")
 
-    ins = build('ins style="text-decoration:none"').replace('</ins style="text-decoration:none">', "</ins>")
+    ins_bare = build("ins")
+    ins_none = build('ins style="text-decoration:none"').replace(
+        '</ins style="text-decoration:none">', "</ins>"
+    )
     plain = build("span")
-    # When the tests for the older mark run on both; Then they agree
+    # When the tests for the older mark run on all three; Then they agree
     for t in (fmt(*phrase, kind=kind), fmt(*phrase, absent=kind)):
         with witness_check(locals()):
-            assert passes(t, ins) == passes(t, plain)
+            assert passes(t, ins_bare) == passes(t, plain)
+            assert passes(t, ins_none) == passes(t, plain)
 
 
 # the raised-digit rule: a raised or lowered digit is the plain digit in a text-family test, after a

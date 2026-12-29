@@ -322,6 +322,55 @@ def test_inserted_runs_across_nested_and_crossed_marks():
     assert _on("the <i><ins>big</i> total</ins> due", "total") == frozenset()
 
 
+def test_ins_multi_mark_claims_and_ancestor_underline_cascade():
+    # Multi-mark claims: `{inserted: True, underline: False}` and its symmetric counterpart
+    assert _check(
+        "<p>the <ins>total</ins> due</p>", "the ", "total", " due", ("inserted",), ("underline",)
+    )[0]
+    ok, why = _check(
+        '<p>the <ins style="text-decoration:underline">total</ins> due</p>',
+        "the ",
+        "total",
+        " due",
+        ("inserted",),
+        ("underline",),
+    )
+    assert not ok and why == "the span carries ['underline']"
+    assert _check("<p>the <u>total</u> due</p>", "the ", "total", " due", ("underline",), ("inserted",))[0]
+    ok2, why2 = _check(
+        '<p>the <ins style="text-decoration:underline">total</ins> due</p>',
+        "the ",
+        "total",
+        " due",
+        ("underline",),
+        ("inserted",),
+    )
+    assert not ok2 and why2 == "the span carries ['inserted']"
+
+    # Ancestor-inherited underline & CSS cascade
+    assert _on("the <u><ins>total</ins></u> due") == {"inserted", "underline"}
+    assert _on("the <ins><u>total</u></ins> due") == {"inserted", "underline"}
+    assert _on('the <u><ins style="text-decoration:none">total</ins></u> due') == {"inserted", "underline"}
+    assert _on('the <ins><u style="text-decoration:none">total</u></ins> due') == {"inserted"}
+    assert _on(
+        'the <ins style="text-decoration:underline"><span style="text-decoration:none">total</span></ins> due'
+    ) == {"inserted", "underline"}
+
+
+def test_ins_underline_spill_decoupling_and_del_redlines():
+    # Underline spill decoupling: bare `<ins>` around or adjacent to `<u>` never spills underline
+    assert _check("<p><ins>the <u>total</u> due</ins></p>", "the ", "total", " due", ("underline",), ())[0]
+    assert _check("<p>the <ins>total</ins> <u>due</u></p>", "total ", "due", "", ("underline",), ())[0]
+
+    # Redline `<del>` + `<ins>` combinations (adjacent and nested)
+    adj = "<p>the <del>old</del> <ins>total</ins> due</p>"
+    assert _on(adj, "old") == {"strike"}
+    assert _on(adj, "total") == {"inserted"}
+    assert _check(adj, "the ", "total", " due", ("inserted",), ("underline", "strike"))[0]
+    assert _on("<p>the <del><ins>total</ins></del> due</p>") == {"strike", "inserted"}
+    assert _on("<p>the <ins><del>total</del></ins> due</p>") == {"strike", "inserted"}
+
+
 def test_inserted_is_a_kind():
     from omni_parse_bench.reading import classes
 

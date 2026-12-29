@@ -236,7 +236,7 @@ TABLES = [
         fmt(
             "fm-neg-ins-none-bold",
             "I",
-            "an `<ins>` drawn with no underline is no mark, and an absent-bold test passes without one",
+            "an `<ins>` with `text-decoration: none` carries no bold mark, so an absent-bold test passes",
             T,
             B_,
             A,

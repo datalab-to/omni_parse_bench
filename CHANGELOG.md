@@ -12,10 +12,10 @@ regrade of saved predictions. Each PR used its own set of systems, so the counts
 ## [Unreleased]
 
 ### Score impact
-- None on published v1.1: bare `<ins>` no longer carries `underline` (`<ins>` carries `inserted` only, and `underline` only when explicitly styled with `text-decoration: underline`), so redline insertions do not trip negative `format(marks={"underline": false})` claims. Published v1.1 scores do not change.
+- Bare `<ins>` no longer carries `underline` (`<ins>` carries `inserted` only, and `underline` only when explicitly styled with `text-decoration: underline` or inside an underlined ancestor), so redline insertions do not trip negative `format(marks={"underline": false})` claims. Isolated across all 67 canonical v1.1 systems: 0 flips in Headline, Text, Tables, or Layout; 11 `pass -> fail` flips in auxiliary `format` across 7 systems on 2 legal redline tests (`pb2_strikeout`, authored under the prior `<ins> == underline` rule).
 
 ### Fixed
-- Decoupled `<ins>` (`inserted`) from `underline` in the format-mark reader (`reading/classes.py`, `reading/reader/markmap.py`): bare `<ins>` carries `inserted` only, and carries `underline` only when explicitly styled with `text-decoration: underline` (or inside an underlined ancestor).
+- Decoupled `<ins>` (`inserted`) from `underline` in the format-mark reader (`reading/classes.py`, `reading/reader/markmap.py`): bare `<ins>` carries `inserted` only, and carries `underline` only when explicitly styled with `text-decoration: underline` or inside an underlined ancestor.
 
 ## [1.13.3] - 2026-12-28
 
