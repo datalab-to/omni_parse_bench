@@ -649,3 +649,73 @@ def test_verify_release_cli_and_tamper_detection(tmp_path, capsys):
     out = json.loads(capsys.readouterr().out)
     assert out["ok"] is False
     assert out["checks"]["manifest_gold"]["missing_gold"] == 1
+
+
+def test_verify_release_checks_hf_git_blob_id_gold_tree_and_tamper(tmp_path, capsys):
+    pages = [
+        {
+            "page_id": "p1",
+            "document": "doc1",
+            "suite": "suite_a",
+            "doc_path": "pages/p1.pdf",
+            "gt_path": "gold/p1.json",
+            "outputs": ["html"],
+        }
+    ]
+    gold = {
+        "p1": [
+            {
+                "id": "t1",
+                "test_type": "present",
+                "output_type": "html",
+                "derivation": "human_review",
+                "tags": [],
+                "args": {"content": {"text": "hello"}},
+                "settings": {},
+            }
+        ]
+    }
+    rel_dir = tmp_path / "rel"
+    snap = _make_synthetic_release(
+        rel_dir,
+        tag="v1.1",
+        hf_sha="d4f88d2bee95e4b13a5037d91048e3d4861799d8",
+        scorer_ver="1.13.2",
+        opb_sha="c60dd2aa606f9bd6a128dcfe1895ebd232a57402",
+        pages=pages,
+        gold_by_page=gold,
+        verdicts={("Datalab accurate", "t1"): "pass"},
+        with_family=True,
+        with_leaderboard=True,
+    )
+    hf_entries = [("gold/p1.json", audit.git_blob_oid(rel_dir / "gold" / "p1.json"))]
+    hf_snap = audit.ReleaseSnapshot(
+        dataset_tag=snap.dataset_tag,
+        hf_sha=snap.hf_sha,
+        manifest_path=snap.manifest_path,
+        results_path=snap.results_path,
+        leaderboard_csv_path=snap.leaderboard_csv_path,
+        gold_tree_entries=hf_entries,
+        gold_tree_hash_kind="hf_git_blob_id",
+        scorer_ver=snap.scorer_ver,
+        opb_sha=snap.opb_sha,
+    )
+    releases_json = tmp_path / "releases_hf.json"
+    releases_json.write_text(json.dumps(audit.build_releases_audit([hf_snap])), encoding="utf-8")
+
+    # Clean local gold matches HF git blob_id gold_tree digest.
+    rc = cli.main(["verify-release", str(rel_dir), "--releases-json", str(releases_json), "--tag", "v1.1"])
+    assert rc == 0
+    out = json.loads(capsys.readouterr().out)
+    assert out["ok"] is True
+    assert out["checks"]["manifest_gold"]["gold_tree_hash_ok"] is True
+    assert out["hashes"]["gold_tree"]["hash_kind"] == "hf_git_blob_id"
+
+    # Single-byte tamper in gold/p1.json fails verification cleanly.
+    p1 = rel_dir / "gold" / "p1.json"
+    p1.write_text(p1.read_text(encoding="utf-8") + " ", encoding="utf-8")
+    rc = cli.main(["verify-release", str(rel_dir), "--releases-json", str(releases_json), "--tag", "v1.1"])
+    assert rc == 1
+    out = json.loads(capsys.readouterr().out)
+    assert out["ok"] is False
+    assert out["checks"]["manifest_gold"]["gold_tree_hash_ok"] is False

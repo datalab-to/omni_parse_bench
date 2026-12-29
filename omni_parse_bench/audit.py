@@ -125,13 +125,26 @@ def gold_tree_sha256_from_entries(entries: Iterable[tuple[str, str]]) -> str:
     return h.hexdigest()
 
 
-def gold_tree_sha256_local(dataset_dir: Path) -> tuple[str, int]:
-    """Deterministic SHA-256 and file count over all `gold/*.json` files in a local dataset directory."""
+def git_blob_oid(path: Path) -> str:
+    """Git blob object ID (`sha1("blob <size>\\0" + content)`), matching HF Hub `RepoFile.blob_id`."""
+    raw = path.read_bytes()
+    header = f"blob {len(raw)}\0".encode()
+    return hashlib.sha1(header + raw).hexdigest()
+
+
+def gold_tree_sha256_local(dataset_dir: Path, *, hash_kind: str = "file_sha256") -> tuple[str, int]:
+    """Deterministic SHA-256 and file count over all `gold/*.json` files in a local dataset directory.
+
+    Supports `hash_kind='file_sha256'` (default) and `hash_kind='hf_git_blob_id'` (matching HF Hub
+    `list_repo_tree` blob IDs so `opb verify-release` can verify an HF-generated `releases.json`)."""
     gold_dir = dataset_dir / "gold"
     if not gold_dir.is_dir():
         return gold_tree_sha256_from_entries(()), 0
+    if hash_kind not in ("file_sha256", "hf_git_blob_id"):
+        raise ValueError(f"unsupported gold_tree hash_kind: {hash_kind!r}")
+    hasher = git_blob_oid if hash_kind == "hf_git_blob_id" else sha256_file
     files = sorted(p for p in gold_dir.rglob("*.json") if p.is_file())
-    entries = [(p.relative_to(dataset_dir).as_posix(), sha256_file(p)) for p in files]
+    entries = [(p.relative_to(dataset_dir).as_posix(), hasher(p)) for p in files]
     return gold_tree_sha256_from_entries(entries), len(files)
 
 
@@ -1331,18 +1344,28 @@ def verify_release(
         gold_dir = root / "gold"
         if gold_dir.is_dir():
             missing_gold = [str(gt) for gt in m_tbl["gt_path"].to_pylist() if not (root / str(gt)).is_file()]
-            gold_sha, gold_count = gold_tree_sha256_local(root)
+            want_kind = (
+                str(want_gold_tree.get("hash_kind"))
+                if want_gold_tree is not None
+                and want_gold_tree.get("hash_kind") in ("file_sha256", "hf_git_blob_id")
+                else "file_sha256"
+            )
+            gold_sha, gold_count = gold_tree_sha256_local(root, hash_kind=want_kind)
             computed_hashes["gold_tree"] = {
                 "sha256": gold_sha,
                 "files": gold_count,
-                "hash_kind": "file_sha256",
+                "hash_kind": want_kind,
             }
             gold_hash_ok: bool | None = None
-            if want_gold_tree is not None and want_gold_tree.get("hash_kind") == "file_sha256":
+            if want_gold_tree is not None and want_gold_tree.get("hash_kind") in (
+                "file_sha256",
+                "hf_git_blob_id",
+            ):
                 gold_hash_ok = gold_sha == want_gold_tree.get("sha256")
                 if not gold_hash_ok:
                     errors.append(
-                        f"gold_tree sha256 mismatch: expected {want_gold_tree.get('sha256')}, got {gold_sha}"
+                        f"gold_tree sha256 mismatch ({want_kind}): "
+                        f"expected {want_gold_tree.get('sha256')}, got {gold_sha}"
                     )
             if missing_gold:
                 errors.append(f"missing {len(missing_gold)} gold file(s), e.g. {missing_gold[:3]}")
