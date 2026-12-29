@@ -15,7 +15,8 @@ from omni_parse_bench.harness.providers import llm
 PNG = b"png"
 URL = "data:image/png;base64," + base64.b64encode(PNG).decode("ascii")
 OTHER = "http://localhost:8000/v1"
-LAYOUT = '{"type": "text", "bbox_2d": [0, 0, 100, 100], "text": "a"}'
+LAYOUT = '{"type": "text", "bbox": [0, 0, 100, 100], "text": "a"}'
+LEGACY_LAYOUT = '{"type": "text", "bbox_2d": [0, 0, 100, 100], "text": "a"}'
 SAFETY = errors.SystemFailed(
     "HTTP 403: Gemini blocked the request: SAFETY",
     status=403,
@@ -133,6 +134,7 @@ def test_every_attempt_sends_the_same_body(monkeypatch):
     [
         (_reply("<p>a</p>"), "html", "usable"),
         (_reply(LAYOUT), "blocks", "usable"),
+        (_reply(LEGACY_LAYOUT), "blocks", "usable"),
         (_reply(""), "html", "blank"),
         (_reply(None), "html", "blank"),
         (_reply("<html><body></body></html>"), "html", "blank"),
@@ -150,6 +152,7 @@ def test_every_attempt_sends_the_same_body(monkeypatch):
     ids=[
         "html",
         "blocks",
+        "legacy blocks",
         "empty",
         "null",
         "empty html",

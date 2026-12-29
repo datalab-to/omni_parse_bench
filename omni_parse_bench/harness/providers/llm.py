@@ -65,11 +65,15 @@ Segment this document page into layout blocks. Each block's type is one of:
 - "form": a region of form fields: labels with spaces, lines or boxes to fill in; or
 - "figure": a picture, chart, diagram, drawing, logo or signature.
 Output one JSON object per line (JSON Lines, no array, no markdown fence): {"type": <type>, \
-"bbox_2d": [ymin, xmin, ymax, xmax], "text": <the block's full text on one line>}. bbox_2d is on a \
-0-1000 scale of the page. For tables give the cell text in reading order; for figures only the text \
-printed inside them, or "" if none. Blocks must not overlap and must be tight around their content. \
-Every block on the page, nothing else."""
+"bbox": [xmin, ymin, xmax, ymax], "text": <the block's full text on one line>}. bbox is \
+[left, top, right, bottom] on a 0-1000 scale of the page, with (0, 0) at the top-left corner \
+(xmin <= xmax, ymin <= ymax). For tables give the cell text in reading order; for figures only the \
+text printed inside them, or "" if none. Blocks must not overlap and must be tight around their \
+content. Every block on the page, nothing else."""
 PROMPTS = {"html": TRANSCRIBE, "blocks": LAYOUT}
+# Prompt digests of earlier LAYOUT prompts that asked for [ymin, xmin, ymax, xmax] arrays, kept so
+# re-reading saved runs preserves their coordinate order.
+_LEGACY_LAYOUT_SHAS = frozenset({"8d488da3025f"})
 # The layout prompt names its types by the block kinds (views.LABELS).
 LABELS = {
     k: k
@@ -98,7 +102,7 @@ class LLM(Parser):
 
         html      transcribe the page as HTML, keeping everything printed on it
         blocks    the page's layout blocks, one JSON object per line, boxes on a 0-1000 grid as
-                  [ymin, xmin, ymax, xmax]
+                  [xmin, ymin, xmax, ymax] ([left, top, right, bottom])
 
     A markdown reply goes through `markdown.to_html`, as every system's markdown does; a reply that doesn't
     parse is asked for again. An empty reply (nothing, whitespace, an empty fence or an empty <html>) is a
@@ -232,48 +236,152 @@ def _objects(text: str) -> list:
     return out
 
 
-def as_blocks(text: str) -> list[dict] | None:
+_DICT_BOX_KEYS: tuple[tuple[str, str, str, str], ...] = (
+    ("x1", "y1", "x2", "y2"),
+    ("x0", "y0", "x1", "y1"),
+    ("xmin", "ymin", "xmax", "ymax"),
+    ("x_min", "y_min", "x_max", "y_max"),
+    ("left", "top", "right", "bottom"),
+)
+
+
+def _num(value: Any) -> float:
+    if isinstance(value, bool):
+        raise ValueError("bool is not a coordinate")
+    number = float(value)
+    if not math.isfinite(number):
+        raise ValueError("non-finite coordinate")
+    return number
+
+
+def _box_from_dict(box: dict) -> tuple[float, float, float, float] | None:
+    lowered = {str(k).lower(): v for k, v in box.items()}
+    for keys in _DICT_BOX_KEYS:
+        if all(k in lowered for k in keys):
+            try:
+                x0, y0, x1, y1 = (_num(lowered[k]) for k in keys)
+            except (TypeError, ValueError):
+                return None
+            return x0, y0, x1, y1
+    return None
+
+
+def _box_from_array(box: list, *, yxyx: bool) -> tuple[float, float, float, float] | None:
+    if len(box) != 4:
+        return None
+    try:
+        a, b, c, d = (_num(v) for v in box)
+    except (TypeError, ValueError):
+        return None
+    return (b, a, d, c) if yxyx else (a, b, c, d)
+
+
+def _extract_box(box: Any, *, yxyx: bool) -> tuple[float, float, float, float] | None:
+    """Read a box (named dict, 4-element array, or non-empty list of either for a multi-line union)
+    into `(x0, y0, x1, y1)` on the 0-1000 scale, or None when malformed."""
+    if isinstance(box, dict):
+        return _box_from_dict(box)
+    if not isinstance(box, list) or not box:
+        return None
+    # Note: a block given as a box per line (list of dicts or list of 4-element arrays) is one block,
+    # over their union.
+    if all(isinstance(b, dict) for b in box):
+        parts = [_box_from_dict(b) for b in box]
+        if any(p is None for p in parts):
+            return None
+        valid = [p for p in parts if p is not None]
+        return (
+            min(p[0] for p in valid),
+            min(p[1] for p in valid),
+            max(p[2] for p in valid),
+            max(p[3] for p in valid),
+        )
+    if all(isinstance(b, list) and len(b) == 4 for b in box):
+        parts = [_box_from_array(b, yxyx=yxyx) for b in box]
+        if any(p is None for p in parts):
+            return None
+        valid = [p for p in parts if p is not None]
+        return (
+            min(p[0] for p in valid),
+            min(p[1] for p in valid),
+            max(p[2] for p in valid),
+            max(p[3] for p in valid),
+        )
+    return _box_from_array(box, yxyx=yxyx)
+
+
+def _salvage(line: str) -> dict | None:
+    """Recover one block from a malformed JSON line (e.g. an unescaped quote in `text`), preserving
+    the original box key so named dicts, `[x1, y1, x2, y2]` arrays, and legacy `[ymin, xmin, ymax, xmax]`
+    arrays keep their coordinate conventions."""
+    dict_box = re.search(r'"(bbox|bbox_2d|box_2d)"\s*:\s*(\{[^{}]*\})', line)
+    nested_box = None if dict_box else re.search(r'"(bbox|bbox_2d|box_2d)"\s*:\s*(\[\[.*?\]\])', line)
+    list_box = (
+        None if (dict_box or nested_box) else re.search(r'"(bbox|bbox_2d|box_2d)"\s*:\s*\[([^\]]+)\]', line)
+    )
+    if not dict_box and not nested_box and not list_box:
+        return None
+    kind = re.search(r'"type"\s*:\s*"([^"]*)"', line)
+    said = re.search(
+        r'"text"\s*:\s*"(.*?)"(?=\s*(?:,\s*"(?:type|bbox|bbox_2d|box_2d)"\s*:|\}\s*$))',
+        line,
+    ) or re.search(r'"text"\s*:\s*"(.*)"', line)
+    out: dict[str, Any] = {
+        "type": kind.group(1) if kind else "text",
+        "text": said.group(1) if said else "",
+    }
+    if dict_box:
+        key, raw_dict = dict_box.group(1), dict_box.group(2)
+        try:
+            parsed = json.loads(raw_dict)
+        except json.JSONDecodeError:
+            parsed = dict(re.findall(r'"([A-Za-z0-9_]+)"\s*:\s*"?(-?[\d.]+)"?', raw_dict))
+        out[key] = parsed
+    elif nested_box:
+        key, raw_nested = nested_box.group(1), nested_box.group(2)
+        try:
+            out[key] = json.loads(raw_nested)
+        except json.JSONDecodeError:
+            return None
+    else:
+        assert list_box is not None
+        out[list_box.group(1)] = re.findall(r"-?[\d.]+", list_box.group(2))
+    return out
+
+
+def as_blocks(text: str, *, legacy_yxyx: bool = False) -> list[dict] | None:
     """A layout reply as blocks, or None when it holds none. A line that isn't valid JSON is salvaged
-    by its box, type and text, so one unescaped quote costs one block, not the page. A box is read
-    under `bbox_2d`, `box_2d` or `bbox`, in the prompted [ymin, xmin, ymax, xmax] order."""
+    by its box, type and text, so one unescaped quote costs one block, not the page.
+
+    Boxes are read from `bbox`, `bbox_2d` or `box_2d`:
+    - a dict with named coordinates (`x1`/`y1`/`x2`/`y2`, `x0`/`y0`/`x1`/`y1`, `xmin`/`ymin`/`xmax`/`ymax`,
+      `x_min`/`y_min`/`x_max`/`y_max` or `left`/`top`/`right`/`bottom`) is unambiguous;
+    - a 4-element array under `bbox` is read as `[x1, y1, x2, y2]` (or `[ymin, xmin, ymax, xmax]` when
+      `legacy_yxyx=True`, for re-reading saved replies from the earlier layout prompt);
+    - a 4-element array under legacy `bbox_2d` or `box_2d` is read as `[ymin, xmin, ymax, xmax]`.
+    """
+    keys = ("bbox_2d", "box_2d", "bbox") if legacy_yxyx else ("bbox", "bbox_2d", "box_2d")
     out = []
     for obj in _objects(reply(text)):
         if isinstance(obj, str):
-            box = re.search(r'"(?:bbox_2d|box_2d|bbox)"\s*:\s*\[([^\]]+)\]', obj)
-            kind = re.search(r'"type"\s*:\s*"([^"]*)"', obj)
-            said = re.search(r'"text"\s*:\s*"(.*)"', obj)
-            if not box:
+            obj = _salvage(obj)
+            if obj is None:
                 continue
-            obj = {
-                "type": kind.group(1) if kind else "text",
-                "text": said.group(1) if said else "",
-                "bbox_2d": re.findall(r"-?[\d.]+", box.group(1)),
-            }
         if not isinstance(obj, dict):
             continue
-        box = obj.get("bbox_2d", obj.get("box_2d", obj.get("bbox")))
-        # Note: a block given as a box per line ([[ymin, xmin, ymax, xmax], ...]) is one block, over their
-        # union.
-        if isinstance(box, list) and box and all(isinstance(b, list) and len(b) == 4 for b in box):
-            box = [
-                min(b[0] for b in box),
-                min(b[1] for b in box),
-                max(b[2] for b in box),
-                max(b[3] for b in box),
-            ]
-        # Note: a malformed box costs its block, not the page.
-        if not isinstance(box, list) or len(box) != 4:
+        box_key = next((k for k in keys if obj.get(k) is not None), None)
+        if box_key is None:
             continue
-        try:
-            y0, x0, y1, x1 = (float(v) for v in box)
-        except (TypeError, ValueError):
+        yxyx = legacy_yxyx or box_key in ("bbox_2d", "box_2d")
+        coords = _extract_box(obj[box_key], yxyx=yxyx)
+        if coords is None:
             continue  # one malformed box costs its block, not the page
         kind = str(obj.get("type", "text"))
         # Note: the prompt names our kinds; a type outside them (a model's own word) is read by its words.
         out.append(
             layout.block(
                 LABELS.get(kind) or layout.guess(kind),
-                [x0, y0, x1, y1],
+                coords,
                 (1000, 1000),
                 str(obj.get("text", "")),
             )
@@ -586,7 +694,8 @@ def parse(raw: dict, request: contract.Request, config: LLM | None = None) -> tu
     if output == "blocks":
         if not reply(text or ""):
             return {output: []}, {}
-        value = as_blocks(text)
+        legacy_yxyx = request.sent.get("prompt_sha") in _LEGACY_LAYOUT_SHAS
+        value = as_blocks(text, legacy_yxyx=legacy_yxyx)
     else:
         value = as_html(text or "")
         if _blank(value):
