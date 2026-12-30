@@ -135,6 +135,68 @@ def test_the_stack_is_written_lowered_first_in_the_tokens_of_a_page_and_of_a_gol
 
 
 @pytest.mark.parametrize(
+    "html, expected_tokens",
+    [
+        (
+            "<p>Z<sup><em>k</em><sub>2</sub></sup></p>",
+            [
+                ("Z", frozenset()),
+                ("k", frozenset({"sup", "italic"})),
+                ("2", frozenset({"sup", "sub"})),
+            ],
+        ),
+        (
+            "<p>Z<sub><em>k</em><sup>2</sup></sub></p>",
+            [
+                ("Z", frozenset()),
+                ("k", frozenset({"sub", "italic"})),
+                ("2", frozenset({"sup", "sub"})),
+            ],
+        ),
+        (
+            "<p>Z<sup><em>k</em>₂</sup></p>",
+            [
+                ("Z", frozenset()),
+                ("k", frozenset({"sup", "italic"})),
+                ("2", frozenset({"sup", "sub"})),
+            ],
+        ),
+        (
+            "<p>Z<sub><em>k</em>²</sub></p>",
+            [
+                ("Z", frozenset()),
+                ("k", frozenset({"sub", "italic"})),
+                ("2", frozenset({"sup", "sub"})),
+            ],
+        ),
+        (
+            "<p>$Z^{k_2}$</p>",
+            [
+                ("Z", frozenset()),
+                ("k", frozenset({"stacked", "sup"})),
+                ("2", frozenset({"stacked", "sup", "sub"})),
+            ],
+        ),
+        (
+            "<p>$Z_{k^2}$</p>",
+            [
+                ("Z", frozenset()),
+                ("k", frozenset({"stacked", "sub"})),
+                ("2", frozenset({"stacked", "sup", "sub"})),
+            ],
+        ),
+    ],
+)
+def test_nested_sup_and_sub_keep_their_drawn_order_deterministically(html, expected_tokens):
+    """Regression: iterating READER_SCRIPT_TAGS frozenset in hash order caused stacks.script_form to
+    flip nested `<sup>...<sub>2</sub></sup>` tokens from `Zk2` to `Z2k` depending on PYTHONHASHSEED."""
+    toks = [(t.canon, t.markup) for t in reader.read(html).tokens if t.cls != reader.SPACE]
+    assert toks == expected_tokens, toks
+    assert text_claims.present(schema.Present(schema.Text("Zk2", 0)), html_view(html))[0], html
+    assert not text_claims.present(schema.Present(schema.Text("Z2k", 0)), html_view(html))[0], html
+
+
+@pytest.mark.parametrize(
     "claim, page, ok",
     [
         ("a<sup>ₑ</sup>", "<p>a<sup>ₑ</sup></p>", True),

@@ -61,7 +61,7 @@ def script_form(record: Record) -> str | None:
         return None
     if cls != MARK and not (record.markup & _FORMS) and _GLYPHS.isdisjoint(text):
         return None  # (nothing written raised or lowered: the common token, rejected cheaply)
-    for form in READER_SCRIPT_TAGS:
+    for form in ("sup", "sub"):
         if form in record.markup or all(script_glyph_form(ch) == form for ch in text):
             return form
     if cls == MARK and all(ucd.isdigit(ch) for ch in text):
