@@ -70,6 +70,8 @@ _RESULTS_ONLY_TITLE_RE = re.compile(
     r"|\bscores?\b"
     r"|\bverdicts?\b"
     r"|\bre-?run\b"
+    r"|\bcohort\s+parquets?\b"
+    r"|\b(?:sync|refresh)\b.*\bleaderboard\b"
     r"|\badd\s+surya\b"
     r"|\badd\s+11\s+open\s+tools\b"
     r"|\bpublish\s+.+?\bresults?\b)",
@@ -192,7 +194,16 @@ def classify_commit(
     # without modifying results.parquet or adding verdicts/regrades stay cosmetic.
     low = combined.lower()
     has_results_payload = any(
-        tok in low for tok in ("results.parquet", "verdict", "regrade", "rescore", "per-test")
+        tok in low
+        for tok in (
+            "results.parquet",
+            "verdict",
+            "regrade",
+            "rescore",
+            "per-test",
+            "cohort parquet",
+            "secondary leaderboard",
+        )
     )
     if _COSMETIC_TITLE_RE.search(clean_title) and not has_results_payload:
         return "cosmetic"
@@ -333,6 +344,7 @@ class ReleaseSnapshot:
     leaderboard_csv_path: Path | None = None
     eval_yaml_path: Path | None = None
     errata_path: Path | None = None
+    extra_files: tuple[tuple[str, Path], ...] = ()
     dataset_dir: Path | None = None
     gold_tree_entries: Sequence[tuple[str, str]] | None = None
     gold_tree_hash_kind: str = "file_sha256"
@@ -510,6 +522,9 @@ def summarize_release_snapshot(
     }
     if snap.leaderboard_csv_path is not None and snap.leaderboard_csv_path.is_file():
         hashes["leaderboard.csv"] = sha256_file(snap.leaderboard_csv_path)
+    for rel_path, extra_path in sorted(snap.extra_files):
+        if extra_path.is_file():
+            hashes[rel_path] = sha256_file(extra_path)
 
     gold_map: dict[str, str] = {}
     if snap.gold_tree_entries is not None:
@@ -755,6 +770,33 @@ def diff_release_snapshots(
     }
 
 
+def summarize_staged_errata(
+    errata_path: Path,
+    *,
+    repo_rel_path: str = "errata.jsonl",
+    applies_to_frozen_tag: str = "v1.1",
+    target_release: str = "v1.2",
+) -> dict[str, Any]:
+    """Summarize a staged `errata.jsonl` ledger without mutating any frozen release tag."""
+    records = [
+        json.loads(line) for line in errata_path.read_text(encoding="utf-8").splitlines() if line.strip()
+    ]
+    by_suite = collections.Counter(str(r.get("suite") or "unknown") for r in records)
+    by_category = collections.Counter(str(r.get("category") or "unknown") for r in records)
+    by_action = collections.Counter(str(r.get("action") or "unknown") for r in records)
+    return {
+        "path": repo_rel_path,
+        "sha256": sha256_file(errata_path),
+        "count": len(records),
+        "applies_to_frozen_tag": applies_to_frozen_tag,
+        "target_release": target_release,
+        "mutates_frozen_v1_1": False,
+        "by_suite": dict(sorted(by_suite.items())),
+        "by_category": dict(sorted(by_category.items())),
+        "by_action": dict(sorted(by_action.items())),
+    }
+
+
 def build_releases_audit(
     snapshots: Sequence[ReleaseSnapshot],
     *,
@@ -763,6 +805,7 @@ def build_releases_audit(
     all_commits_by_transition: Mapping[tuple[str, str], Sequence[CommitRecord]] | None = None,
     initial_commits: Sequence[CommitRecord] = (),
     post_latest_commits: Sequence[CommitRecord] = (),
+    staged_errata_path: Path | None = None,
 ) -> dict[str, Any]:
     """Build the full `audit/releases.json` structure from an ordered sequence of release snapshots."""
     if not snapshots:
@@ -814,6 +857,8 @@ def build_releases_audit(
         out["initial_release_commits"] = summarize_commits(initial_commits)
     if post_latest_commits:
         out["unreleased_main_commits"] = summarize_commits(post_latest_commits)
+    if staged_errata_path is not None and staged_errata_path.is_file():
+        out["staged_errata"] = summarize_staged_errata(staged_errata_path)
     return out
 
 
@@ -825,11 +870,12 @@ def _score_from_results_parquet(
     *,
     filter_keys: set[tuple[str, str]] | None = None,
     filter_systems: set[str] | None = None,
+    return_verdicts: bool = False,
 ) -> tuple[dict[str, dict[str, Any]], dict[tuple[str, str, str], str]]:
     """Aggregate per-system family and headline scores from `results.parquet`.
 
     When `filter_keys` is given, only `(page_id, test_id)` pairs in `filter_keys` are aggregated.
-    Also returns a verdict map `(system, page_id, test_id) -> result` when `filter_keys` is given.
+    Returns a verdict map `(system, page_id, test_id) -> result` only when `return_verdicts=True`.
     """
     import pyarrow as pa
     import pyarrow.compute as pc
@@ -845,15 +891,17 @@ def _score_from_results_parquet(
     if filter_systems is not None:
         table = table.filter(pc.is_in(table["system"], value_set=pa.array(sorted(filter_systems))))
 
-    verdicts: dict[tuple[str, str, str], str] = {}
     if filter_keys is not None:
-        shared_tids = sorted({t for _, t in filter_keys})
-        table = table.filter(pc.is_in(table["test_id"], value_set=pa.array(shared_tids)))
-        pids = table["page_id"].to_pylist()
-        tids = table["test_id"].to_pylist()
-        keep_idx = [i for i, pair in enumerate(zip(pids, tids, strict=True)) if pair in filter_keys]
-        if len(keep_idx) != table.num_rows:
-            table = table.take(keep_idx)
+        keys_tbl = pa.table(
+            {
+                "page_id": pa.array([p for p, _ in filter_keys], type=table.schema.field("page_id").type),
+                "test_id": pa.array([t for _, t in filter_keys], type=table.schema.field("test_id").type),
+            }
+        )
+        table = table.join(keys_tbl, keys=["page_id", "test_id"], join_type="left semi")
+
+    verdicts: dict[tuple[str, str, str], str] = {}
+    if return_verdicts:
         for s, p, t, r in zip(
             table["system"].to_pylist(),
             table["page_id"].to_pylist(),
@@ -1012,6 +1060,7 @@ def delta_from_results_parquet(
     - `'matched_tests'`: restricts BOTH score deltas and `F->P`/`P->F` flips strictly to shared
       `(page_id, test_id)` pairs (isolating scorer / gold-edit / rerun impact).
     """
+    import pyarrow as pa
     import pyarrow.compute as pc
     import pyarrow.parquet as pq
 
@@ -1021,17 +1070,22 @@ def delta_from_results_parquet(
     aliases = dict(system_aliases or {})
 
     # Find shared (page_id, test_id) pairs across the two results files via C++ PyArrow grouping.
-    old_keys_tbl = pq.read_table(old_results_path, columns=["system", "page_id", "test_id"])
-    new_keys_tbl = pq.read_table(new_results_path, columns=["system", "page_id", "test_id"])
+    old_keys_tbl = pq.read_table(old_results_path, columns=["system", "page_id", "test_id", "result"])
+    new_keys_tbl = pq.read_table(new_results_path, columns=["system", "page_id", "test_id", "result"])
+
+    # Fast path when both files have identical row order on (system, page_id, test_id) and no aliases.
+    pre_aligned = (
+        not aliases
+        and old_keys_tbl.num_rows == new_keys_tbl.num_rows
+        and old_keys_tbl["system"].equals(new_keys_tbl["system"])
+        and old_keys_tbl["page_id"].equals(new_keys_tbl["page_id"])
+        and old_keys_tbl["test_id"].equals(new_keys_tbl["test_id"])
+    )
 
     old_systems = {str(s) for s in pc.unique(old_keys_tbl["system"]).to_pylist()}
-    new_systems = {str(s) for s in pc.unique(new_keys_tbl["system"]).to_pylist()}
-
-    old_uniq = old_keys_tbl.group_by(["page_id", "test_id"]).aggregate([])
-    new_uniq = new_keys_tbl.group_by(["page_id", "test_id"]).aggregate([])
-    old_pairs = set(zip(old_uniq["page_id"].to_pylist(), old_uniq["test_id"].to_pylist(), strict=True))
-    new_pairs = set(zip(new_uniq["page_id"].to_pylist(), new_uniq["test_id"].to_pylist(), strict=True))
-    shared_pairs = {(str(p), str(t)) for p, t in (old_pairs & new_pairs)}
+    new_systems = (
+        old_systems if pre_aligned else {str(s) for s in pc.unique(new_keys_tbl["system"]).to_pylist()}
+    )
 
     # Match overlapping systems (exact name or via `system_aliases`: old_name -> new_name).
     matched_systems: list[tuple[str, str]] = []
@@ -1043,38 +1097,148 @@ def delta_from_results_parquet(
     old_matched_set = {a for a, _ in matched_systems}
     new_matched_set = {b for _, b in matched_systems}
 
-    # Compute verdicts on shared (page_id, test_id) pairs for exact F->P / P->F flips.
-    old_matched_scores, old_verdicts = _score_from_results_parquet(
-        old_results_path, filter_keys=shared_pairs, filter_systems=old_matched_set
-    )
-    new_matched_scores, new_verdicts = _score_from_results_parquet(
-        new_results_path, filter_keys=shared_pairs, filter_systems=new_matched_set
-    )
+    if pre_aligned:
+        identical_key_set = True
+        shared_pairs: set[tuple[str, str]] = set()
+        paired = pa.table(
+            {
+                "system": old_keys_tbl["system"],
+                "result_old": old_keys_tbl["result"],
+                "result_new": new_keys_tbl["result"],
+            }
+        )
+    else:
+        old_uniq = old_keys_tbl.group_by(["page_id", "test_id"]).aggregate([])
+        new_uniq = new_keys_tbl.group_by(["page_id", "test_id"]).aggregate([])
+        old_pairs = set(zip(old_uniq["page_id"].to_pylist(), old_uniq["test_id"].to_pylist(), strict=True))
+        new_pairs = set(zip(new_uniq["page_id"].to_pylist(), new_uniq["test_id"].to_pylist(), strict=True))
+        identical_key_set = old_pairs == new_pairs
+        shared_pairs = {(str(p), str(t)) for p, t in (old_pairs & new_pairs)}
 
-    if mode == "full_release":
+        # Compute exact F->P / P->F flips on shared (page_id, test_id) pairs in C++ PyArrow.
+        old_v_tbl = old_keys_tbl.filter(
+            pc.is_in(old_keys_tbl["system"], value_set=pa.array(sorted(old_matched_set)))
+        )
+        new_v_tbl = new_keys_tbl.filter(
+            pc.is_in(new_keys_tbl["system"], value_set=pa.array(sorted(new_matched_set)))
+        )
+        if aliases:
+            mapped_sys = pa.array([aliases.get(str(s), str(s)) for s in old_v_tbl["system"].to_pylist()])
+            old_v_tbl = old_v_tbl.set_column(old_v_tbl.schema.get_field_index("system"), "system", mapped_sys)
+
+        if not identical_key_set:
+            pids = [p for p, _ in shared_pairs]
+            tids = [t for _, t in shared_pairs]
+            old_shared = pa.table(
+                {
+                    "page_id": pa.array(pids, type=old_v_tbl.schema.field("page_id").type),
+                    "test_id": pa.array(tids, type=old_v_tbl.schema.field("test_id").type),
+                }
+            )
+            new_shared = pa.table(
+                {
+                    "page_id": pa.array(pids, type=new_v_tbl.schema.field("page_id").type),
+                    "test_id": pa.array(tids, type=new_v_tbl.schema.field("test_id").type),
+                }
+            )
+            old_v_tbl = old_v_tbl.join(old_shared, keys=["page_id", "test_id"], join_type="left semi")
+            new_v_tbl = new_v_tbl.join(new_shared, keys=["page_id", "test_id"], join_type="left semi")
+
+        # Normalize key/result column types across releases (e.g. string vs large_string).
+        for col in ("system", "page_id", "test_id", "result"):
+            if old_v_tbl.schema.field(col).type != pa.string():
+                old_v_tbl = old_v_tbl.set_column(
+                    old_v_tbl.schema.get_field_index(col), col, pc.cast(old_v_tbl[col], pa.string())
+                )
+            if new_v_tbl.schema.field(col).type != pa.string():
+                new_v_tbl = new_v_tbl.set_column(
+                    new_v_tbl.schema.get_field_index(col), col, pc.cast(new_v_tbl[col], pa.string())
+                )
+
+        if (
+            old_v_tbl.num_rows == new_v_tbl.num_rows
+            and old_v_tbl["system"].equals(new_v_tbl["system"])
+            and old_v_tbl["page_id"].equals(new_v_tbl["page_id"])
+            and old_v_tbl["test_id"].equals(new_v_tbl["test_id"])
+        ):
+            paired = pa.table(
+                {
+                    "system": old_v_tbl["system"],
+                    "result_old": old_v_tbl["result"],
+                    "result_new": new_v_tbl["result"],
+                }
+            )
+        else:
+            sort_spec = [("system", "ascending"), ("page_id", "ascending"), ("test_id", "ascending")]
+            old_sorted = old_v_tbl.sort_by(sort_spec)
+            new_sorted = new_v_tbl.sort_by(sort_spec)
+            if (
+                old_sorted.num_rows == new_sorted.num_rows
+                and old_sorted["system"].equals(new_sorted["system"])
+                and old_sorted["page_id"].equals(new_sorted["page_id"])
+                and old_sorted["test_id"].equals(new_sorted["test_id"])
+            ):
+                paired = pa.table(
+                    {
+                        "system": old_sorted["system"],
+                        "result_old": old_sorted["result"],
+                        "result_new": new_sorted["result"],
+                    }
+                )
+            else:
+                paired = old_sorted.join(
+                    new_sorted,
+                    keys=["system", "page_id", "test_id"],
+                    join_type="inner",
+                    left_suffix="_old",
+                    right_suffix="_new",
+                ).select(["system", "result_old", "result_new"])
+
+    valid_mask = pc.and_(
+        pc.not_equal(paired["result_old"], "unsupported"),
+        pc.not_equal(paired["result_new"], "unsupported"),
+    )
+    valid_tbl = paired.filter(valid_mask)
+    valid_tbl = valid_tbl.append_column(
+        "is_fp",
+        pc.cast(
+            pc.and_(pc.equal(valid_tbl["result_old"], "fail"), pc.equal(valid_tbl["result_new"], "pass")),
+            "int64",
+        ),
+    )
+    valid_tbl = valid_tbl.append_column(
+        "is_pf",
+        pc.cast(
+            pc.and_(pc.equal(valid_tbl["result_old"], "pass"), pc.equal(valid_tbl["result_new"], "fail")),
+            "int64",
+        ),
+    )
+    flip_agg = (
+        valid_tbl.group_by("system")
+        .aggregate([("is_fp", "sum"), ("is_pf", "sum"), ("result_old", "count")])
+        .to_pylist()
+    )
+    flips_by_sys = {
+        str(r["system"]): (int(r["is_fp_sum"]), int(r["is_pf_sum"]), int(r["result_old_count"]))
+        for r in flip_agg
+    }
+
+    if mode == "full_release" or identical_key_set:
         old_scores, _ = _score_from_results_parquet(old_results_path, filter_systems=old_matched_set)
         new_scores, _ = _score_from_results_parquet(new_results_path, filter_systems=new_matched_set)
-        metric = "headline_full_release_pp"
+        metric = "headline_full_release_pp" if mode == "full_release" else "headline_matched_tests_pp"
     else:
-        old_scores = old_matched_scores
-        new_scores = new_matched_scores
+        old_scores, _ = _score_from_results_parquet(
+            old_results_path, filter_keys=shared_pairs, filter_systems=old_matched_set
+        )
+        new_scores, _ = _score_from_results_parquet(
+            new_results_path, filter_keys=shared_pairs, filter_systems=new_matched_set
+        )
         metric = "headline_matched_tests_pp"
 
     per_system: list[dict[str, Any]] = []
     for old_s, new_s in matched_systems:
-        f_to_p = 0
-        p_to_f = 0
-        compared = 0
-        for pid, tid in shared_pairs:
-            ra = old_verdicts.get((old_s, pid, tid))
-            rb = new_verdicts.get((new_s, pid, tid))
-            if ra is None or rb is None or ra == "unsupported" or rb == "unsupported":
-                continue
-            compared += 1
-            if ra == "fail" and rb == "pass":
-                f_to_p += 1
-            elif ra == "pass" and rb == "fail":
-                p_to_f += 1
+        f_to_p, p_to_f, compared = flips_by_sys.get(new_s, (0, 0, 0))
 
         os_rec = old_scores.get(old_s, {"headline": None, "families": {}})
         ns_rec = new_scores.get(new_s, {"headline": None, "families": {}})
@@ -1322,7 +1486,14 @@ def verify_release(
     if expected_hashes:
         want_hashes.update({str(k): str(v) for k, v in expected_hashes.items()})
 
-    # Check manifest/results/leaderboard hashes.
+    # Hash any additional expected files (e.g. leaderboard.md, eval.yaml, data/*.parquet) present locally.
+    for fname in sorted(want_hashes):
+        if fname not in computed_hashes:
+            fpath = root / fname
+            if fpath.is_file():
+                computed_hashes[fname] = sha256_file(fpath)
+
+    # Check manifest/results/leaderboard and any extra expected hashes.
     hash_results: dict[str, dict[str, Any]] = {}
     for fname, actual in computed_hashes.items():
         expected = want_hashes.get(fname)
@@ -1642,6 +1813,13 @@ def render_hf_changelog(
         ]
         if "leaderboard.csv" in rel["sha256"]:
             lines.append(f"- **`leaderboard.csv` SHA-256:** `{rel['sha256']['leaderboard.csv']}`")
+        for extra_key in sorted(
+            k
+            for k in rel["sha256"]
+            if k not in ("manifest.parquet", "results.parquet", "leaderboard.csv", "gold_tree")
+            and isinstance(rel["sha256"][k], str)
+        ):
+            lines.append(f"- **`{extra_key}` SHA-256:** `{rel['sha256'][extra_key]}`")
         if "gold_tree" in rel["sha256"]:
             gt = rel["sha256"]["gold_tree"]
             lines.append(
@@ -1756,6 +1934,20 @@ def render_hf_changelog(
                 lines.append(
                     f"| `{c['commit_id'][:10]}` | {c['created_at'][:10]} | `{c['category']}` | {c['title']} |"
                 )
+
+    if "staged_errata" in audit:
+        se = audit["staged_errata"]
+        lines += [
+            "",
+            f"## Staged Errata Ledger (`{se['path']}`)",
+            "",
+            f"- **Target release:** `{se['target_release']}` "
+            f"(applies to frozen `{se['applies_to_frozen_tag']}`; "
+            f"mutates frozen `{se['applies_to_frozen_tag']}`: `false`)",
+            f"- **Quarantined wrong-gold entries:** `{se['count']}` · **SHA-256:** `{se['sha256']}`",
+            f"- **By suite:** {', '.join(f'`{k}` ({v})' for k, v in se['by_suite'].items())}",
+            f"- **By category:** {', '.join(f'`{k}` ({v})' for k, v in se['by_category'].items())}",
+        ]
 
     if "unreleased_main_commits" in audit:
         u_sum = audit["unreleased_main_commits"]

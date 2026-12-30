@@ -81,6 +81,19 @@ def _fetch_hf_snapshot(
     eval_yaml_path = dl("eval.yaml") if "eval.yaml" in top_files else None
     errata_path = dl("errata.jsonl") if "errata.jsonl" in top_files else None
 
+    extra_files: list[tuple[str, Path]] = []
+    for extra_name in ("leaderboard.md", "eval.yaml", "README.md"):
+        if extra_name in top_files:
+            extra_files.append((extra_name, dl(extra_name)))
+    if "data" in top_files:
+        for df in api.list_repo_tree(repo_id, repo_type="dataset", revision=tag, path_in_repo="data"):
+            if df.path.endswith(".parquet") and df.path in (
+                "data/frontier_llm.parquet",
+                "data/open_weight.parquet",
+                "data/parsing_api.parquet",
+            ):
+                extra_files.append((df.path, dl(df.path)))
+
     gold_entries = [
         (f.path, str(f.blob_id))
         for f in api.list_repo_tree(repo_id, repo_type="dataset", revision=tag, path_in_repo="gold")
@@ -102,6 +115,7 @@ def _fetch_hf_snapshot(
         leaderboard_csv_path=leaderboard_csv_path,
         eval_yaml_path=eval_yaml_path,
         errata_path=errata_path,
+        extra_files=tuple(sorted(extra_files)),
         dataset_dir=snap_dir if has_full_local_gold else None,
         gold_tree_entries=gold_entries,
         gold_tree_hash_kind="hf_git_blob_id",
@@ -158,6 +172,7 @@ def cmd_build_audit(args: argparse.Namespace) -> int:
         all_commits_by_transition=transitions_commits,
         initial_commits=commits_per_tag[0],
         post_latest_commits=post_latest,
+        staged_errata_path=Path(args.staged_errata) if args.staged_errata else None,
     )
 
     delta_by_tr: dict[str, list[dict[str, Any]]] = {}
@@ -179,11 +194,73 @@ def cmd_build_audit(args: argparse.Namespace) -> int:
                 new_label=b.dataset_tag,
                 mode="matched_tests",
             )
-            delta_by_tr[key] = [full_d, matched_d]
+            # When the two snapshots share the exact same test set (results-only transition),
+            # full_release and matched_tests are identical; emit one clean matched table.
+            same_tests = (
+                audit_doc["transitions"][i - 1]["tests"]["added"] == 0
+                and audit_doc["transitions"][i - 1]["tests"]["removed"] == 0
+            )
+            delta_by_tr[key] = [matched_d] if same_tests else [full_d, matched_d]
             audit_doc["transitions"][i - 1]["datalab_vs_field_delta"] = {
                 "full_release": full_d["summary"],
                 "matched_tests": matched_d["summary"],
             }
+
+    if args.extra_delta:
+        from huggingface_hub import hf_hub_download
+
+        tr_idx_by_key = {
+            f"{t['from_tag']}->{t['to_tag']}": idx for idx, t in enumerate(audit_doc["transitions"])
+        }
+        for spec in args.extra_delta:
+            if "=" not in spec:
+                raise ValueError(
+                    f"--extra-delta {spec!r}: expected TRANSITION=OLD_REV:NEW_REV:OLD_LABEL:NEW_LABEL"
+                )
+            tr_key, rhs = spec.split("=", 1)
+            parts = rhs.split(":")
+            if len(parts) != 4:
+                raise ValueError(
+                    f"--extra-delta {spec!r}: expected OLD_REV:NEW_REV:OLD_LABEL:NEW_LABEL after '='"
+                )
+            old_rev, new_rev, old_lbl, new_lbl = parts
+            old_p = Path(
+                hf_hub_download(
+                    args.repo,
+                    "results.parquet",
+                    repo_type="dataset",
+                    revision=old_rev,
+                    cache_dir=args.cache_dir,
+                )
+            )
+            new_p = Path(
+                hf_hub_download(
+                    args.repo,
+                    "results.parquet",
+                    repo_type="dataset",
+                    revision=new_rev,
+                    cache_dir=args.cache_dir,
+                )
+            )
+            sub_d = audit.delta_from_results_parquet(
+                old_p,
+                new_p,
+                old_label=old_lbl,
+                new_label=new_lbl,
+                mode="matched_tests",
+            )
+            delta_by_tr.setdefault(tr_key, []).append(sub_d)
+            if tr_key in tr_idx_by_key:
+                tr_rec = audit_doc["transitions"][tr_idx_by_key[tr_key]]
+                tr_rec.setdefault("datalab_vs_field_sub_deltas", []).append(
+                    {
+                        "old_rev": old_rev,
+                        "new_rev": new_rev,
+                        "old_label": old_lbl,
+                        "new_label": new_lbl,
+                        "summary": sub_d["summary"],
+                    }
+                )
 
     changelog_md = audit.render_hf_changelog(audit_doc, delta_reports_by_transition=delta_by_tr)
 
@@ -271,6 +348,17 @@ def build_parser() -> argparse.ArgumentParser:
         "--include-deltas",
         action="store_true",
         help="embed Symmetric Datalab-vs-Field Delta tables for each tag transition",
+    )
+    ba.add_argument(
+        "--staged-errata",
+        help="optional staged errata.jsonl path recorded in audit/releases.json without mutating frozen tags",
+    )
+    ba.add_argument(
+        "--extra-delta",
+        action="append",
+        default=[],
+        metavar="TRANSITION=OLD_REV:NEW_REV:OLD_LABEL:NEW_LABEL",
+        help="embed an additional matched-test Symmetric Datalab-vs-Field Delta table under TRANSITION",
     )
 
     dt = sub.add_parser("delta-table", help="generate Symmetric Datalab-vs-Field Delta table")

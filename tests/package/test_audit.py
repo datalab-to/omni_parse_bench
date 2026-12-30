@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import csv
+import dataclasses
 import json
 from pathlib import Path
 from typing import Any
@@ -719,3 +720,104 @@ def test_verify_release_checks_hf_git_blob_id_gold_tree_and_tamper(tmp_path, cap
     out = json.loads(capsys.readouterr().out)
     assert out["ok"] is False
     assert out["checks"]["manifest_gold"]["gold_tree_hash_ok"] is False
+
+
+def test_classify_1_14_0_sync_and_verify_extra_leaderboard_files_and_staged_errata(tmp_path, capsys):
+    assert (
+        audit.classify_commit(
+            "Sync secondary leaderboard, cohort parquets, eval.yaml, and charts to omni-parse-bench 1.14.0"
+        )
+        == "results-only"
+    )
+    assert (
+        audit.classify_commit(
+            "Refresh OPB v1.1 (1.14.0) leaderboard and results.parquet "
+            "for parser upgrades and Gemini 3.8 Flash"
+        )
+        == "results-only"
+    )
+    assert (
+        audit.classify_commit("Card: neutral leaderboard figure; mark Datalab rows instead of bolding them")
+        == "cosmetic"
+    )
+
+    pages = [
+        {
+            "page_id": "p1",
+            "document": "doc1",
+            "suite": "suite_a",
+            "doc_path": "pages/p1.pdf",
+            "gt_path": "gold/p1.json",
+            "outputs": ["html"],
+        }
+    ]
+    gold = {
+        "p1": [
+            {
+                "id": "t1",
+                "test_type": "present",
+                "output_type": "html",
+                "derivation": "human_review",
+                "tags": [],
+                "args": {"content": {"text": "hello"}},
+                "settings": {},
+            }
+        ]
+    }
+    rel_dir = tmp_path / "rel"
+    snap = _make_synthetic_release(
+        rel_dir,
+        tag="main",
+        hf_sha="ceded60b32aa5e705166472ad5c188e3003dffa6",
+        scorer_ver="1.14.0",
+        opb_sha="0977090fb53c8296256c4a186107da8ffb882164",
+        pages=pages,
+        gold_by_page=gold,
+        verdicts={("Datalab accurate", "t1"): "pass"},
+        with_family=True,
+        with_leaderboard=True,
+    )
+    lb_md = rel_dir / "leaderboard.md"
+    lb_md.write_text("# Leaderboard\n", encoding="utf-8")
+    eval_yaml = rel_dir / "eval.yaml"
+    eval_yaml.write_text("version: 1.14.0\n", encoding="utf-8")
+    staged_errata = tmp_path / "errata.jsonl"
+    staged_errata.write_text(
+        json.dumps({"test_id": "t1", "suite": "suite_a", "category": "wrong_gold", "action": "quarantine"})
+        + "\n",
+        encoding="utf-8",
+    )
+
+    rich_snap = dataclasses.replace(
+        snap,
+        extra_files=(("eval.yaml", eval_yaml), ("leaderboard.md", lb_md)),
+    )
+    audit_doc = audit.build_releases_audit([rich_snap], staged_errata_path=staged_errata)
+    assert "leaderboard.md" in audit_doc["releases"][0]["sha256"]
+    assert "eval.yaml" in audit_doc["releases"][0]["sha256"]
+    assert audit_doc["staged_errata"]["count"] == 1
+    assert audit_doc["staged_errata"]["mutates_frozen_v1_1"] is False
+    assert "errata.jsonl" not in audit_doc["releases"][0]["sha256"]
+
+    md = audit.render_hf_changelog(audit_doc)
+    assert "Staged Errata Ledger" in md
+    assert "`leaderboard.md` SHA-256:" in md
+
+    releases_json = tmp_path / "releases.json"
+    releases_json.write_text(json.dumps(audit_doc), encoding="utf-8")
+
+    # Clean live snapshot passes even without errata.jsonl on disk.
+    rc = cli.main(["verify-release", str(rel_dir), "--releases-json", str(releases_json), "--tag", "main"])
+    assert rc == 0
+    out = json.loads(capsys.readouterr().out)
+    assert out["ok"] is True
+    assert out["checks"]["hashes"]["leaderboard.md"]["ok"] is True
+    assert out["checks"]["hashes"]["eval.yaml"]["ok"] is True
+
+    # Tampering with leaderboard.md fails verification.
+    lb_md.write_text("# Tampered\n", encoding="utf-8")
+    rc = cli.main(["verify-release", str(rel_dir), "--releases-json", str(releases_json), "--tag", "main"])
+    assert rc == 1
+    out = json.loads(capsys.readouterr().out)
+    assert out["ok"] is False
+    assert out["checks"]["hashes"]["leaderboard.md"]["ok"] is False
