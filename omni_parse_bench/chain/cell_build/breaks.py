@@ -167,7 +167,7 @@ def break_cells(out: list[Cell], ctx: CellContext, i: int, t: Token, group: int)
 
 def colspan(markup) -> int:
     """Column span width recorded on a cell token's markup (`colspanN`), defaulting to 1."""
-    return next((int(m[7:]) for m in markup if m.startswith("colspan")), 1)
+    return max((int(m[7:]) for m in markup if m.startswith("colspan")), default=1)
 
 
 def seams(before: tuple[int, int, int] | None, after: tuple[int, int, int] | None, span: int = 1) -> int:

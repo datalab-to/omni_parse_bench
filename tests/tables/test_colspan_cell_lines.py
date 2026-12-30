@@ -101,3 +101,39 @@ def test_a_single_column_multi_line_cell_is_unchanged():
             assert verdict(line, ["Dates"], html)
         with witness_check(locals()):
             assert not verdict(line, ["Name"], html)
+
+
+def test_nested_table_colspan_keeps_inner_cell_span_deterministically():
+    """Regression: nested tables inherited outer `colspanN` in `extras_stack` and `strip_annotations`
+    picked a `colspanN` from the `frozenset` in `PYTHONHASHSEED` hash order."""
+    from omni_parse_bench.chain.cell_build import breaks
+    from omni_parse_bench.reading.reader import pending
+
+    html = (
+        '<table><tr><td colspan="3">before'
+        '<table><caption>cap</caption><tr><td colspan="2">inner2</td><td>inner1</td></tr></table>'
+        "after</td></tr></table>"
+    )
+    toks = {t.text: t.colspan for t in views.html(html).tokens() if t.text.strip()}
+    assert toks == {
+        "before": 3,
+        "cap": None,
+        "inner2": 2,
+        "inner1": None,
+        "after": 3,
+    }, toks
+
+    rev_html = (
+        '<table><tr><td colspan="2">'
+        '<table><tr><td colspan="4">inner4</td></tr></table>'
+        "</td></tr></table>"
+    )
+    rev_toks = {t.text: t.colspan for t in views.html(rev_html).tokens() if t.text.strip()}
+    assert rev_toks == {"inner4": 4}, rev_toks
+
+    # Defensive determinism if synthetic markup ever holds multiple colspan annotations
+    multi = frozenset({"colspan2", "colspan3", "bold"})
+    clean, cs, *_ = pending.strip_annotations(multi)
+    assert clean == frozenset({"bold"})
+    assert cs == 3
+    assert breaks.colspan(multi) == 3

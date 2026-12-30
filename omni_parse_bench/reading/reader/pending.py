@@ -84,7 +84,10 @@ REGION_TAGS = frozenset({FIGURE_BODY, FIGURE_REGION, TABLE_CAPTION})
 def strip_annotations(
     markup: frozenset[str],
 ) -> tuple[frozenset[str], int | None, bool, bool, bool]:
-    colspan = next((int(t[7:]) for t in markup if isinstance(t, str) and t.startswith("colspan")), None)
+    colspan = max(
+        (int(t[7:]) for t in markup if isinstance(t, str) and t.startswith("colspan")),
+        default=None,
+    )
     in_figure = FIGURE_BODY in markup
     in_figure_region = FIGURE_REGION in markup
     in_table_caption = TABLE_CAPTION in markup

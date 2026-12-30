@@ -194,6 +194,8 @@ def _handle_math(
 
 def _push_extras(el, tag: str, parent_extra: frozenset[str]) -> frozenset[str]:
     extra = parent_extra
+    if tag == "table" or tag in READER_CELL_TAGS:
+        extra = frozenset(t for t in extra if not t.startswith("colspan"))
     if tag == "tt":
         extra = extra | {"code"}
     if tag == "figure":
