@@ -277,12 +277,18 @@ def cmd_verify_release(a: argparse.Namespace) -> int:
     `results.parquet`. Exits 0 when every check passes, 1 on any mismatch."""
     from omni_parse_bench import audit
 
+    if not (math.isfinite(a.tolerance) and a.tolerance >= 0):
+        raise ValueError(f"--tolerance must be a finite number >= 0, not {a.tolerance}")
+
     expected: dict[str, str] = {}
     for spec in a.expected_sha256:
         if "=" not in spec:
             raise ValueError(f"--expected-sha256 {spec!r}: expected FILE=HEX_SHA256")
         fname, digest = spec.split("=", 1)
-        expected[fname.strip()] = digest.strip()
+        fname, digest = fname.strip(), digest.strip()
+        if not fname or not digest:
+            raise ValueError(f"--expected-sha256 {spec!r}: expected non-empty FILE=HEX_SHA256")
+        expected[fname] = digest
 
     report = audit.verify_release(
         Path(a.dataset_dir),
@@ -291,7 +297,7 @@ def cmd_verify_release(a: argparse.Namespace) -> int:
         expected_hashes=expected or None,
         tolerance=a.tolerance,
     )
-    print(json.dumps(report, indent=2, ensure_ascii=False))
+    print(json.dumps(report, indent=2, ensure_ascii=False, allow_nan=False))
     return 0 if report["ok"] else 1
 
 
@@ -553,7 +559,7 @@ def _dataset_commands(sub: argparse._SubParsersAction) -> None:
     vr.add_argument(
         "dataset_dir", help="local release snapshot directory holding manifest.parquet and results.parquet"
     )
-    vr.add_argument("--releases-json", help="optional audit/releases.json file with expected SHA-256 digests")
+    vr.add_argument("--releases-json", help="audit/releases.json file with expected SHA-256 digests")
     vr.add_argument("--tag", help="release tag to select from --releases-json (default: latest release)")
     vr.add_argument(
         "--expected-sha256",

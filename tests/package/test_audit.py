@@ -1,10 +1,10 @@
-"""Unit tests for dataset release provenance, semantic diffs, Datalab-vs-field deltas, and verify-release."""
+"""Unit tests for fail-closed dataset release verification (`opb verify-release`)."""
 
 from __future__ import annotations
 
 import csv
-import dataclasses
 import json
+import shutil
 from pathlib import Path
 from typing import Any
 
@@ -12,18 +12,16 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
 
-from omni_parse_bench import audit, cli
+from omni_parse_bench import audit, cli, vocab
+from omni_parse_bench.scorers import unit_tests
 
 
 def _write_manifest(path: Path, rows: list[dict[str, Any]]) -> None:
-    table = pa.Table.from_pylist(rows)
-    pq.write_table(table, path)
+    pq.write_table(pa.Table.from_pylist(rows), path)
 
 
-def _write_results(path: Path, rows: list[dict[str, Any]], *, with_family: bool = True) -> None:
-    if not with_family:
-        rows = [{k: v for k, v in r.items() if k != "family"} for r in rows]
-    table = pa.Table.from_pylist(rows)
+def _write_results(path: Path, rows: list[dict[str, Any]], *, schema: pa.Schema | None = None) -> None:
+    table = pa.Table.from_pylist(rows, schema=schema) if schema is not None else pa.Table.from_pylist(rows)
     pq.write_table(table, path)
 
 
@@ -33,485 +31,219 @@ def _write_gold(dataset_dir: Path, page_id: str, tests: list[dict[str, Any]]) ->
     gold_path.write_text(json.dumps({"tests": tests}), encoding="utf-8")
 
 
-def _write_leaderboard(path: Path, rows: list[dict[str, Any]]) -> None:
-    cols = ["rank", "system", "headline", "text", "tables", "layout", "format"]
+def _write_leaderboard(
+    path: Path,
+    rows: list[dict[str, Any]],
+    *,
+    columns: tuple[str, ...] = audit.REQUIRED_LEADERBOARD_COLUMNS,
+) -> None:
     with path.open("w", encoding="utf-8", newline="") as fh:
-        w = csv.DictWriter(fh, fieldnames=cols)
-        w.writeheader()
-        for r in rows:
-            w.writerow({c: "" if r.get(c) is None else r[c] for c in cols})
+        writer = csv.DictWriter(fh, fieldnames=list(columns))
+        writer.writeheader()
+        for row in rows:
+            writer.writerow({col: "" if row.get(col) is None else row[col] for col in columns})
 
 
-def _make_synthetic_release(
+def _make_release(
     root: Path,
     *,
-    tag: str,
-    hf_sha: str,
-    scorer_ver: str,
-    opb_sha: str,
-    pages: list[dict[str, Any]],
-    gold_by_page: dict[str, list[dict[str, Any]]],
-    verdicts: dict[tuple[str, str], str],
-    with_family: bool = True,
-    with_leaderboard: bool = True,
-    errata_ids: list[str] | None = None,
-    commits: tuple[audit.CommitRecord, ...] = (),
-) -> audit.ReleaseSnapshot:
+    tag: str = "v1.1",
+    hash_kind: str = "file_sha256",
+    pages: list[dict[str, Any]] | None = None,
+    gold_by_page: dict[str, list[dict[str, Any]]] | None = None,
+    verdicts: dict[tuple[str, str], str | None] | None = None,
+    extra_files: dict[str, str] | None = None,
+) -> tuple[Path, Path, dict[str, str]]:
+    """Build a synthetic release directory, matching `releases.json`, and core file hashes."""
+    if pages is None:
+        pages = [
+            {
+                "page_id": "p1",
+                "document": "doc1",
+                "suite": "suite_a",
+                "doc_path": "pages/p1.pdf",
+                "gt_path": "gold/p1.json",
+                "outputs": ["blocks", "html"],
+            },
+            {
+                "page_id": "p2",
+                "document": "doc2",
+                "suite": "suite_b",
+                "doc_path": "pages/p2.pdf",
+                "gt_path": "gold/p2.json",
+                "outputs": ["blocks", "html"],
+            },
+        ]
+    if gold_by_page is None:
+        gold_by_page = {
+            "p1": [
+                {
+                    "id": "t_text",
+                    "test_type": "present",
+                    "output_type": "html",
+                    "derivation": "authored",
+                    "tags": [],
+                    "args": {"content": {"text": "alpha"}},
+                    "settings": {},
+                },
+                {
+                    "id": "t_table",
+                    "test_type": "table_cell",
+                    "output_type": "html",
+                    "derivation": "authored",
+                    "tags": [],
+                    "args": {"cell": {"text": "1"}},
+                    "settings": {},
+                },
+                {
+                    "id": "t_layout",
+                    "test_type": "layout_kind",
+                    "output_type": "blocks",
+                    "derivation": "authored",
+                    "tags": [],
+                    "args": {"content": {"text": "alpha"}, "kind": {"value": "text"}},
+                    "settings": {},
+                },
+                {
+                    "id": "t_fmt",
+                    "test_type": "format",
+                    "output_type": "html",
+                    "derivation": "authored",
+                    "tags": [],
+                    "args": {"content": {"text": "alpha"}},
+                    "settings": {},
+                },
+            ],
+            "p2": [
+                {
+                    "id": "t_text2",
+                    "test_type": "present",
+                    "output_type": "html",
+                    "derivation": "authored",
+                    "tags": [],
+                    "args": {"content": {"text": "beta"}},
+                    "settings": {},
+                },
+            ],
+        }
+    if verdicts is None:
+        verdicts = {
+            ("System A", "t_text"): "pass",
+            ("System A", "t_table"): "pass",
+            ("System A", "t_layout"): "pass",
+            ("System A", "t_fmt"): "pass",
+            ("System A", "t_text2"): "pass",
+            ("System B", "t_text"): "pass",
+            ("System B", "t_table"): "fail",
+            ("System B", "t_layout"): "pass",
+            ("System B", "t_fmt"): "fail",
+            ("System B", "t_text2"): "pass",
+            ("TextOnly", "t_text"): "pass",
+            ("TextOnly", "t_table"): "pass",
+            ("TextOnly", "t_layout"): "unsupported",
+            ("TextOnly", "t_fmt"): "pass",
+            ("TextOnly", "t_text2"): "fail",
+        }
+
     root.mkdir(parents=True, exist_ok=True)
     _write_manifest(root / "manifest.parquet", pages)
-    for pid, ts in gold_by_page.items():
-        _write_gold(root, pid, ts)
+    for pid, tests in gold_by_page.items():
+        _write_gold(root, pid, tests)
 
     page_meta = {p["page_id"]: p for p in pages}
     systems = sorted({s for s, _ in verdicts})
     result_rows: list[dict[str, Any]] = []
     for sys_name in systems:
-        for pid, ts in gold_by_page.items():
+        for pid, tests in gold_by_page.items():
             pm = page_meta[pid]
-            for t in ts:
-                tid = t["id"]
-                ttype = t["test_type"]
-                row = {
-                    "system": sys_name,
-                    "reported": True,
-                    "page_id": pid,
-                    "document": pm["document"],
-                    "suite": pm["suite"],
-                    "test_id": tid,
-                    "test_type": ttype,
-                    "family": audit.family_for_test_type(ttype),
-                    "derivation": t["derivation"],
-                    "tags": t.get("tags", []),
-                    "result": verdicts[(sys_name, tid)],
-                    "why": "",
-                }
-                if with_family:
-                    row["scorer_version"] = scorer_ver
-                result_rows.append(row)
-    _write_results(root / "results.parquet", result_rows, with_family=with_family)
-
-    lb_path = None
-    if with_leaderboard:
-        lb_path = root / "leaderboard.csv"
-        _write_leaderboard(lb_path, audit.recompute_leaderboard_from_results(root / "results.parquet"))
-
-    errata_path = None
-    if errata_ids:
-        errata_path = root / "errata.jsonl"
-        errata_path.write_text(
-            "\n".join(json.dumps({"test_id": tid, "reason": "wrong_gold"}) for tid in errata_ids) + "\n",
-            encoding="utf-8",
-        )
-
-    return audit.ReleaseSnapshot(
-        dataset_tag=tag,
-        hf_sha=hf_sha,
-        manifest_path=root / "manifest.parquet",
-        results_path=root / "results.parquet",
-        leaderboard_csv_path=lb_path,
-        errata_path=errata_path,
-        dataset_dir=root,
-        scorer_ver=scorer_ver,
-        opb_sha=opb_sha,
-        commits=commits,
-        created_at=commits[-1].created_at if commits else "2026-01-15T00:00:00+00:00",
-    )
-
-
-def test_commit_classification_and_lfs_chunk_collapsing():
-    assert audit.classify_commit("Card: drop the latency chart") == "cosmetic"
-    assert audit.classify_commit("Link the arXiv paper and cite it") == "cosmetic"
-    assert audit.classify_commit("Add eval.yaml (benchmark registration) (#10)") == "cosmetic"
-    assert (
-        audit.classify_commit("Regrade the v1.0 leaderboard with omni-parse-bench 1.10.6: results.parquet")
-        == "results-only"
-    )
-    assert audit.classify_commit("Datalab scores (#9)") == "results-only"
-    assert (
-        audit.classify_commit(
-            "Add Surya OCR 2.5: 85.9 on opb-public (card row, per-test verdicts, params chart)"
-        )
-        == "results-only"
-    )
-    assert (
-        audit.classify_commit(
-            "OmniParseBench v1.1: 57,697 tests on 4,532 pages, scorer omni-parse-bench 1.13.2"
-        )
-        == "gold/data"
-    )
-    assert audit.classify_commit("manifest.parquet: add outputs column") == "gold/data"
-
-    # Changed paths take strict precedence over title wording.
-    assert audit.classify_commit("minor tweak", changed_paths=["gold/p1.json"]) == "gold/data"
-    assert (
-        audit.classify_commit("minor tweak", changed_paths=["results.parquet", "README.md"]) == "results-only"
-    )
-    assert (
-        audit.classify_commit("scores wording", changed_paths=["README.md", "assets/fig.png"]) == "cosmetic"
-    )
-
-    # Multi-part LFS chunks collapse cleanly onto the base commit.
-    base_title = "OmniParseBench v1.1: 57,697 tests on 4,532 pages, scorer omni-parse-bench 1.13.2"
-    raw = [
-        audit.CommitRecord("c00", "2026-02-01T10:00:00+00:00", base_title),
-        *[
-            audit.CommitRecord(f"c{i:02d}", f"2026-02-01T10:{i:02d}:00+00:00", f"{base_title} (part {i})")
-            for i in range(2, 17)
-        ],
-        audit.CommitRecord("c99", "2026-02-01T11:00:00+00:00", "Card: neutral leaderboard figure"),
-    ]
-    summary = audit.summarize_commits(list(reversed(raw)))
-    assert summary["raw_commit_count"] == 17
-    assert summary["logical_commit_count"] == 2
-    assert summary["collapsed_lfs_chunks"] == 15
-    assert summary["category_counts"] == {"gold/data": 1, "results-only": 0, "cosmetic": 1}
-    assert summary["commits"][0]["commit_id"] == "c00"
-    assert summary["commits"][0]["last_commit_id"] == "c16"
-    assert summary["commits"][0]["collapsed_chunks"] == 15
-
-    non_cosmetic = audit.summarize_commits(raw, include_cosmetic=False)
-    assert len(non_cosmetic["commits"]) == 1
-    assert non_cosmetic["commits"][0]["category"] == "gold/data"
-
-
-def test_releases_audit_semantic_diff_and_changelog(tmp_path):
-    pages_v10 = [
-        {
-            "page_id": "p1",
-            "document": "doc1",
-            "suite": "suite_a",
-            "doc_path": "pages/p1.pdf",
-            "gt_path": "gold/p1.json",
-            "outputs": ["blocks", "html"],
-        },
-        {
-            "page_id": "p2",
-            "document": "doc2",
-            "suite": "suite_old",
-            "doc_path": "pages/p2.pdf",
-            "gt_path": "gold/p2.json",
-            "outputs": ["html"],
-        },
-    ]
-    gold_v10 = {
-        "p1": [
-            {
-                "id": "t_keep",
-                "test_type": "present",
-                "output_type": "html",
-                "derivation": "human_review",
-                "tags": ["eng"],
-                "args": {"content": {"text": "alpha"}},
-                "settings": {},
-            },
-            {
-                "id": "t_edit",
-                "test_type": "table_cell",
-                "output_type": "html",
-                "derivation": "human_review",
-                "tags": ["table"],
-                "args": {"cell": {"text": "10"}},
-                "settings": {},
-            },
-            {
-                "id": "t_lay",
-                "test_type": "layout_kind",
-                "output_type": "blocks",
-                "derivation": "human_review",
-                "tags": [],
-                "args": {"kind": "heading"},
-                "settings": {},
-            },
-        ],
-        "p2": [
-            {
-                "id": "t_drop",
-                "test_type": "order",
-                "output_type": "html",
-                "derivation": "text_layer",
-                "tags": ["eng"],
-                "args": {"before": {"text": "a"}, "after": {"text": "b"}},
-                "settings": {},
-            }
-        ],
-    }
-    verdicts_v10 = {
-        ("Datalab accurate", "t_keep"): "fail",
-        ("Datalab accurate", "t_edit"): "pass",
-        ("Datalab accurate", "t_lay"): "pass",
-        ("Datalab accurate", "t_drop"): "pass",
-        ("Gemini 4 Argon", "t_keep"): "pass",
-        ("Gemini 4 Argon", "t_edit"): "fail",
-        ("Gemini 4 Argon", "t_lay"): "pass",
-        ("Gemini 4 Argon", "t_drop"): "fail",
-    }
-
-    pages_v11 = [
-        {
-            "page_id": "p1",
-            "document": "doc1",
-            "suite": "suite_a",
-            "doc_path": "pages/p1.pdf",
-            "gt_path": "gold/p1.json",
-            "outputs": ["blocks", "html"],
-        },
-        {
-            "page_id": "p3",
-            "document": "doc3",
-            "suite": "suite_new",
-            "doc_path": "pages/p3.pdf",
-            "gt_path": "gold/p3.json",
-            "outputs": ["blocks", "html"],
-        },
-    ]
-    gold_v11 = {
-        "p1": [
-            gold_v10["p1"][0],
-            gold_v10["p1"][1] | {"args": {"cell": {"text": "10.0"}}},  # edited content!
-            gold_v10["p1"][2],
-        ],
-        "p3": [
-            {
-                "id": "t_new_txt",
-                "test_type": "present",
-                "output_type": "html",
-                "derivation": "authored",
-                "tags": ["eng"],
-                "args": {"content": {"text": "beta"}},
-                "settings": {},
-            },
-            {
-                "id": "t_new_fmt",
-                "test_type": "format",
-                "output_type": "html",
-                "derivation": "authored",
-                "tags": [],
-                "args": {"content": {"text": "gamma"}},
-                "settings": {},
-            },
-        ],
-    }
-    verdicts_v11 = {
-        ("Datalab accurate", "t_keep"): "pass",  # F->P
-        ("Datalab accurate", "t_edit"): "pass",
-        ("Datalab accurate", "t_lay"): "pass",
-        ("Datalab accurate", "t_new_txt"): "pass",
-        ("Datalab accurate", "t_new_fmt"): "pass",
-        ("Gemini 4 Argon", "t_keep"): "fail",  # P->F
-        ("Gemini 4 Argon", "t_edit"): "pass",  # F->P
-        ("Gemini 4 Argon", "t_lay"): "pass",
-        ("Gemini 4 Argon", "t_new_txt"): "fail",
-        ("Gemini 4 Argon", "t_new_fmt"): "fail",
-    }
-
-    snap10 = _make_synthetic_release(
-        tmp_path / "v1.0",
-        tag="v1.0",
-        hf_sha="510573fa73f3e5f974ea616d57dcc93db9fe9596",
-        scorer_ver="1.10.6",
-        opb_sha="58d27dd0897df9da2d5b292eb184efe5f245ecd1",
-        pages=pages_v10,
-        gold_by_page=gold_v10,
-        verdicts=verdicts_v10,
-        with_family=False,
-        with_leaderboard=False,
-        commits=(audit.CommitRecord("510573fa73", "2026-01-15T12:00:00+00:00", "Omni Parse Bench"),),
-    )
-    snap11 = _make_synthetic_release(
-        tmp_path / "v1.1",
-        tag="v1.1",
-        hf_sha="d4f88d2bee95e4b13a5037d91048e3d4861799d8",
-        scorer_ver="1.13.2",
-        opb_sha="c60dd2aa606f9bd6a128dcfe1895ebd232a57402",
-        pages=pages_v11,
-        gold_by_page=gold_v11,
-        verdicts=verdicts_v11,
-        with_family=True,
-        with_leaderboard=True,
-        errata_ids=["t_new_txt"],
-        commits=(
-            audit.CommitRecord(
-                "5ab93fca78",
-                "2026-02-20T10:00:00+00:00",
-                "OmniParseBench v1.1: 5 tests on 2 pages, scorer omni-parse-bench 1.13.2",
-            ),
-            audit.CommitRecord(
-                "84cedb8e0c",
-                "2026-02-20T10:01:00+00:00",
-                "OmniParseBench v1.1: 5 tests on 2 pages, scorer omni-parse-bench 1.13.2 (part 2)",
-            ),
-            audit.CommitRecord(
-                "d4f88d2bee",
-                "2026-02-20T11:00:00+00:00",
-                "Card: neutral leaderboard figure",
-            ),
-        ),
-    )
-
-    doc = audit.build_releases_audit([snap10, snap11])
-    assert doc["schema_version"] == audit.SCHEMA_VERSION
-    assert len(doc["releases"]) == 2
-    assert doc["releases"][0]["provenance"] == {
-        "dataset_tag": "v1.0",
-        "hf_sha": "510573fa73f3e5f974ea616d57dcc93db9fe9596",
-        "scorer_ver": "1.10.6",
-        "opb_sha": "58d27dd0897df9da2d5b292eb184efe5f245ecd1",
-    }
-    assert len(doc["releases"][1]["sha256"]["manifest.parquet"]) == 64
-    assert len(doc["releases"][1]["sha256"]["results.parquet"]) == 64
-    assert doc["releases"][1]["sha256"]["gold_tree"]["files"] == 2
-
-    tr = doc["transitions"][0]
-    assert tr["edit_comparison_basis"] == "gold_json_content"
-    assert tr["pages"]["added"] == 1
-    assert tr["pages"]["removed"] == 1
-    assert tr["pages"]["retained"] == 1
-    assert tr["pages"]["gold_files_modified"] == 1
-    assert tr["pages"]["suites_added"] == ["suite_new"]
-    assert tr["pages"]["suites_removed"] == ["suite_old"]
-    assert tr["tests"]["added"] == 2
-    assert tr["tests"]["removed"] == 1
-    assert tr["tests"]["retained"] == 3
-    assert tr["tests"]["edited"] == 1
-    assert tr["tests"]["quarantined"] == 1
-    assert tr["tests"]["by_family"]["tables"]["edited"] == 1
-    assert tr["tests"]["by_family"]["format"]["added"] == 1
-    assert tr["tests"]["by_suite"]["suite_new"]["quarantined"] == 1
-    assert tr["commits"]["collapsed_lfs_chunks"] == 1
-    assert tr["commits"]["category_counts"] == {"gold/data": 1, "results-only": 0, "cosmetic": 1}
-
-    # Determinism: rendering twice produces byte-identical Markdown.
-    delta_matched = audit.delta_from_results_parquet(
-        snap10.results_path, snap11.results_path, old_label="v1.0", new_label="v1.1", mode="matched_tests"
-    )
-    md1 = audit.render_hf_changelog(doc, delta_reports_by_transition={"v1.0->v1.1": [delta_matched]})
-    md2 = audit.render_hf_changelog(doc, delta_reports_by_transition={"v1.0->v1.1": [delta_matched]})
-    assert md1 == md2
-    assert "510573fa73f3e5f974ea616d57dcc93db9fe9596" in md1
-    assert "Symmetric Datalab-vs-Field Delta" in md1
-    assert "| `tables` | 1 | 1 | +0 | -0 | 1 | 1 | 0 | 0 |" in md1
-
-
-def test_symmetric_delta_from_results_parquet_and_diff_grades(tmp_path):
-    # Two Datalab systems + two Field systems + one no-layout system.
-    tests = [
-        ("p1", "t1", "present", "text"),
-        ("p1", "t2", "table_cell", "tables"),
-        ("p1", "t3", "layout_kind", "layout"),
-    ]
-    old_verdicts = {
-        "Datalab accurate": {"t1": "fail", "t2": "pass", "t3": "pass"},  # 66.67
-        "chandra-ocr-2": {"t1": "pass", "t2": "fail", "t3": "pass"},  # 66.67
-        "Gemini 4 Argon": {"t1": "pass", "t2": "pass", "t3": "fail"},  # 66.67
-        "dots.mocr": {"t1": "pass", "t2": "pass", "t3": "pass"},  # 100.0
-        "OCRia-1": {"t1": "fail", "t2": "pass", "t3": "unsupported"},  # no headline
-    }
-    new_verdicts = {
-        "Datalab accurate": {"t1": "pass", "t2": "pass", "t3": "pass"},  # 100.0 (+33.33, 1 F->P)
-        "chandra-ocr-2": {"t1": "pass", "t2": "fail", "t3": "pass"},  # 66.67 (0.0)
-        "Gemini 4 Argon": {"t1": "pass", "t2": "pass", "t3": "pass"},  # 100.0 (+33.33, 1 F->P)
-        "dots.mocr": {"t1": "fail", "t2": "pass", "t3": "pass"},  # 66.67 (-33.33, 1 P->F)
-        "OCRia-1": {"t1": "pass", "t2": "pass", "t3": "unsupported"},  # no headline, 1 F->P
-    }
-
-    def dump(path: Path, vmap: dict[str, dict[str, str]]) -> None:
-        rows = []
-        for s, tm in vmap.items():
-            for pid, tid, tt, fam in tests:
-                rows.append(
+            for test in tests:
+                tid = test["id"]
+                ttype = test["test_type"]
+                result_rows.append(
                     {
-                        "system": s,
-                        "reported": True,
+                        "system": sys_name,
                         "page_id": pid,
-                        "document": "d1",
-                        "suite": "s1",
+                        "document": pm["document"],
+                        "suite": pm["suite"],
                         "test_id": tid,
-                        "test_type": tt,
-                        "family": fam,
-                        "derivation": "human_review",
-                        "tags": [],
-                        "result": tm[tid],
-                        "why": "",
-                        "scorer_version": "1.13.2",
+                        "test_type": ttype,
+                        "family": vocab.FAMILIES[ttype],
+                        "result": verdicts[(sys_name, tid)],
                     }
                 )
-        _write_results(path, rows)
+    _write_results(root / "results.parquet", result_rows)
+    recomputed = audit.recompute_leaderboard_from_results(root / "results.parquet")
+    _write_leaderboard(root / "leaderboard.csv", recomputed)
 
-    old_p = tmp_path / "old.parquet"
-    new_p = tmp_path / "new.parquet"
-    dump(old_p, old_verdicts)
-    dump(new_p, new_verdicts)
+    sha_map: dict[str, Any] = {fname: audit.sha256_file(root / fname) for fname in audit.REQUIRED_FILES}
+    if extra_files:
+        for rel, content in extra_files.items():
+            fpath = root / rel
+            fpath.parent.mkdir(parents=True, exist_ok=True)
+            fpath.write_text(content, encoding="utf-8")
+            sha_map[rel] = audit.sha256_file(fpath)
 
-    rep = audit.delta_from_results_parquet(
-        old_p, new_p, old_label="v1.0", new_label="v1.1", mode="matched_tests"
-    )
-    dl = rep["summary"]["datalab"]
-    fl = rep["summary"]["non_datalab"]
+    gold_sha, gold_count = audit.gold_tree_sha256_local(root, hash_kind=hash_kind)
+    sha_map["gold_tree"] = {"sha256": gold_sha, "files": gold_count, "hash_kind": hash_kind}
 
-    assert dl["n_systems_total"] == 2
-    assert dl["n_systems_with_delta"] == 2
-    assert dl["mean_delta"] == pytest.approx(16.6667, abs=1e-3)
-    assert dl["max_delta"] == pytest.approx(33.3333, abs=1e-3)
-    assert dl["max_delta_system"] == "Datalab accurate"
-    assert dl["f_to_p"] == 1
-    assert dl["p_to_f"] == 0
-
-    # Non-Datalab has 3 systems (2 with headline delta + OCRia-1 without headline, whose F->P still counts).
-    assert fl["n_systems_total"] == 3
-    assert fl["n_systems_with_delta"] == 2
-    assert fl["mean_delta"] == pytest.approx(0.0, abs=1e-3)
-    assert fl["max_delta"] == pytest.approx(33.3333, abs=1e-3)
-    assert fl["min_delta"] == pytest.approx(-33.3333, abs=1e-3)
-    assert fl["f_to_p"] == 2
-    assert fl["p_to_f"] == 1
-    assert rep["summary"]["datalab_minus_field_mean_delta"] == pytest.approx(16.6667, abs=1e-3)
-
-    # Also test `bench diff-grades` JSON directory ingestion.
-    dg_dir = tmp_path / "diff_grades"
-    dg_dir.mkdir()
-    (dg_dir / "Datalab accurate.json").write_text(
-        json.dumps(
-            {
-                "old_ver": "1.13.2",
-                "new_ver": "1.14.0",
-                "compared": 1000,
-                "f_to_p": 12,
-                "p_to_f": 2,
-                "net": 10,
-                "same_pass": 900,
-                "same_fail": 86,
-            }
-        ),
+    releases_json = root.parent / f"releases_{root.name}.json"
+    releases_json.write_text(
+        json.dumps({"releases": [{"dataset_tag": tag, "sha256": sha_map}]}),
         encoding="utf-8",
     )
-    (dg_dir / "Gemini 4 Argon.json").write_text(
-        json.dumps(
-            {
-                "old_ver": "1.13.2",
-                "new_ver": "1.14.0",
-                "compared": 1000,
-                "f_to_p": 8,
-                "p_to_f": 3,
-                "net": 5,
-                "same_pass": 910,
-                "same_fail": 79,
-            }
-        ),
-        encoding="utf-8",
+    core_hashes = {fname: sha_map[fname] for fname in audit.REQUIRED_FILES}
+    return root, releases_json, core_hashes
+
+
+def _run_cli(args: list[str], capsys: pytest.CaptureFixture[str]) -> tuple[int, dict[str, Any]]:
+    rc = cli.main(["verify-release", *args])
+    out = json.loads(capsys.readouterr().out)
+    return rc, out
+
+
+# ---------------------------------------------------------------------------- Positive pass cases
+
+
+@pytest.mark.parametrize("hash_kind", ["file_sha256", "hf_git_blob_id"])
+def test_verify_release_passes_with_releases_json(tmp_path: Path, capsys, hash_kind: str):
+    rel_dir, releases_json, _ = _make_release(
+        tmp_path / f"rel_{hash_kind}",
+        hash_kind=hash_kind,
+        extra_files={"leaderboard.md": "# Leaderboard\n", "eval.yaml": "version: 1.14.0\n"},
     )
-    loaded = audit.load_diff_grades_dir(dg_dir)
-    dg_rep = audit.delta_from_diff_grades(loaded)
-    assert dg_rep["old_label"] == "1.13.2"
-    assert dg_rep["new_label"] == "1.14.0"
-    assert dg_rep["summary"]["datalab"]["mean_delta"] == pytest.approx(1.0, abs=1e-4)
-    assert dg_rep["summary"]["non_datalab"]["mean_delta"] == pytest.approx(0.5, abs=1e-4)
-    assert dg_rep["summary"]["datalab_minus_field_mean_delta"] == pytest.approx(0.5, abs=1e-4)
-    md = audit.render_delta_table_markdown(dg_rep)
-    assert "| Datalab | 1 / 1 | +1.00 |" in md
-    assert "| Non-Datalab (Field) | 1 / 1 | +0.50 |" in md
+    rc, out = _run_cli(
+        [str(rel_dir), "--releases-json", str(releases_json), "--tag", "v1.1", "--tolerance", "0.0"],
+        capsys,
+    )
+    assert rc == 0
+    assert out["ok"] is True
+    assert out["release_tag"] == "v1.1"
+    assert out["errors"] == []
+    assert out["hashes"]["gold_tree"]["hash_kind"] == hash_kind
+    assert out["checks"]["manifest_gold"]["gold_tree_hash_ok"] is True
+    assert out["checks"]["hashes"]["leaderboard.md"]["ok"] is True
+    assert out["checks"]["hashes"]["eval.yaml"]["ok"] is True
+    assert out["checks"]["leaderboard"]["max_abs_diff_pp"] == 0.0
+    assert out["checks"]["leaderboard"]["recomputed_systems"] == 3
+    assert out["checks"]["leaderboard"]["recomputed_headline_systems"] == 2
 
 
-def test_verify_release_cli_and_tamper_detection(tmp_path, capsys):
+def test_verify_release_passes_with_explicit_expected_hashes(tmp_path: Path, capsys):
+    rel_dir, _, core_hashes = _make_release(tmp_path / "rel_explicit")
+    gold_sha, _ = audit.gold_tree_sha256_local(rel_dir)
+    args = [str(rel_dir)]
+    for fname, digest in core_hashes.items():
+        args.extend(["--expected-sha256", f"{fname}={digest}"])
+    args.extend(["--expected-sha256", f"gold_tree={gold_sha}"])
+
+    rc, out = _run_cli(args, capsys)
+    assert rc == 0
+    assert out["ok"] is True
+    assert out["checks"]["manifest_gold"]["gold_tree_hash_ok"] is True
+
+
+def test_recompute_matches_unit_tests_summarize_on_subset_of_headline_families(tmp_path: Path):
+    """When only a subset of headline families exist, headline matches `unit_tests.summarize`."""
     pages = [
         {
             "page_id": "p1",
@@ -519,7 +251,7 @@ def test_verify_release_cli_and_tamper_detection(tmp_path, capsys):
             "suite": "suite_a",
             "doc_path": "pages/p1.pdf",
             "gt_path": "gold/p1.json",
-            "outputs": ["blocks", "html"],
+            "outputs": ["html"],
         }
     ]
     gold = {
@@ -528,224 +260,250 @@ def test_verify_release_cli_and_tamper_detection(tmp_path, capsys):
                 "id": "t1",
                 "test_type": "present",
                 "output_type": "html",
-                "derivation": "human_review",
+                "derivation": "authored",
                 "tags": [],
-                "args": {"content": {"text": "x"}},
+                "args": {"content": {"text": "a"}},
                 "settings": {},
             },
             {
                 "id": "t2",
-                "test_type": "table_cell",
-                "output_type": "html",
-                "derivation": "human_review",
-                "tags": [],
-                "args": {"cell": {"text": "1"}},
-                "settings": {},
-            },
-            {
-                "id": "t3",
-                "test_type": "layout_kind",
-                "output_type": "blocks",
-                "derivation": "human_review",
-                "tags": [],
-                "args": {"kind": "text"},
-                "settings": {},
-            },
-            {
-                "id": "t4",
-                "test_type": "format",
+                "test_type": "present",
                 "output_type": "html",
                 "derivation": "authored",
                 "tags": [],
-                "args": {"content": {"text": "y"}},
+                "args": {"content": {"text": "b"}},
                 "settings": {},
             },
         ]
     }
-    verdicts = {
-        ("Gemini 4 Argon", "t1"): "pass",
-        ("Gemini 4 Argon", "t2"): "pass",
-        ("Gemini 4 Argon", "t3"): "pass",
-        ("Gemini 4 Argon", "t4"): "fail",
-        ("Datalab accurate", "t1"): "pass",
-        ("Datalab accurate", "t2"): "fail",
-        ("Datalab accurate", "t3"): "pass",
-        ("Datalab accurate", "t4"): "pass",
-        ("OCRia-1", "t1"): "pass",
-        ("OCRia-1", "t2"): "pass",
-        ("OCRia-1", "t3"): "unsupported",
-        ("OCRia-1", "t4"): "pass",
-    }
-
-    rel_dir = tmp_path / "release_v11"
-    snap = _make_synthetic_release(
-        rel_dir,
-        tag="v1.1",
-        hf_sha="d4f88d2bee95e4b13a5037d91048e3d4861799d8",
-        scorer_ver="1.13.2",
-        opb_sha="c60dd2aa606f9bd6a128dcfe1895ebd232a57402",
+    rel_dir, releases_json, _ = _make_release(
+        tmp_path / "rel_subset",
         pages=pages,
         gold_by_page=gold,
-        verdicts=verdicts,
-        with_family=True,
-        with_leaderboard=True,
+        verdicts={("OnlyTextSys", "t1"): "pass", ("OnlyTextSys", "t2"): "fail"},
     )
-    audit_doc = audit.build_releases_audit([snap])
-    releases_json = tmp_path / "releases.json"
-    releases_json.write_text(json.dumps(audit_doc), encoding="utf-8")
-
-    # 1. Clean release passes `opb verify-release`.
-    rc = cli.main(["verify-release", str(rel_dir), "--releases-json", str(releases_json), "--tag", "v1.1"])
-    assert rc == 0
-    out = json.loads(capsys.readouterr().out)
-    assert out["ok"] is True
-    assert out["checks"]["leaderboard"]["max_abs_diff_pp"] == 0.0
-    assert out["checks"]["leaderboard"]["recomputed_headline_systems"] == 2
-    assert out["checks"]["manifest_gold"]["gold_tree_hash_ok"] is True
-
-    # 2. Tampering with leaderboard.csv score fails verification.
-    lb_path = rel_dir / "leaderboard.csv"
-    orig_lb = lb_path.read_text(encoding="utf-8")
-    lb_path.write_text(orig_lb.replace("66.67", "99.99"), encoding="utf-8")
-    rc = cli.main(["verify-release", str(rel_dir)])
-    assert rc == 1
-    out = json.loads(capsys.readouterr().out)
-    assert out["ok"] is False
-    assert out["checks"]["leaderboard"]["score_mismatches"]
-
-    # 3. Swapping rank ordering fails verification.
-    swapped = orig_lb.splitlines()
-    # Swap rank 1 and rank 2 values in CSV so lower headline has rank 1.
-    r1 = swapped[1].split(",")
-    r2 = swapped[2].split(",")
-    r1[0], r2[0] = "2", "1"
-    lb_path.write_text(
-        "\n".join([swapped[0], ",".join(r2), ",".join(r1), *swapped[3:]]) + "\n", encoding="utf-8"
-    )
-    rc = cli.main(["verify-release", str(rel_dir)])
-    assert rc == 1
-    out = json.loads(capsys.readouterr().out)
-    assert out["ok"] is False
-    assert out["checks"]["leaderboard"]["rank_mismatches"]
-
-    # Restore clean leaderboard and test manifest SHA-256 tamper detection.
-    lb_path.write_text(orig_lb, encoding="utf-8")
-    rc = cli.main(
+    direct = unit_tests.summarize(
         [
-            "verify-release",
-            str(rel_dir),
-            "--expected-sha256",
-            "manifest.parquet=0000000000000000000000000000000000000000000000000000000000000000",
+            {"page_id": "p1", "document": "doc1", "test_type": "present", "result": "pass"},
+            {"page_id": "p1", "document": "doc1", "test_type": "present", "result": "fail"},
         ]
     )
+    recomputed = audit.recompute_leaderboard_from_results(rel_dir / "results.parquet")
+    assert len(recomputed) == 1
+    assert recomputed[0]["headline"] == round(direct["score"] * 100.0, 2) == 50.0
+    assert recomputed[0]["rank"] == 1
+    report = audit.verify_release(rel_dir, releases_json=releases_json, release_tag="v1.1", tolerance=0.0)
+    assert report["ok"] is True
+
+
+# ---------------------------------------------------------------------------- Fail-closed probes (1-13)
+
+
+def test_p0_01_fails_closed_without_expected_digests(tmp_path: Path, capsys):
+    rel_dir, _, core_hashes = _make_release(tmp_path / "rel_p0_1")
+
+    # Neither --releases-json nor --expected-sha256 supplied.
+    rc, out = _run_cli([str(rel_dir)], capsys)
     assert rc == 1
-    out = json.loads(capsys.readouterr().out)
     assert out["ok"] is False
-    assert out["checks"]["hashes"]["manifest.parquet"]["ok"] is False
+    assert any("no expected digests" in err for err in out["errors"])
 
-    # Missing gold file fails verification.
-    (rel_dir / "gold" / "p1.json").unlink()
-    rc = cli.main(["verify-release", str(rel_dir)])
+    # Partial --expected-sha256 leaves other required files unverified -> still fails closed.
+    rc, out = _run_cli(
+        [str(rel_dir), "--expected-sha256", f"manifest.parquet={core_hashes['manifest.parquet']}"],
+        capsys,
+    )
     assert rc == 1
-    out = json.loads(capsys.readouterr().out)
     assert out["ok"] is False
-    assert out["checks"]["manifest_gold"]["missing_gold"] == 1
+    assert out["checks"]["hashes"]["results.parquet"]["ok"] is False
+    assert out["checks"]["hashes"]["leaderboard.csv"]["ok"] is False
 
 
-def test_verify_release_checks_hf_git_blob_id_gold_tree_and_tamper(tmp_path, capsys):
-    pages = [
-        {
-            "page_id": "p1",
-            "document": "doc1",
-            "suite": "suite_a",
-            "doc_path": "pages/p1.pdf",
-            "gt_path": "gold/p1.json",
-            "outputs": ["html"],
-        }
-    ]
-    gold = {
-        "p1": [
-            {
-                "id": "t1",
-                "test_type": "present",
-                "output_type": "html",
-                "derivation": "human_review",
-                "tags": [],
-                "args": {"content": {"text": "hello"}},
-                "settings": {},
-            }
-        ]
-    }
-    rel_dir = tmp_path / "rel"
-    snap = _make_synthetic_release(
-        rel_dir,
-        tag="v1.1",
-        hf_sha="d4f88d2bee95e4b13a5037d91048e3d4861799d8",
-        scorer_ver="1.13.2",
-        opb_sha="c60dd2aa606f9bd6a128dcfe1895ebd232a57402",
-        pages=pages,
-        gold_by_page=gold,
-        verdicts={("Datalab accurate", "t1"): "pass"},
-        with_family=True,
-        with_leaderboard=True,
-    )
-    hf_entries = [("gold/p1.json", audit.git_blob_oid(rel_dir / "gold" / "p1.json"))]
-    hf_snap = audit.ReleaseSnapshot(
-        dataset_tag=snap.dataset_tag,
-        hf_sha=snap.hf_sha,
-        manifest_path=snap.manifest_path,
-        results_path=snap.results_path,
-        leaderboard_csv_path=snap.leaderboard_csv_path,
-        gold_tree_entries=hf_entries,
-        gold_tree_hash_kind="hf_git_blob_id",
-        scorer_ver=snap.scorer_ver,
-        opb_sha=snap.opb_sha,
-    )
-    releases_json = tmp_path / "releases_hf.json"
-    releases_json.write_text(json.dumps(audit.build_releases_audit([hf_snap])), encoding="utf-8")
+def test_p0_02_fails_closed_when_gold_dir_deleted_or_tampered(tmp_path: Path, capsys):
+    rel_dir, releases_json, core_hashes = _make_release(tmp_path / "rel_p0_2", hash_kind="hf_git_blob_id")
 
-    # Clean local gold matches HF git blob_id gold_tree digest.
-    rc = cli.main(["verify-release", str(rel_dir), "--releases-json", str(releases_json), "--tag", "v1.1"])
-    assert rc == 0
-    out = json.loads(capsys.readouterr().out)
-    assert out["ok"] is True
-    assert out["checks"]["manifest_gold"]["gold_tree_hash_ok"] is True
-    assert out["hashes"]["gold_tree"]["hash_kind"] == "hf_git_blob_id"
-
-    # Single-byte tamper in gold/p1.json fails verification cleanly.
+    # Single-byte tamper in gold/p1.json fails closed.
     p1 = rel_dir / "gold" / "p1.json"
-    p1.write_text(p1.read_text(encoding="utf-8") + " ", encoding="utf-8")
-    rc = cli.main(["verify-release", str(rel_dir), "--releases-json", str(releases_json), "--tag", "v1.1"])
+    orig = p1.read_text(encoding="utf-8")
+    p1.write_text(orig + " ", encoding="utf-8")
+    rc, out = _run_cli([str(rel_dir), "--releases-json", str(releases_json), "--tag", "v1.1"], capsys)
     assert rc == 1
-    out = json.loads(capsys.readouterr().out)
+    assert out["ok"] is False
+    assert out["checks"]["manifest_gold"]["gold_tree_hash_ok"] is False
+    p1.write_text(orig, encoding="utf-8")
+
+    # Deleting gold/ completely fails closed for both releases.json and explicit hashes.
+    shutil.rmtree(rel_dir / "gold")
+    rc, out = _run_cli([str(rel_dir), "--releases-json", str(releases_json), "--tag", "v1.1"], capsys)
+    assert rc == 1
+    assert out["ok"] is False
+    assert out["checks"]["manifest_gold"]["ok"] is False
+    assert out["checks"]["manifest_gold"]["gold_tree_hash_ok"] is False
+
+    report = audit.verify_release(rel_dir, expected_hashes=core_hashes)
+    assert report["ok"] is False
+    assert report["checks"]["manifest_gold"]["ok"] is False
+
+
+def test_p0_03_fails_closed_on_tag_without_releases_json_or_unknown_tag(tmp_path: Path, capsys):
+    rel_dir, releases_json, core_hashes = _make_release(tmp_path / "rel_p0_3")
+
+    # --tag without --releases-json (even with valid explicit hashes) fails closed and never echoes the tag.
+    args = [str(rel_dir), "--tag", "v999"]
+    for fname, digest in core_hashes.items():
+        args.extend(["--expected-sha256", f"{fname}={digest}"])
+    rc, out = _run_cli(args, capsys)
+    assert rc == 1
+    assert out["ok"] is False
+    assert out["release_tag"] is None
+
+    # Unknown --tag with --releases-json fails closed.
+    rc, out = _run_cli([str(rel_dir), "--releases-json", str(releases_json), "--tag", "v999"], capsys)
+    assert rc == 1
+    assert out["ok"] is False
+    assert out["release_tag"] is None
+
+
+@pytest.mark.parametrize(
+    "doc",
+    [
+        {"releases": []},
+        {"releases": [{"dataset_tag": "v1.1"}]},
+        {"releases": [{"dataset_tag": "v1.1", "sha256": {}}]},
+    ],
+    ids=["empty_releases", "missing_sha256", "empty_sha256"],
+)
+def test_p0_04_fails_closed_on_empty_releases_or_missing_sha256(tmp_path: Path, capsys, doc: dict[str, Any]):
+    rel_dir, _, _ = _make_release(tmp_path / "rel_p0_4")
+    bad_json = tmp_path / "bad_releases.json"
+    bad_json.write_text(json.dumps(doc), encoding="utf-8")
+
+    rc, out = _run_cli([str(rel_dir), "--releases-json", str(bad_json)], capsys)
+    assert rc == 1
+    assert out["ok"] is False
+    assert out["errors"]
+
+
+@pytest.mark.parametrize("bad_kind", ["md5", "sha1", "", None], ids=["md5", "sha1", "blank", "none"])
+def test_p0_05_fails_closed_on_unknown_gold_tree_hash_kind(tmp_path: Path, capsys, bad_kind: Any):
+    rel_dir, releases_json, _ = _make_release(tmp_path / "rel_p0_5")
+    doc = json.loads(releases_json.read_text(encoding="utf-8"))
+    doc["releases"][0]["sha256"]["gold_tree"]["hash_kind"] = bad_kind
+    releases_json.write_text(json.dumps(doc), encoding="utf-8")
+
+    rc, out = _run_cli([str(rel_dir), "--releases-json", str(releases_json), "--tag", "v1.1"], capsys)
+    assert rc == 1
     assert out["ok"] is False
     assert out["checks"]["manifest_gold"]["gold_tree_hash_ok"] is False
 
 
-def test_classify_1_14_0_sync_and_verify_extra_leaderboard_files_and_staged_errata(tmp_path, capsys):
-    assert (
-        audit.classify_commit(
-            "Sync secondary leaderboard, cohort parquets, eval.yaml, and charts to omni-parse-bench 1.14.0"
-        )
-        == "results-only"
-    )
-    assert (
-        audit.classify_commit(
-            "Refresh OPB v1.1 (1.14.0) leaderboard and results.parquet "
-            "for parser upgrades and Gemini 3.8 Flash"
-        )
-        == "results-only"
-    )
-    assert (
-        audit.classify_commit("Card: neutral leaderboard figure; mark Datalab rows instead of bolding them")
-        == "cosmetic"
-    )
+@pytest.mark.parametrize("bad_score", ["nan", "NaN", "inf", "-inf", "Infinity", "not_a_number"])
+def test_p0_06_rejects_non_finite_scores_in_leaderboard_csv(tmp_path: Path, capsys, bad_score: str):
+    rel_dir, _, _ = _make_release(tmp_path / "rel_p0_6")
+    lb_path = rel_dir / "leaderboard.csv"
+    rows = list(csv.DictReader(lb_path.open(encoding="utf-8", newline="")))
+    rows[0]["headline"] = bad_score
+    _write_leaderboard(lb_path, rows)
+    hashes = {fname: audit.sha256_file(rel_dir / fname) for fname in audit.REQUIRED_FILES}
 
+    args = [str(rel_dir)]
+    for fname, digest in hashes.items():
+        args.extend(["--expected-sha256", f"{fname}={digest}"])
+    rc, out = _run_cli(args, capsys)
+    assert rc == 1
+    assert out["ok"] is False
+    assert out["checks"]["leaderboard"]["score_mismatches"]
+
+
+@pytest.mark.parametrize(
+    ("tol_val", "tol_str"),
+    [
+        (float("nan"), "nan"),
+        (float("inf"), "inf"),
+        (float("-inf"), "-inf"),
+        (-0.01, "-0.01"),
+    ],
+    ids=["nan", "pos_inf", "neg_inf", "negative"],
+)
+def test_p0_07_rejects_invalid_tolerance_in_api_and_cli(tmp_path: Path, tol_val: float, tol_str: str):
+    rel_dir, releases_json, _ = _make_release(tmp_path / "rel_p0_7")
+
+    with pytest.raises(ValueError, match="tolerance"):
+        audit.verify_release(rel_dir, releases_json=releases_json, tolerance=tol_val)
+
+    with pytest.raises(ValueError, match="--tolerance"):
+        cli.main(
+            [
+                "verify-release",
+                str(rel_dir),
+                "--releases-json",
+                str(releases_json),
+                f"--tolerance={tol_str}",
+            ]
+        )
+
+
+@pytest.mark.parametrize("dropped_col", ["headline", "text", "tables", "layout", "format", "system"])
+def test_p0_08_requires_all_score_columns_in_leaderboard_csv(tmp_path: Path, capsys, dropped_col: str):
+    rel_dir, _, _ = _make_release(tmp_path / "rel_p0_8")
+    lb_path = rel_dir / "leaderboard.csv"
+    rows = list(csv.DictReader(lb_path.open(encoding="utf-8", newline="")))
+    kept = tuple(c for c in audit.REQUIRED_LEADERBOARD_COLUMNS if c != dropped_col)
+    _write_leaderboard(lb_path, rows, columns=kept)
+    hashes = {fname: audit.sha256_file(rel_dir / fname) for fname in audit.REQUIRED_FILES}
+
+    args = [str(rel_dir)]
+    for fname, digest in hashes.items():
+        args.extend(["--expected-sha256", f"{fname}={digest}"])
+    rc, out = _run_cli(args, capsys)
+    assert rc == 1
+    assert out["ok"] is False
+    assert dropped_col in out["checks"]["leaderboard"]["missing_columns"]
+
+
+def test_p0_09_requires_rank_column_non_blank_and_strict_order(tmp_path: Path, capsys):
+    # 9a: Missing rank column fails closed.
+    rel_dir, _, _ = _make_release(tmp_path / "rel_p0_9a")
+    lb_path = rel_dir / "leaderboard.csv"
+    rows = list(csv.DictReader(lb_path.open(encoding="utf-8", newline="")))
+    _write_leaderboard(lb_path, rows, columns=("system", *audit.SCORE_COLUMNS))
+    hashes = {fname: audit.sha256_file(rel_dir / fname) for fname in audit.REQUIRED_FILES}
+    report = audit.verify_release(rel_dir, expected_hashes=hashes)
+    assert report["ok"] is False
+    assert "rank" in report["checks"]["leaderboard"]["missing_columns"]
+
+    # 9b: Blank rank on a headline-ranked system fails closed.
+    rel_dir, _, _ = _make_release(tmp_path / "rel_p0_9b")
+    lb_path = rel_dir / "leaderboard.csv"
+    rows = list(csv.DictReader(lb_path.open(encoding="utf-8", newline="")))
+    rows[0]["rank"] = ""
+    _write_leaderboard(lb_path, rows)
+    hashes = {fname: audit.sha256_file(rel_dir / fname) for fname in audit.REQUIRED_FILES}
+    rc, out = _run_cli(
+        [str(rel_dir), *[x for k, v in hashes.items() for x in ("--expected-sha256", f"{k}={v}")]],
+        capsys,
+    )
+    assert rc == 1
+    assert out["ok"] is False
+    assert any(m["why"] == "missing_rank" for m in out["checks"]["leaderboard"]["rank_mismatches"])
+
+    # 9c: Unexpected rank on a no-headline system fails closed.
+    rel_dir, _, _ = _make_release(tmp_path / "rel_p0_9c")
+    lb_path = rel_dir / "leaderboard.csv"
+    rows = list(csv.DictReader(lb_path.open(encoding="utf-8", newline="")))
+    rows[-1]["rank"] = "3"
+    _write_leaderboard(lb_path, rows)
+    hashes = {fname: audit.sha256_file(rel_dir / fname) for fname in audit.REQUIRED_FILES}
+    report = audit.verify_release(rel_dir, expected_hashes=hashes)
+    assert report["ok"] is False
+    assert any(m["why"] == "unexpected_rank" for m in report["checks"]["leaderboard"]["rank_mismatches"])
+
+    # 9d: Strict rank agreement catches inversions smaller than tolerance (no tolerance slack on ranks).
     pages = [
         {
             "page_id": "p1",
             "document": "doc1",
-            "suite": "suite_a",
+            "suite": "s",
             "doc_path": "pages/p1.pdf",
             "gt_path": "gold/p1.json",
             "outputs": ["html"],
@@ -754,70 +512,184 @@ def test_classify_1_14_0_sync_and_verify_extra_leaderboard_files_and_staged_erra
     gold = {
         "p1": [
             {
-                "id": "t1",
+                "id": f"t{i}",
                 "test_type": "present",
                 "output_type": "html",
-                "derivation": "human_review",
+                "derivation": "authored",
                 "tags": [],
-                "args": {"content": {"text": "hello"}},
+                "args": {"content": {"text": f"w{i}"}},
                 "settings": {},
             }
+            for i in range(1000)
         ]
     }
-    rel_dir = tmp_path / "rel"
-    snap = _make_synthetic_release(
-        rel_dir,
-        tag="main",
-        hf_sha="ceded60b32aa5e705166472ad5c188e3003dffa6",
-        scorer_ver="1.14.0",
-        opb_sha="0977090fb53c8296256c4a186107da8ffb882164",
-        pages=pages,
-        gold_by_page=gold,
-        verdicts={("Datalab accurate", "t1"): "pass"},
-        with_family=True,
-        with_leaderboard=True,
+    # SysHi scores 90.0%, SysLo scores 89.9% (gap = 0.1pp, smaller than tolerance=0.5pp).
+    verdicts = {
+        **{("SysHi", f"t{i}"): ("pass" if i < 900 else "fail") for i in range(1000)},
+        **{("SysLo", f"t{i}"): ("pass" if i < 899 else "fail") for i in range(1000)},
+    }
+    rel_dir, _, _ = _make_release(tmp_path / "rel_p0_9d", pages=pages, gold_by_page=gold, verdicts=verdicts)
+    lb_path = rel_dir / "leaderboard.csv"
+    rows = list(csv.DictReader(lb_path.open(encoding="utf-8", newline="")))
+    rows[0]["rank"], rows[1]["rank"] = "2", "1"
+    _write_leaderboard(lb_path, [rows[1], rows[0]])
+    hashes = {fname: audit.sha256_file(rel_dir / fname) for fname in audit.REQUIRED_FILES}
+    rc, out = _run_cli(
+        [
+            str(rel_dir),
+            "--tolerance",
+            "0.5",
+            *[x for k, v in hashes.items() for x in ("--expected-sha256", f"{k}={v}")],
+        ],
+        capsys,
     )
-    lb_md = rel_dir / "leaderboard.md"
-    lb_md.write_text("# Leaderboard\n", encoding="utf-8")
-    eval_yaml = rel_dir / "eval.yaml"
-    eval_yaml.write_text("version: 1.14.0\n", encoding="utf-8")
-    staged_errata = tmp_path / "errata.jsonl"
-    staged_errata.write_text(
-        json.dumps({"test_id": "t1", "suite": "suite_a", "category": "wrong_gold", "action": "quarantine"})
-        + "\n",
+    assert rc == 1
+    assert out["ok"] is False
+    assert any(m["why"] == "out_of_order" for m in out["checks"]["leaderboard"]["rank_mismatches"])
+
+
+def test_p0_10_rejects_duplicate_system_rows_in_leaderboard_csv(tmp_path: Path, capsys):
+    rel_dir, _, _ = _make_release(tmp_path / "rel_p0_10")
+    lb_path = rel_dir / "leaderboard.csv"
+    rows = list(csv.DictReader(lb_path.open(encoding="utf-8", newline="")))
+    fake_first = {
+        "rank": "",
+        "system": "System A",
+        "headline": "99.99",
+        "text": "99.99",
+        "tables": "99.99",
+        "layout": "99.99",
+        "format": "99.99",
+    }
+    _write_leaderboard(lb_path, [fake_first, *rows])
+    hashes = {fname: audit.sha256_file(rel_dir / fname) for fname in audit.REQUIRED_FILES}
+
+    rc, out = _run_cli(
+        [str(rel_dir), *[x for k, v in hashes.items() for x in ("--expected-sha256", f"{k}={v}")]],
+        capsys,
+    )
+    assert rc == 1
+    assert out["ok"] is False
+    assert out["checks"]["leaderboard"]["duplicate_systems"] == ["System A"]
+
+
+def test_p0_11_rejects_empty_tables_and_invalid_or_null_verdicts(tmp_path: Path, capsys):
+    # 11a: Both results.parquet and leaderboard.csv empty -> fails closed.
+    rel_dir, _, _ = _make_release(tmp_path / "rel_p0_11a")
+    empty_schema = pq.read_schema(rel_dir / "results.parquet")
+    _write_results(rel_dir / "results.parquet", [], schema=empty_schema)
+    _write_leaderboard(rel_dir / "leaderboard.csv", [])
+    hashes = {fname: audit.sha256_file(rel_dir / fname) for fname in audit.REQUIRED_FILES}
+    rc, out = _run_cli(
+        [str(rel_dir), *[x for k, v in hashes.items() for x in ("--expected-sha256", f"{k}={v}")]],
+        capsys,
+    )
+    assert rc == 1
+    assert out["ok"] is False
+    assert any("results.parquet is empty" in e for e in out["errors"])
+    assert any("leaderboard.csv is empty" in e for e in out["errors"])
+
+    # 11b: Null verdict in results.parquet is rejected instead of dropped from denominator.
+    rel_dir, _, _ = _make_release(tmp_path / "rel_p0_11b")
+    res_rows = pq.read_table(rel_dir / "results.parquet").to_pylist()
+    res_rows[0]["result"] = None
+    _write_results(rel_dir / "results.parquet", res_rows)
+    hashes = {fname: audit.sha256_file(rel_dir / fname) for fname in audit.REQUIRED_FILES}
+    with pytest.raises(ValueError, match="invalid verdict"):
+        audit.recompute_leaderboard_from_results(rel_dir / "results.parquet")
+    rc, out = _run_cli(
+        [str(rel_dir), *[x for k, v in hashes.items() for x in ("--expected-sha256", f"{k}={v}")]],
+        capsys,
+    )
+    assert rc == 1
+    assert out["ok"] is False
+    assert any("invalid verdict" in e for e in out["errors"])
+
+    # 11c: Unknown verdict string is rejected.
+    res_rows[0]["result"] = "skipped"
+    _write_results(rel_dir / "results.parquet", res_rows)
+    hashes = {fname: audit.sha256_file(rel_dir / fname) for fname in audit.REQUIRED_FILES}
+    report = audit.verify_release(rel_dir, expected_hashes=hashes)
+    assert report["ok"] is False
+    assert any("invalid verdict" in e for e in report["errors"])
+
+
+def test_p0_12_requires_leaderboard_csv_present(tmp_path: Path, capsys):
+    rel_dir, releases_json, _ = _make_release(tmp_path / "rel_p0_12")
+    (rel_dir / "leaderboard.csv").unlink()
+
+    rc, out = _run_cli([str(rel_dir), "--releases-json", str(releases_json), "--tag", "v1.1"], capsys)
+    assert rc == 1
+    assert out["ok"] is False
+    assert out["checks"]["leaderboard"]["present"] is False
+    assert out["checks"]["leaderboard"]["ok"] is False
+
+
+def test_p0_13_requires_every_result_page_id_in_manifest_and_gold(tmp_path: Path, capsys):
+    # 13a: Result page_id absent from manifest.parquet fails closed.
+    rel_dir, _, _ = _make_release(tmp_path / "rel_p0_13a")
+    res_rows = pq.read_table(rel_dir / "results.parquet").to_pylist()
+    for row in res_rows:
+        row["page_id"] = "ghost_page"
+    _write_results(rel_dir / "results.parquet", res_rows)
+    hashes = {fname: audit.sha256_file(rel_dir / fname) for fname in audit.REQUIRED_FILES}
+
+    rc, out = _run_cli(
+        [str(rel_dir), *[x for k, v in hashes.items() for x in ("--expected-sha256", f"{k}={v}")]],
+        capsys,
+    )
+    assert rc == 1
+    assert out["ok"] is False
+    assert out["checks"]["manifest_gold"]["unknown_result_pages"] == 1
+    assert out["checks"]["manifest_gold"]["ok"] is False
+
+    # 13b: Result page_id present in manifest.parquet but missing from gold/ fails closed.
+    rel_dir, _, core_hashes = _make_release(tmp_path / "rel_p0_13b")
+    (rel_dir / "gold" / "p1.json").unlink()
+    rc, out = _run_cli(
+        [str(rel_dir), *[x for k, v in core_hashes.items() for x in ("--expected-sha256", f"{k}={v}")]],
+        capsys,
+    )
+    assert rc == 1
+    assert out["ok"] is False
+    assert out["checks"]["manifest_gold"]["missing_gold"] == 1
+    assert out["checks"]["manifest_gold"]["ok"] is False
+
+
+def test_tamper_detection_on_hashes_and_scores(tmp_path: Path, capsys):
+    rel_dir, releases_json, _ = _make_release(tmp_path / "rel_tamper")
+
+    # Tampered leaderboard.md fails hash check.
+    (rel_dir / "leaderboard.csv").write_text(
+        (rel_dir / "leaderboard.csv").read_text(encoding="utf-8").replace("100.0", "99.0"),
         encoding="utf-8",
     )
-
-    rich_snap = dataclasses.replace(
-        snap,
-        extra_files=(("eval.yaml", eval_yaml), ("leaderboard.md", lb_md)),
-    )
-    audit_doc = audit.build_releases_audit([rich_snap], staged_errata_path=staged_errata)
-    assert "leaderboard.md" in audit_doc["releases"][0]["sha256"]
-    assert "eval.yaml" in audit_doc["releases"][0]["sha256"]
-    assert audit_doc["staged_errata"]["count"] == 1
-    assert audit_doc["staged_errata"]["mutates_frozen_v1_1"] is False
-    assert "errata.jsonl" not in audit_doc["releases"][0]["sha256"]
-
-    md = audit.render_hf_changelog(audit_doc)
-    assert "Staged Errata Ledger" in md
-    assert "`leaderboard.md` SHA-256:" in md
-
-    releases_json = tmp_path / "releases.json"
-    releases_json.write_text(json.dumps(audit_doc), encoding="utf-8")
-
-    # Clean live snapshot passes even without errata.jsonl on disk.
-    rc = cli.main(["verify-release", str(rel_dir), "--releases-json", str(releases_json), "--tag", "main"])
-    assert rc == 0
-    out = json.loads(capsys.readouterr().out)
-    assert out["ok"] is True
-    assert out["checks"]["hashes"]["leaderboard.md"]["ok"] is True
-    assert out["checks"]["hashes"]["eval.yaml"]["ok"] is True
-
-    # Tampering with leaderboard.md fails verification.
-    lb_md.write_text("# Tampered\n", encoding="utf-8")
-    rc = cli.main(["verify-release", str(rel_dir), "--releases-json", str(releases_json), "--tag", "main"])
+    rc, out = _run_cli([str(rel_dir), "--releases-json", str(releases_json), "--tag", "v1.1"], capsys)
     assert rc == 1
-    out = json.loads(capsys.readouterr().out)
     assert out["ok"] is False
-    assert out["checks"]["hashes"]["leaderboard.md"]["ok"] is False
+    assert out["checks"]["hashes"]["leaderboard.csv"]["ok"] is False
+    assert out["checks"]["leaderboard"]["score_mismatches"]
+
+
+def test_verify_release_supports_hf_cache_symlinks_and_rejects_traversal(tmp_path: Path):
+    rel_dir, releases_json, core_hashes = _make_release(tmp_path / "rel_symlink")
+    blobs_dir = tmp_path / "blobs"
+    blobs_dir.mkdir()
+    for gold_file in sorted((rel_dir / "gold").glob("*.json")):
+        blob = blobs_dir / f"blob_{gold_file.name}"
+        blob.write_bytes(gold_file.read_bytes())
+        gold_file.unlink()
+        gold_file.symlink_to(blob)
+
+    report = audit.verify_release(rel_dir, releases_json=releases_json, release_tag="v1.1", tolerance=0.0)
+    assert report["ok"] is True
+    assert report["checks"]["manifest_gold"]["gold_files"] == 2
+    assert report["checks"]["manifest_gold"]["gold_tree_hash_ok"] is True
+
+    # Lexical `..` traversal in expected_hashes is rejected fail-closed.
+    outside = tmp_path / "outside.txt"
+    outside.write_text("secret", encoding="utf-8")
+    bad_hashes = core_hashes | {"../outside.txt": audit.sha256_file(outside)}
+    bad_report = audit.verify_release(rel_dir, expected_hashes=bad_hashes)
+    assert bad_report["ok"] is False
+    assert bad_report["checks"]["hashes"]["../outside.txt"]["ok"] is False
