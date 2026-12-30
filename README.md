@@ -155,6 +155,7 @@ export DATALAB_API_KEY=...
 opb init datalab > datalab.yaml
 opb run --config datalab.yaml --set rows.sample=5 --out runs/   # shows the plan, asks before calling
 opb grade runs/<run>                                            # again, for free
+opb verify-release <release-dir> --releases-json releases.json  # verify release digests and leaderboard.csv
 ```
 
 Open models have a folder that serves them on any GPU host. More on runs, resuming, serving and the run folder: [docs/running.md](https://github.com/datalab-to/omni_parse_bench/blob/main/docs/running.md).

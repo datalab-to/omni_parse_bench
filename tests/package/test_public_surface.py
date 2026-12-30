@@ -23,6 +23,7 @@ COMMANDS = (
     "score",
     "systems",
     "tests",
+    "verify-release",
 )
 
 
