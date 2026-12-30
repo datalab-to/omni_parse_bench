@@ -431,19 +431,104 @@ def test_an_llm_layout_reply_is_read_as_an_array_or_spread_over_lines(reply):
     assert [(b["label"], b["text"]) for b in llm.as_blocks(reply)] == [("text", "a"), ("table", "b")]
 
 
-@pytest.mark.parametrize("key", ["bbox_2d", "box_2d", "bbox"])
+def test_llm_layout_prompt_uses_xyxy_bbox_array():
+    assert '"bbox": [xmin, ymin, xmax, ymax]' in llm.LAYOUT
+    assert "bbox is [left, top, right, bottom]" in llm.LAYOUT
+    assert "bbox_2d" not in llm.LAYOUT
+    (req,) = llm.LLM(model="org/model").requests(frozenset({"blocks"}))
+    assert req.sent["prompt_sha"] == "244e3b56ca97"
+    assert req.sent["prompt_sha"] not in llm._LEGACY_LAYOUT_SHAS
+
+
+@pytest.mark.parametrize("key", ["bbox", "bbox_2d", "box_2d"])
+@pytest.mark.parametrize(
+    "coords",
+    [
+        {"x1": 200, "y1": 100, "x2": 700, "y2": 400},
+        {"x0": 200, "y0": 100, "x1": 700, "y1": 400},
+        {"xmin": 200, "ymin": 100, "xmax": 700, "ymax": 400},
+        {"x_min": 200, "y_min": 100, "x_max": 700, "y_max": 400},
+        {"left": 200, "top": 100, "right": 700, "bottom": 400},
+        {"X1": 200, "Y1": 100, "X2": 700, "Y2": 400},
+    ],
+)
+def test_llm_named_dict_boxes_are_unambiguous(key, coords):
+    reply = json.dumps({"type": "text", key: coords, "text": "hello"})
+    assert llm.as_blocks(reply) == [{"label": "text", "bbox": [0.2, 0.1, 0.7, 0.4], "text": "hello"}]
+
+
 @pytest.mark.parametrize("malformed_text", [False, True])
-def test_llm_box_aliases_use_the_prompted_coordinate_order(key, malformed_text):
+def test_llm_bbox_array_uses_xyxy_order(malformed_text):
+    text = 'say "hello"' if malformed_text else "hello"
+    reply = '{"type": "text", "bbox": [200, 100, 700, 400], "text": "' + text + '"}'
+    assert llm.as_blocks(reply) == [{"label": "text", "bbox": [0.2, 0.1, 0.7, 0.4], "text": text}]
+
+
+@pytest.mark.parametrize("key", ["bbox_2d", "box_2d"])
+@pytest.mark.parametrize("malformed_text", [False, True])
+def test_llm_legacy_box_arrays_keep_yxyx_order(key, malformed_text):
     text = 'say "hello"' if malformed_text else "hello"
     reply = '{"type": "text", "' + key + '": [100, 200, 400, 700], "text": "' + text + '"}'
     assert llm.as_blocks(reply) == [{"label": "text", "bbox": [0.2, 0.1, 0.7, 0.4], "text": text}]
 
 
-def test_llm_bbox_alias_keeps_nested_boxes_and_explicit_key_precedence():
-    nested = '{"type": "text", "bbox": [[100, 200, 300, 500], [200, 400, 600, 800]], "text": "a"}'
-    assert llm.as_blocks(nested) == [{"label": "text", "bbox": [0.2, 0.1, 0.8, 0.6], "text": "a"}]
-    both = '{"type": "text", "bbox_2d": [100, 200, 400, 700], "bbox": [0, 0, 1, 1], "text": "a"}'
+def test_llm_box_nested_unions_and_key_precedence():
+    nested_dicts = json.dumps(
+        {
+            "type": "text",
+            "bbox": [
+                {"x1": 200, "y1": 100, "x2": 500, "y2": 300},
+                {"x1": 400, "y1": 200, "x2": 800, "y2": 600},
+            ],
+            "text": "a",
+        }
+    )
+    assert llm.as_blocks(nested_dicts) == [{"label": "text", "bbox": [0.2, 0.1, 0.8, 0.6], "text": "a"}]
+    nested_xyxy = '{"type": "text", "bbox": [[200, 100, 500, 300], [400, 200, 800, 600]], "text": "a"}'
+    assert llm.as_blocks(nested_xyxy) == [{"label": "text", "bbox": [0.2, 0.1, 0.8, 0.6], "text": "a"}]
+    nested_yxyx = '{"type": "text", "bbox_2d": [[100, 200, 300, 500], [200, 400, 600, 800]], "text": "a"}'
+    assert llm.as_blocks(nested_yxyx) == [{"label": "text", "bbox": [0.2, 0.1, 0.8, 0.6], "text": "a"}]
+    both = (
+        '{"type": "text", "bbox": {"x1": 200, "y1": 100, "x2": 700, "y2": 400},'
+        ' "bbox_2d": [0, 0, 1, 1], "text": "a"}'
+    )
     assert llm.as_blocks(both) == [{"label": "text", "bbox": [0.2, 0.1, 0.7, 0.4], "text": "a"}]
+
+
+def test_llm_malformed_dict_salvage_and_bad_box_isolation():
+    expected = [{"label": "heading", "bbox": [0.2, 0.1, 0.7, 0.4], "text": 'say "hello"'}]
+    bbox_first = (
+        '{"type": "heading", "bbox": {"x1": 200, "y1": 100, "x2": 700, "y2": 400}, "text": "say "hello""}'
+    )
+    assert llm.as_blocks(bbox_first) == expected
+    text_first = (
+        '{"type": "heading", "text": "say "hello"", "bbox": {"x1": 200, "y1": 100, "x2": 700, "y2": 400}}'
+    )
+    assert llm.as_blocks(text_first) == expected
+    trailing_comma = '{"type": "text", "bbox": {"x1": 200, "y1": 100, "x2": 700, "y2": 400,}, "text": "ok"}'
+    assert llm.as_blocks(trailing_comma) == [{"label": "text", "bbox": [0.2, 0.1, 0.7, 0.4], "text": "ok"}]
+    mixed = "\n".join(
+        [
+            '{"type": "text", "bbox": {"x1": 200, "y1": 100, "x2": 700}, "text": "missing y2"}',
+            '{"type": "text", "bbox": {"x1": true, "y1": 100, "x2": 700, "y2": 400}, "text": "bool"}',
+            '{"type": "text", "bbox": [200, 100, "nan", 400], "text": "nan"}',
+            '{"type": "text", "bbox": {"x1": 200, "y1": 100, "x2": 700, "y2": 400}, "text": "good"}',
+        ]
+    )
+    assert llm.as_blocks(mixed) == [{"label": "text", "bbox": [0.2, 0.1, 0.7, 0.4], "text": "good"}]
+
+
+def test_llm_parse_preserves_legacy_yxyx_order_for_saved_runs():
+    legacy_sha = next(iter(llm._LEGACY_LAYOUT_SHAS))
+    raw = _stop('{"type": "text", "bbox": [100, 200, 400, 700], "text": "a"}')
+    legacy_req = contract.Request(frozenset({"blocks"}), {"prompt_sha": legacy_sha})
+    assert llm.parse(raw, legacy_req)[0]["blocks"] == [
+        {"label": "text", "bbox": [0.2, 0.1, 0.7, 0.4], "text": "a"}
+    ]
+    current_req = contract.Request(frozenset({"blocks"}), {})
+    assert llm.parse(raw, current_req)[0]["blocks"] == [
+        {"label": "text", "bbox": [0.1, 0.2, 0.4, 0.7], "text": "a"}
+    ]
 
 
 def test_an_extend_block_with_a_null_side_costs_only_that_block():
