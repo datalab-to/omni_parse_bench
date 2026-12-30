@@ -277,8 +277,10 @@ def cmd_verify_release(a: argparse.Namespace) -> int:
     `results.parquet`. Exits 0 when every check passes, 1 on any mismatch."""
     from omni_parse_bench import audit
 
-    if not (math.isfinite(a.tolerance) and a.tolerance >= 0):
-        raise ValueError(f"--tolerance must be a finite number >= 0, not {a.tolerance}")
+    if not (math.isfinite(a.tolerance) and 0.0 <= a.tolerance <= audit.MAX_TOLERANCE_PP):
+        raise ValueError(
+            f"--tolerance must be a finite number in [0, {audit.MAX_TOLERANCE_PP:g}], not {a.tolerance}"
+        )
 
     expected: dict[str, str] = {}
     for spec in a.expected_sha256:
@@ -566,13 +568,13 @@ def _dataset_commands(sub: argparse._SubParsersAction) -> None:
         action="append",
         default=[],
         metavar="FILE=SHA256",
-        help="explicit expected SHA-256 digest (e.g. manifest.parquet=...); repeatable",
+        help="explicit expected SHA-256 digest (e.g. manifest.parquet=..., gold_tree=...); repeatable",
     )
     vr.add_argument(
         "--tolerance",
         type=float,
         default=0.01,
-        help="allowed absolute score difference in percentage points (default: %(default)g)",
+        help="allowed absolute score difference in percentage points, in [0, 1] (default: %(default)g)",
     )
 
     tt = sub.add_parser("tests", help="every test as a JSON line, with its page's id, suite and document")

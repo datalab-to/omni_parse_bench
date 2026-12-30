@@ -20,6 +20,7 @@ SCORE_COLUMNS = ("headline", *FAMILY_COLUMNS)
 REQUIRED_LEADERBOARD_COLUMNS = ("rank", "system", *SCORE_COLUMNS)
 VALID_VERDICTS = frozenset({"pass", "fail", "unsupported"})
 SUPPORTED_GOLD_HASH_KINDS = frozenset({"file_sha256", "hf_git_blob_id"})
+MAX_TOLERANCE_PP = 1.0
 
 
 def sha256_file(path: Path, *, chunk_size: int = 1024 * 1024) -> str:
@@ -87,9 +88,12 @@ def _scale_pct(val: float | None, label: str, errors: list[str]) -> float | None
 
 
 def _read_results(results_path: Path) -> tuple[list[dict[str, Any]], set[str], list[str]]:
+    import pyarrow as pa
     import pyarrow.compute as pc
 
-    table, err = _read_parquet(results_path, ("system", "page_id", "test_type", "result"), ("family",))
+    table, err = _read_parquet(
+        results_path, ("system", "page_id", "test_id", "test_type", "result"), ("family",)
+    )
     if err or table is None:
         return [], set(), [err or "failed to read results.parquet"]
     if table.num_rows == 0:
@@ -100,6 +104,16 @@ def _read_results(results_path: Path) -> tuple[list[dict[str, Any]], set[str], l
     page_ids = {p for p in raw_pids if isinstance(p, str) and p.strip()}
     if len(page_ids) != len(raw_pids):
         errors.append("results.parquet contains null or blank page_id value(s)")
+
+    tid_col = table["test_id"]
+    if not (pa.types.is_string(tid_col.type) or pa.types.is_large_string(tid_col.type)):
+        errors.append("results.parquet test_id column must be string")
+    elif pc.any(pc.or_(pc.is_null(tid_col), pc.equal(pc.utf8_trim_whitespace(tid_col), ""))).as_py():
+        errors.append("results.parquet contains null or blank test_id value(s)")
+
+    dup_keys = table.num_rows - table.group_by(["system", "page_id", "test_id"]).aggregate([]).num_rows
+    if dup_keys:
+        errors.append(f"results.parquet contains {dup_keys} duplicate (system, page_id, test_id) row(s)")
 
     has_fam = "family" in table.schema.names
     cols = ["system", "test_type", "result", *(["family"] if has_fam else [])]
@@ -271,10 +285,11 @@ def _verify_hashes(
 
 def _verify_gold_tree(
     root: Path, want_gold: Mapping[str, Any] | None, errors: list[str]
-) -> tuple[dict[str, Any] | None, int, bool | None]:
+) -> tuple[dict[str, Any] | None, int, bool]:
     if want_gold is None:
         sha, cnt = gold_tree_sha256_local(root, hash_kind="file_sha256")
-        return {"sha256": sha, "files": cnt, "hash_kind": "file_sha256"}, cnt, None
+        errors.append("missing expected gold_tree sha256 digest")
+        return {"sha256": sha, "files": cnt, "hash_kind": "file_sha256"}, cnt, False
     kind, exp_sha = want_gold.get("hash_kind"), want_gold.get("sha256")
     if not isinstance(kind, str) or kind not in SUPPORTED_GOLD_HASH_KINDS:
         errors.append(f"unsupported gold_tree hash_kind: {kind!r}")
@@ -322,12 +337,13 @@ def _verify_manifest_and_gold(
             manifest_pages[pid] = gt
     if not (root / "gold").is_dir():
         errors.append("missing required directory: gold/")
-        gold_ok = False if want_gold is not None else None
+        if want_gold is None:
+            errors.append("missing expected gold_tree sha256 digest")
         return None, {
             "manifest_pages": m_tbl.num_rows,
             "gold_files": 0,
             "missing_gold": m_tbl.num_rows,
-            "gold_tree_hash_ok": gold_ok,
+            "gold_tree_hash_ok": False,
             "ok": False,
         }
 
@@ -393,9 +409,13 @@ def _verify_leaderboard(
     if not leaderboard_path.is_file():
         return summary | {"ok": False}
 
-    with leaderboard_path.open(encoding="utf-8", newline="") as fh:
-        reader = csv.DictReader(fh)
-        cols, csv_rows = list(reader.fieldnames or ()), list(reader)
+    try:
+        with leaderboard_path.open(encoding="utf-8", newline="") as fh:
+            reader = csv.DictReader(fh)
+            cols, csv_rows = list(reader.fieldnames or ()), list(reader)
+    except (UnicodeDecodeError, OSError, csv.Error) as exc:
+        errors.append(f"failed to read leaderboard.csv: {exc}")
+        return summary | {"ok": False}
     if missing_cols := [c for c in REQUIRED_LEADERBOARD_COLUMNS if c not in cols]:
         errors.append(f"leaderboard.csv missing required column(s): {missing_cols}")
         return summary | {"csv_rows": len(csv_rows), "missing_columns": missing_cols, "ok": False}
@@ -497,9 +517,9 @@ def verify_release(
         isinstance(tolerance, bool)
         or not isinstance(tolerance, (int, float))
         or not math.isfinite(tolerance)
-        or tolerance < 0
+        or not (0.0 <= tolerance <= MAX_TOLERANCE_PP)
     ):
-        raise ValueError(f"tolerance must be a finite number >= 0, not {tolerance!r}")
+        raise ValueError(f"tolerance must be a finite number in [0, {MAX_TOLERANCE_PP:g}], not {tolerance!r}")
     root = Path(dataset_dir)
     if not root.is_dir():
         raise ValueError(f"{root}: not a directory")

@@ -191,8 +191,15 @@ def _make_release(
         json.dumps({"releases": [{"dataset_tag": tag, "sha256": sha_map}]}),
         encoding="utf-8",
     )
-    core_hashes = {fname: sha_map[fname] for fname in audit.REQUIRED_FILES}
+    core_hashes = {fname: sha_map[fname] for fname in audit.REQUIRED_FILES} | {"gold_tree": gold_sha}
     return root, releases_json, core_hashes
+
+
+def _expected_hashes(root: Path) -> dict[str, str]:
+    gold_sha, _ = audit.gold_tree_sha256_local(root)
+    return {fname: audit.sha256_file(root / fname) for fname in audit.REQUIRED_FILES} | {
+        "gold_tree": gold_sha
+    }
 
 
 def _run_cli(args: list[str], capsys: pytest.CaptureFixture[str]) -> tuple[int, dict[str, Any]]:
@@ -230,16 +237,18 @@ def test_verify_release_passes_with_releases_json(tmp_path: Path, capsys, hash_k
 
 def test_verify_release_passes_with_explicit_expected_hashes(tmp_path: Path, capsys):
     rel_dir, _, core_hashes = _make_release(tmp_path / "rel_explicit")
-    gold_sha, _ = audit.gold_tree_sha256_local(rel_dir)
     args = [str(rel_dir)]
     for fname, digest in core_hashes.items():
         args.extend(["--expected-sha256", f"{fname}={digest}"])
-    args.extend(["--expected-sha256", f"gold_tree={gold_sha}"])
 
     rc, out = _run_cli(args, capsys)
     assert rc == 0
     assert out["ok"] is True
     assert out["checks"]["manifest_gold"]["gold_tree_hash_ok"] is True
+
+    # Boundary tolerance=1.0 is accepted.
+    report = audit.verify_release(rel_dir, expected_hashes=core_hashes, tolerance=1.0)
+    assert report["ok"] is True
 
 
 def test_recompute_matches_unit_tests_summarize_on_subset_of_headline_families(tmp_path: Path):
@@ -317,6 +326,25 @@ def test_p0_01_fails_closed_without_expected_digests(tmp_path: Path, capsys):
     assert out["ok"] is False
     assert out["checks"]["hashes"]["results.parquet"]["ok"] is False
     assert out["checks"]["hashes"]["leaderboard.csv"]["ok"] is False
+
+    # Passing only the 3 core files without gold_tree fails closed on both clean and tampered gold.
+    file_only = {fname: core_hashes[fname] for fname in audit.REQUIRED_FILES}
+    file_only_args = [
+        str(rel_dir),
+        *[x for k, v in file_only.items() for x in ("--expected-sha256", f"{k}={v}")],
+    ]
+    rc, out = _run_cli(file_only_args, capsys)
+    assert rc == 1
+    assert out["ok"] is False
+    assert out["checks"]["manifest_gold"]["gold_tree_hash_ok"] is False
+    assert any("gold_tree" in err for err in out["errors"])
+
+    p1 = rel_dir / "gold" / "p1.json"
+    p1.write_text(p1.read_text(encoding="utf-8") + " ", encoding="utf-8")
+    rc, out = _run_cli(file_only_args, capsys)
+    assert rc == 1
+    assert out["ok"] is False
+    assert out["checks"]["manifest_gold"]["gold_tree_hash_ok"] is False
 
 
 def test_p0_02_fails_closed_when_gold_dir_deleted_or_tampered(tmp_path: Path, capsys):
@@ -404,7 +432,7 @@ def test_p0_06_rejects_non_finite_scores_in_leaderboard_csv(tmp_path: Path, caps
     rows = list(csv.DictReader(lb_path.open(encoding="utf-8", newline="")))
     rows[0]["headline"] = bad_score
     _write_leaderboard(lb_path, rows)
-    hashes = {fname: audit.sha256_file(rel_dir / fname) for fname in audit.REQUIRED_FILES}
+    hashes = _expected_hashes(rel_dir)
 
     args = [str(rel_dir)]
     for fname, digest in hashes.items():
@@ -422,8 +450,10 @@ def test_p0_06_rejects_non_finite_scores_in_leaderboard_csv(tmp_path: Path, caps
         (float("inf"), "inf"),
         (float("-inf"), "-inf"),
         (-0.01, "-0.01"),
+        (1.01, "1.01"),
+        (1e9, "1e9"),
     ],
-    ids=["nan", "pos_inf", "neg_inf", "negative"],
+    ids=["nan", "pos_inf", "neg_inf", "negative", "above_cap", "huge"],
 )
 def test_p0_07_rejects_invalid_tolerance_in_api_and_cli(tmp_path: Path, tol_val: float, tol_str: str):
     rel_dir, releases_json, _ = _make_release(tmp_path / "rel_p0_7")
@@ -450,7 +480,7 @@ def test_p0_08_requires_all_score_columns_in_leaderboard_csv(tmp_path: Path, cap
     rows = list(csv.DictReader(lb_path.open(encoding="utf-8", newline="")))
     kept = tuple(c for c in audit.REQUIRED_LEADERBOARD_COLUMNS if c != dropped_col)
     _write_leaderboard(lb_path, rows, columns=kept)
-    hashes = {fname: audit.sha256_file(rel_dir / fname) for fname in audit.REQUIRED_FILES}
+    hashes = _expected_hashes(rel_dir)
 
     args = [str(rel_dir)]
     for fname, digest in hashes.items():
@@ -467,7 +497,7 @@ def test_p0_09_requires_rank_column_non_blank_and_strict_order(tmp_path: Path, c
     lb_path = rel_dir / "leaderboard.csv"
     rows = list(csv.DictReader(lb_path.open(encoding="utf-8", newline="")))
     _write_leaderboard(lb_path, rows, columns=("system", *audit.SCORE_COLUMNS))
-    hashes = {fname: audit.sha256_file(rel_dir / fname) for fname in audit.REQUIRED_FILES}
+    hashes = _expected_hashes(rel_dir)
     report = audit.verify_release(rel_dir, expected_hashes=hashes)
     assert report["ok"] is False
     assert "rank" in report["checks"]["leaderboard"]["missing_columns"]
@@ -478,7 +508,7 @@ def test_p0_09_requires_rank_column_non_blank_and_strict_order(tmp_path: Path, c
     rows = list(csv.DictReader(lb_path.open(encoding="utf-8", newline="")))
     rows[0]["rank"] = ""
     _write_leaderboard(lb_path, rows)
-    hashes = {fname: audit.sha256_file(rel_dir / fname) for fname in audit.REQUIRED_FILES}
+    hashes = _expected_hashes(rel_dir)
     rc, out = _run_cli(
         [str(rel_dir), *[x for k, v in hashes.items() for x in ("--expected-sha256", f"{k}={v}")]],
         capsys,
@@ -493,7 +523,7 @@ def test_p0_09_requires_rank_column_non_blank_and_strict_order(tmp_path: Path, c
     rows = list(csv.DictReader(lb_path.open(encoding="utf-8", newline="")))
     rows[-1]["rank"] = "3"
     _write_leaderboard(lb_path, rows)
-    hashes = {fname: audit.sha256_file(rel_dir / fname) for fname in audit.REQUIRED_FILES}
+    hashes = _expected_hashes(rel_dir)
     report = audit.verify_release(rel_dir, expected_hashes=hashes)
     assert report["ok"] is False
     assert any(m["why"] == "unexpected_rank" for m in report["checks"]["leaderboard"]["rank_mismatches"])
@@ -533,7 +563,7 @@ def test_p0_09_requires_rank_column_non_blank_and_strict_order(tmp_path: Path, c
     rows = list(csv.DictReader(lb_path.open(encoding="utf-8", newline="")))
     rows[0]["rank"], rows[1]["rank"] = "2", "1"
     _write_leaderboard(lb_path, [rows[1], rows[0]])
-    hashes = {fname: audit.sha256_file(rel_dir / fname) for fname in audit.REQUIRED_FILES}
+    hashes = _expected_hashes(rel_dir)
     rc, out = _run_cli(
         [
             str(rel_dir),
@@ -562,7 +592,7 @@ def test_p0_10_rejects_duplicate_system_rows_in_leaderboard_csv(tmp_path: Path, 
         "format": "99.99",
     }
     _write_leaderboard(lb_path, [fake_first, *rows])
-    hashes = {fname: audit.sha256_file(rel_dir / fname) for fname in audit.REQUIRED_FILES}
+    hashes = _expected_hashes(rel_dir)
 
     rc, out = _run_cli(
         [str(rel_dir), *[x for k, v in hashes.items() for x in ("--expected-sha256", f"{k}={v}")]],
@@ -579,7 +609,7 @@ def test_p0_11_rejects_empty_tables_and_invalid_or_null_verdicts(tmp_path: Path,
     empty_schema = pq.read_schema(rel_dir / "results.parquet")
     _write_results(rel_dir / "results.parquet", [], schema=empty_schema)
     _write_leaderboard(rel_dir / "leaderboard.csv", [])
-    hashes = {fname: audit.sha256_file(rel_dir / fname) for fname in audit.REQUIRED_FILES}
+    hashes = _expected_hashes(rel_dir)
     rc, out = _run_cli(
         [str(rel_dir), *[x for k, v in hashes.items() for x in ("--expected-sha256", f"{k}={v}")]],
         capsys,
@@ -594,7 +624,7 @@ def test_p0_11_rejects_empty_tables_and_invalid_or_null_verdicts(tmp_path: Path,
     res_rows = pq.read_table(rel_dir / "results.parquet").to_pylist()
     res_rows[0]["result"] = None
     _write_results(rel_dir / "results.parquet", res_rows)
-    hashes = {fname: audit.sha256_file(rel_dir / fname) for fname in audit.REQUIRED_FILES}
+    hashes = _expected_hashes(rel_dir)
     with pytest.raises(ValueError, match="invalid verdict"):
         audit.recompute_leaderboard_from_results(rel_dir / "results.parquet")
     rc, out = _run_cli(
@@ -608,7 +638,7 @@ def test_p0_11_rejects_empty_tables_and_invalid_or_null_verdicts(tmp_path: Path,
     # 11c: Unknown verdict string is rejected.
     res_rows[0]["result"] = "skipped"
     _write_results(rel_dir / "results.parquet", res_rows)
-    hashes = {fname: audit.sha256_file(rel_dir / fname) for fname in audit.REQUIRED_FILES}
+    hashes = _expected_hashes(rel_dir)
     report = audit.verify_release(rel_dir, expected_hashes=hashes)
     assert report["ok"] is False
     assert any("invalid verdict" in e for e in report["errors"])
@@ -632,7 +662,7 @@ def test_p0_13_requires_every_result_page_id_in_manifest_and_gold(tmp_path: Path
     for row in res_rows:
         row["page_id"] = "ghost_page"
     _write_results(rel_dir / "results.parquet", res_rows)
-    hashes = {fname: audit.sha256_file(rel_dir / fname) for fname in audit.REQUIRED_FILES}
+    hashes = _expected_hashes(rel_dir)
 
     rc, out = _run_cli(
         [str(rel_dir), *[x for k, v in hashes.items() for x in ("--expected-sha256", f"{k}={v}")]],
@@ -693,3 +723,37 @@ def test_verify_release_supports_hf_cache_symlinks_and_rejects_traversal(tmp_pat
     bad_report = audit.verify_release(rel_dir, expected_hashes=bad_hashes)
     assert bad_report["ok"] is False
     assert bad_report["checks"]["hashes"]["../outside.txt"]["ok"] is False
+
+
+def test_rejects_duplicate_result_keys_in_results_parquet(tmp_path: Path, capsys):
+    rel_dir, _, _ = _make_release(tmp_path / "rel_dup_keys")
+    res_rows = pq.read_table(rel_dir / "results.parquet").to_pylist()
+    res_rows.append(dict(res_rows[0]))
+    _write_results(rel_dir / "results.parquet", res_rows)
+    hashes = _expected_hashes(rel_dir)
+
+    with pytest.raises(ValueError, match="duplicate"):
+        audit.recompute_leaderboard_from_results(rel_dir / "results.parquet")
+
+    rc, out = _run_cli(
+        [str(rel_dir), *[x for k, v in hashes.items() for x in ("--expected-sha256", f"{k}={v}")]],
+        capsys,
+    )
+    assert rc == 1
+    assert out["ok"] is False
+    assert any("duplicate (system, page_id, test_id)" in err for err in out["errors"])
+
+
+def test_rejects_non_utf8_leaderboard_csv_cleanly(tmp_path: Path, capsys):
+    rel_dir, _, _ = _make_release(tmp_path / "rel_bad_utf8")
+    (rel_dir / "leaderboard.csv").write_bytes(b"\xff\xfe\x00\x80invalid")
+    hashes = _expected_hashes(rel_dir)
+
+    rc, out = _run_cli(
+        [str(rel_dir), *[x for k, v in hashes.items() for x in ("--expected-sha256", f"{k}={v}")]],
+        capsys,
+    )
+    assert rc == 1
+    assert out["ok"] is False
+    assert out["checks"]["leaderboard"]["ok"] is False
+    assert any("failed to read leaderboard.csv" in err for err in out["errors"])

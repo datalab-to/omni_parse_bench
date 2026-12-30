@@ -324,10 +324,19 @@ opb tests --dataset my-dataset/ [--manifest M] > tests.jsonl    # every test as 
 `{"ok": true, "manifest", "pages", "suites", "inputs"}`, `inputs` being the distinct page files. `opb verify-release`
 (Python: `omni_parse_bench.audit.verify_release`) verifies a local release snapshot fail-closed: it requires
 `--releases-json` (optionally `--tag`) or explicit `--expected-sha256 FILE=HEX` digests covering
-`manifest.parquet`, `results.parquet`, and `leaderboard.csv`, checks `gold/` and `manifest.parquet` coverage for
-every page in `results.parquet`, and recomputes `leaderboard.csv` scores and strict headline ranks via
-`unit_tests.UnitTests.summarize` within `--tolerance` (a finite number >= 0, default `0.01` pp); it prints JSON and
-exits 0 only when every check passes. `opb tests` writes
+`manifest.parquet`, `results.parquet`, `leaderboard.csv`, and `gold_tree`, checks `gold/` and `manifest.parquet`
+coverage for every page in `results.parquet`, rejects duplicate `(system, page_id, test_id)` rows, and recomputes
+`leaderboard.csv` scores and strict headline ranks via `unit_tests.UnitTests.summarize` within `--tolerance` (a
+finite number in `[0, 1]` pp, default `0.01`); it prints JSON and exits 0 only when every check passes:
+
+```json
+{"releases": [{"dataset_tag": "v1.1", "sha256": {
+  "manifest.parquet": "<hex>", "results.parquet": "<hex>", "leaderboard.csv": "<hex>",
+  "gold_tree": {"sha256": "<hex>", "files": 4532, "hash_kind": "file_sha256"}
+}}]}
+```
+
+`opb tests` writes
 every test with its page's `page_id`, `suite` and `document`: a flat table to query with DuckDB, polars or pandas.
 
 ## Your own scorer
