@@ -198,6 +198,15 @@ def blocks(raw: list) -> tuple[Block, ...]:
     return tuple(out)
 
 
+def html_text(s: str, *, alt: bool = False) -> str:
+    """Return the scorer's visible text for HTML `s` (`html(s).text`, stripping hidden elements).
+    With `alt=True`, includes image `alt` text where each image stands."""
+    v = html(s)
+    if not alt or v.over_cap is not None or not v.alt_page:
+        return v.text
+    return html(v.alt_page).text
+
+
 def text(s: str, *, alt: bool = True) -> str:
     """Return the visible text of HTML `s` via the one parse (`htmltext`)."""
     from .reader import htmltext

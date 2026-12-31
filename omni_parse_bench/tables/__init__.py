@@ -4,6 +4,7 @@
 A rewrite of olmOCR-bench's table parser (https://github.com/allenai/olmocr, Apache-2.0; see NOTICE).
 """
 
+from omni_parse_bench import page
 from omni_parse_bench.chain.core import cell_blank
 from omni_parse_bench.reading import classes, ucd, views
 from omni_parse_bench.reading.reader import BREAK, SPACE, SYM, WRAP
@@ -31,6 +32,7 @@ __all__ = [
     "grids",
     "heading",
     "of",
+    "parse",
     "section",
 ]
 
@@ -47,6 +49,11 @@ def of(reading) -> tuple[Table, ...]:
     """Every non-empty table of the one reading: its tables and their cells' token ranges (`Reading.tables`),
     each cell's text carrying its range (`CellText.span`) on the reading's tokens (`CellText.base`)."""
     return reading.tokens().table_grids
+
+
+def parse(html: str | views.Html) -> tuple[Table, ...]:
+    """Every non-empty table in `html`, read through the one reading (`tables.of(page.reading_of(html))`)."""
+    return of(page.reading_of(html))
 
 
 def grids(base) -> tuple[Table, ...]:

@@ -341,6 +341,20 @@ its `policy`, and the cell, cost and search modules), `math` (math spans, quanti
 `from omni_parse_bench import views, markdown` (the same module objects as `omni_parse_bench.reading.views` and
 `omni_parse_bench.harness.markdown`).
 
+Common convenience entry points that reuse the scorer's exact pipeline:
+
+- `data.MANIFEST`: the default manifest filename (`"manifest.parquet"`).
+- `reading.fold.fold_text(s)`: the one character fold (`fold_gap`), case-folded and trimmed while keeping
+  single spaces.
+- `reading.views.html_text(s, *, alt=False)`: the scorer's visible text for an HTML page (`views.html(s).text`,
+  stripping hidden elements; pass `alt=True` to include image `alt` text where each image stands).
+- `tables.parse(html)`: every non-empty `Table` in `html`, read through the one reading
+  (`tables.of(page.reading_of(html))`).
+- `tables.grid.place(specs)`: place row specs `(text, rowspan, colspan, is_heading[, has_figure[, blank[, bold[, labelled]]]])`
+  onto a rectangular `PlacedGrid` (`None` when empty).
+- `scorers.unit_tests.lint`: gold lint rules (`lint`, `check`, `Hit`, `counts`, `exemptions`) alongside
+  `unit_tests.tests` (`read`, `parse`, `test`) and `unit_tests.score`.
+
 ## What a run writes
 
 ```
