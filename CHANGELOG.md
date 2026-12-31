@@ -12,7 +12,7 @@ regrade of saved predictions. Each PR used its own set of systems, so the counts
 ## [Unreleased]
 
 ### Score impact
-- None — strictly additive convenience helpers; every existing test keeps its verdict.
+- The new convenience helpers change no verdict.
 - Eliminates `PYTHONHASHSEED`-dependent nondeterminism and outer-cell `colspan` inheritance on tokens inside nested tables (`htmlwalk._push_extras`, `pending.strip_annotations`, `chain/cell_build/breaks.colspan`): entering a nested `<table>`, `<td>`, or `<th>` now clears any enclosing cell's `colspan*` annotation so inner cells carry only their own `colspan` width, and `strip_annotations`/`breaks.colspan` resolve any multiple `colspan*` entries deterministically with `max` instead of hash-order `next`. Across all 67 published v1.1 systems (`4,532` pages, `302,106` saved system-pages), `482` system-pages across `25` systems had altered `token.colspan` values (`124` with `PYTHONHASHSEED`-dependent nondeterminism across `21` systems) and **0 verdicts** changed (`0` fail to pass, `0` pass to fail).
 - Eliminates `PYTHONHASHSEED`-dependent nondeterminism in `stacks.script_form` when a token carries both superscript and subscript markup (such as nested `Z<sup><em>k</em><sub>2</sub></sup>` or `$Z^{k_2}$`), fixing the check order to `("sup", "sub")` so nested subscripts inside a superscript keep their drawn order instead of swapping on roughly half of hash seeds. Across all 67 published v1.1 systems (`4,532` pages, `302,106` saved system-pages), comparing `("sup", "sub")` against `("sub", "sup")` changes exactly 2 verdicts on 1 `repeat` text test (`olmo_arxiv_math-2503.08630_pg15-p1-rx-r0`, both `fail -> pass`: `DeepSeek-OCR` and `Nemotron 3.5 Parse`); 0 verdicts change relative to the published `1.14.0` baseline graded with `"sup"`-first hash order.
 - `blank_field` verdicts can move only from pass to fail (fewer false passes) when a blank field holds an all-zero digit token (`0`, `00`, `000`, `0.`, `0a`, or a non-ASCII decimal zero such as `٠`) directly before a stop label at line or cell start; `itemmarks.is_item_number` now requires at least one non-zero decimal digit so `0` is graded as a filled value rather than absorbed into the stop anchor. Isolated across all 67 canonical published v1.1 systems (7,667 `blank_field` verdicts across 82 pages; 7,911 verdicts across all 69 saved runs): 0 verdict flips (0 fail to pass, 0 pass to fail) (#216).
@@ -22,7 +22,7 @@ regrade of saved predictions. Each PR used its own set of systems, so the counts
 - Re-exported `data.MANIFEST` (and `data.__all__`) so callers read the default manifest filename without reaching into `data.core.MANIFEST`.
 - Added `reading.fold.fold_text(s)` matching the scorer's character-fold pipeline (`fold_case(fold_gap(s, line_start=False, bullet_start=False)).strip()`).
 - Added `reading.views.html_text(s, *, alt=False)` returning the scorer's visible HTML text (`views.html(s).text`, stripping hidden elements and optionally including image `alt` text).
-- Restored `tables.parse(html)` (wrapping `tables.of(page.reading_of(html))`) and `tables.grid.place(specs)` (placing row spec tuples onto a `PlacedGrid` via `place_cells`).
+- Added `tables.parse(html)` (wrapping `tables.of(page.reading_of(html))`) and `tables.grid.place(specs)` (placing row spec tuples onto a `PlacedGrid` via `place_cells`).
 - Re-exported `scorers.unit_tests.lint` from `omni_parse_bench.scorers.unit_tests` (`unit_tests.__all__`).
 
 ### Fixed

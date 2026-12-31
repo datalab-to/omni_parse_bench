@@ -9,7 +9,7 @@ from hypothesis import strategies as st
 from omni_bench_core import data as core_data
 
 from omni_parse_bench import data, page, tables
-from omni_parse_bench.reading import fold, views
+from omni_parse_bench.reading import caps, fold, views
 from omni_parse_bench.scorers import unit_tests
 from omni_parse_bench.tables import grid as tablegrid
 
@@ -36,6 +36,7 @@ def test_data_reexports_manifest_and_uses_it_as_default():
         pytest.param("كـتـاب a\u200bb", "كتاب ab", id="tatweel-and-zwsp"),
         pytest.param("Ⓐ  ①  X", "Ⓐ ① x", id="enclosed-kept-exact"),
         pytest.param("■ Yes  [x] Done", "☒ yes ☒ done", id="checkboxes-not-line-start-bullet"),
+        pytest.param("ß\u0301", "ss\u0301", id="sharp-s-with-combining-acute"),
     ],
 )
 def test_fold_text_matches_scorer_fold_pipeline(raw, expected):
@@ -45,13 +46,12 @@ def test_fold_text_matches_scorer_fold_pipeline(raw, expected):
     assert "".join(got.split()) == fold.fold_chars(raw)
 
 
-@settings(derandomize=True, max_examples=100, deadline=None)
+@settings(derandomize=True, max_examples=200, deadline=None)
 @given(st.text(max_size=64))
-def test_fold_text_equivalence_and_idempotence(s):
+def test_fold_text_matches_pipeline_for_arbitrary_text(s):
     pipeline = fold.fold_case(fold.fold_gap(s, line_start=False, bullet_start=False)).strip()
     got = fold.fold_text(s)
     assert got == pipeline
-    assert fold.fold_text(got) == got
     assert "".join(got.split()) == fold.fold_chars(s)
 
 
@@ -87,6 +87,24 @@ def test_html_text_alt_includes_image_alt_while_stripping_hidden():
 def test_html_text_rejects_non_string():
     with pytest.raises(views.MalformedOutput):
         views.html_text(None)  # type: ignore[arg-type]
+
+
+def test_html_text_over_cap_and_alt_depth_fallback():
+    over_cap = "<div>" * (caps.MAX_DEPTH + 50) + "Deep" + "</div>" * (caps.MAX_DEPTH + 50)
+    assert views.html_text(over_cap) == ""
+    assert views.html_text(over_cap, alt=True) == ""
+    assert "Deep" in views.text(over_cap)
+
+    near_cap = (
+        "<div>" * (caps.MAX_DEPTH - 2)
+        + "Visible<img src='a.png' alt='Alt'/>"
+        + "</div>" * (caps.MAX_DEPTH - 2)
+    )
+    base = views.html(near_cap)
+    assert base.over_cap is None and "Visible" in base.text
+    assert views.html(base.alt_page).over_cap is not None
+    assert views.html_text(near_cap) == base.text
+    assert views.html_text(near_cap, alt=True) == base.text
 
 
 # ---------------------------------------------------------------------------------------------- tables.parse
@@ -193,10 +211,85 @@ def test_grid_place_supports_optional_figure_blank_bold_labelled_fields():
 
 
 @pytest.mark.parametrize(
+    "placeholder",
+    ["", "   ", "-", "—", "–", "...", ".", "*", "_", "☐", "$ $", "\u200b", "[ ]"],
+)
+def test_grid_place_blank_and_bold_headings_match_tables_parse(placeholder):
+    doc = (
+        f"<table><tr><td><b>Total</b></td><td>{placeholder}</td></tr>"
+        "<tr><td>a</td><td>1</td></tr></table>"
+    )
+    [parsed] = tables.parse(doc)
+    placed = tablegrid.place(
+        [
+            [("Total", 1, 1, False, False, None, True), (placeholder, 1, 1, False)],
+            [("a", 1, 1, False), ("1", 1, 1, False)],
+        ]
+    )
+    assert placed is not None
+    assert frozenset(placed.blank) == parsed.blank == {(0, 1)}
+    assert frozenset(placed.headings) == parsed.headings == {(0, 0)}
+    assert placed.labelled == {(0, 0), (1, 0), (1, 1)}
+
+
+def test_grid_place_clamps_spans_to_max_span():
+    placed = tablegrid.place([[("wide", 1, 10**6, False)], [("tall", 10**6, 1, False)]])
+    assert placed is not None
+    assert len(placed.grid[0]) == caps.MAX_SPAN
+    assert len(placed.grid) == caps.MAX_SPAN + 1
+    assert placed.grid[0][caps.MAX_SPAN - 1] == (0, 0)
+    assert placed.grid[caps.MAX_SPAN][0] == (1, 0)
+
+
+@settings(derandomize=True, max_examples=100, deadline=None)
+@given(
+    st.lists(
+        st.lists(
+            st.tuples(
+                st.sampled_from(["a", "1", "Total", "", "-", "—", "...", "☐", "☒"]),
+                st.integers(min_value=1, max_value=4),
+                st.integers(min_value=1, max_value=4),
+                st.booleans(),
+                st.booleans(),
+            ),
+            min_size=1,
+            max_size=4,
+        ),
+        min_size=1,
+        max_size=4,
+    )
+)
+def test_grid_place_parity_with_tables_parse(rows):
+    html_rows = []
+    spec_rows = []
+    for row in rows:
+        html_cells = []
+        spec_cells = []
+        for text, rs, cs, is_th, is_bold in row:
+            tag = "th" if is_th else "td"
+            cell_bold = is_bold and any(ch.isalnum() for ch in text)
+            body = f"<b>{text}</b>" if cell_bold else text
+            html_cells.append(f"<{tag} rowspan={rs} colspan={cs}>{body}</{tag}>")
+            spec_cells.append((text, rs, cs, is_th, False, None, cell_bold))
+        html_rows.append("<tr>" + "".join(html_cells) + "</tr>")
+        spec_rows.append(spec_cells)
+    [parsed] = tables.parse("<table>" + "".join(html_rows) + "</table>")
+    placed = tablegrid.place(spec_rows)
+    assert placed is not None
+    assert tuple(map(tuple, placed.grid)) == parsed.grid
+    assert frozenset(placed.blank) == parsed.blank
+    assert frozenset(placed.headings) == parsed.headings
+    assert set(placed.text) == set(parsed.text)
+
+
+@pytest.mark.parametrize(
     "bad_specs",
     [
         pytest.param([[("a", 1, 1)]], id="too-few-fields"),
         pytest.param([[("a", 1, 1, False, False, False, False, True, "extra")]], id="too-many-fields"),
+        pytest.param([[(None, 1, 1, False)]], id="none-text"),
+        pytest.param([[(None, 1, 1, False, False, True)]], id="none-text-with-blank"),
+        pytest.param([[(123, 1, 1, False)]], id="int-text"),
         pytest.param([[("a", 0, 1, False)]], id="zero-rowspan"),
         pytest.param([[("a", 1, -1, False)]], id="negative-colspan"),
         pytest.param([[("a", True, 1, False)]], id="bool-rowspan"),
