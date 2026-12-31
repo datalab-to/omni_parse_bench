@@ -26,7 +26,7 @@ unit_tests.py     a dataset: each page's tests read and checked, the verdicts su
                   the scorer as omni-bench-core grades a run
 """
 
-from . import compare, runners, tests
+from . import compare, lint, runners, tests
 from .compare import Verdict, score
 from .tests import Test
 from .unit_tests import UnitTests, check, gold, lines, summarize
@@ -39,6 +39,7 @@ __all__ = [
     "compare",
     "gold",
     "lines",
+    "lint",
     "runners",
     "score",
     "summarize",

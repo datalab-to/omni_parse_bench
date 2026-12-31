@@ -341,6 +341,28 @@ its `policy`, and the cell, cost and search modules), `math` (math spans, quanti
 `from omni_parse_bench import views, markdown` (the same module objects as `omni_parse_bench.reading.views` and
 `omni_parse_bench.harness.markdown`).
 
+Common convenience entry points that reuse the scorer's exact pipeline:
+
+- `data.MANIFEST`: the default manifest filename (`"manifest.parquet"`).
+- `reading.fold.fold_text(s)`: the one character fold (`fold_gap`), case-folded and trimmed while keeping
+  single spaces.
+- `reading.views.html_text(s, *, alt=False)`: the scorer's visible text for an HTML page (`views.html(s).text`,
+  stripping hidden elements; pass `alt=True` to include image `alt` text where each image stands, falling
+  back to `views.html(s).text` if expanding `alt` exceeds a cap). Over a size or depth cap (`reading.caps`),
+  returns `""`. Unlike `views.text`, which keeps hidden elements, applies no caps and defaults to `alt=True`.
+- `tables.parse(html)`: every non-empty `Table` in `html`, read through the one reading
+  (`tables.of(page.reading_of(html))`).
+- `tables.grid.place(specs)`: place row specs `(text, rowspan, colspan, is_heading[, has_figure[, blank[, bold[, labelled]]]])`
+  onto a rectangular `PlacedGrid` (`None` when empty). `rowspan` and `colspan` must be integers `>= 1`
+  (HTML's `rowspan="0"` shorthand is rejected) and are clamped to `reading.caps.MAX_SPAN` (`1000`). When
+  `blank` is omitted or `None`, it follows the scorer's `cell_blank` rule (treating whitespace, `-`, `—`,
+  `...`, `☐`, `$ $` and invisible characters as blank, and `has_figure=True` as non-blank), and `labelled`
+  defaults to `not blank`. A row (or first column) of two or more slots whose every non-blank cell is `bold`
+  promotes those cells to `headings`. Raises `ValueError` on wrong field counts, non-string `text`, or
+  invalid spans.
+- `scorers.unit_tests.lint`: gold lint rules (`lint`, `check`, `Hit`, `counts`, `exemptions`) alongside
+  `unit_tests.tests` (`read`, `parse`, `test`) and `unit_tests.score`.
+
 ## What a run writes
 
 ```

@@ -10,9 +10,21 @@ from omni_bench_core import data as core
 from omni_parse_bench import vocab
 
 DEFAULT_DATASET = "hf://datasets/datalab-to/omni_parse_bench"
+MANIFEST = core.MANIFEST
 NO_SUITE = "other"  # fallback suite when manifest omits one
 COLUMNS = ("document", "outputs")
 OUTPUTS = frozenset(vocab.OUTPUT_TYPES)
+
+__all__ = [
+    "COLUMNS",
+    "DEFAULT_DATASET",
+    "MANIFEST",
+    "NO_SUITE",
+    "OUTPUTS",
+    "Page",
+    "page",
+    "read_manifest",
+]
 
 
 @dataclasses.dataclass(frozen=True)
@@ -38,7 +50,7 @@ class Page:
 
 
 @functools.cache
-def read_manifest(dataset: str | Path, manifest: str = core.MANIFEST) -> tuple[Path, tuple[Page, ...]]:
+def read_manifest(dataset: str | Path, manifest: str = MANIFEST) -> tuple[Path, tuple[Page, ...]]:
     """The dataset's folder and its pages, checked, in the manifest's order; no gold file is opened. A dataset
     folder holds:
 

@@ -1,14 +1,35 @@
-"""Table grid model: `Table`, cell placement (`place_cells`), and directional neighbor linking (`links`).
+"""Table grid model: `Table`, cell placement (`place`, `place_cells`), and directional neighbor linking
+(`links`).
 
 Pure grid structure with no HTML parsing; cell slots come from the one reading (`Reading.tables`).
 """
 
+from collections.abc import Sequence
 from typing import Literal, NamedTuple
 
 from omni_parse_bench import chain
+from omni_parse_bench.chain.core import cell_blank
+from omni_parse_bench.reading import caps
+from omni_parse_bench.reading.reader import tokenize
+
+__all__ = [
+    "Cell",
+    "Direction",
+    "PlacedCell",
+    "PlacedGrid",
+    "Table",
+    "cell_equal",
+    "head_line",
+    "links",
+    "place",
+    "place_cells",
+]
 
 Cell = tuple[int, int]
 Direction = Literal["up", "down", "left", "right"]
+_MIN_SPEC_FIELDS = 4
+_MAX_SPEC_FIELDS = 8
+_OPT_SPEC_FIELDS = 4
 
 
 class Table(NamedTuple):
@@ -93,6 +114,86 @@ def place_cells(cells: list[PlacedCell]) -> PlacedGrid | None:
                     row[c] = cell
     headings |= _bold_heads(grid, blank, bold)
     return PlacedGrid(text, headings, figures, blank, grid, labelled)
+
+
+def _parse_spec(spec: tuple) -> tuple[str, int, int, bool, bool, bool, bool, bool]:
+    """Validate and normalize one row-spec tuple for `place`, clamping spans to `caps.MAX_SPAN`."""
+    if not (_MIN_SPEC_FIELDS <= len(spec) <= _MAX_SPEC_FIELDS):
+        raise ValueError(
+            f"cell spec must have {_MIN_SPEC_FIELDS} to {_MAX_SPEC_FIELDS} fields, "
+            f"got {len(spec)}: {spec!r}"
+        )
+    text, rowspan, colspan, is_heading, *rest = spec
+    if not isinstance(text, str):
+        raise ValueError(f"cell text must be a str, got {type(text).__name__}: {text!r}")
+    if (
+        isinstance(rowspan, bool)
+        or isinstance(colspan, bool)
+        or not isinstance(rowspan, int)
+        or not isinstance(colspan, int)
+        or rowspan < 1
+        or colspan < 1
+    ):
+        raise ValueError(
+            f"rowspan and colspan must be integers >= 1, got ({rowspan!r}, {colspan!r})"
+        )
+    rowspan = min(rowspan, caps.MAX_SPAN)
+    colspan = min(colspan, caps.MAX_SPAN)
+    has_fig, raw_blank, raw_bold, raw_labelled = (*rest, None, None, None, None)[:_OPT_SPEC_FIELDS]
+    has_figure = bool(has_fig)
+    is_blank = (not has_figure and cell_blank(tokenize(text))) if raw_blank is None else bool(raw_blank)
+    is_bold = bool(raw_bold)
+    is_labelled = (not is_blank) if raw_labelled is None else bool(raw_labelled)
+    return text, rowspan, colspan, bool(is_heading), has_figure, is_blank, is_bold, is_labelled
+
+
+def place(specs: Sequence[Sequence[tuple]]) -> PlacedGrid | None:
+    """Place cell spec rows `(text, rowspan, colspan, is_heading[, has_figure[, blank[, bold[, labelled]]]])`
+    onto a rectangular `PlacedGrid` via `place_cells`, returning `None` when the table has no cells.
+
+    `rowspan` and `colspan` must be integers >= 1 (HTML's `rowspan="0"` to-the-end shorthand is not
+    accepted) and are clamped to `caps.MAX_SPAN`. Omitted or `None` `blank` uses the scorer's
+    `cell_blank(tokenize(text))` rule (False when `has_figure` is true), and `labelled` defaults to
+    `not blank`. Rows (or the first column) with two or more slots whose every non-blank cell is `bold`
+    promote those cells to `headings`. Raises `ValueError` for invalid spec lengths, non-string `text`,
+    or invalid spans."""
+    carried: list[int] = []
+    cells: list[PlacedCell] = []
+    for r, row in enumerate(specs):
+        slots = [left > 0 for left in carried]
+        carried = [max(0, left - 1) for left in carried]
+        col = 0
+        for spec in row:
+            text, rowspan, colspan, is_heading, has_figure, is_blank, is_bold, is_labelled = (
+                _parse_spec(spec)
+            )
+            while col < len(slots) and slots[col]:
+                col += 1
+            end = col + colspan
+            if end > len(slots):
+                slots.extend([False] * (end - len(slots)))
+            if end > len(carried):
+                carried.extend([0] * (end - len(carried)))
+            for c in range(col, end):
+                if not slots[c]:
+                    slots[c] = True
+                    carried[c] = rowspan - 1
+            cells.append(
+                PlacedCell(
+                    r,
+                    col,
+                    rowspan,
+                    colspan,
+                    text,
+                    is_heading,
+                    has_figure,
+                    is_blank,
+                    is_bold,
+                    is_labelled,
+                )
+            )
+            col = end
+    return place_cells(cells)
 
 
 def _bold_heads(grid: list[list[Cell | None]], blank: set[Cell], bold: set[Cell]) -> set[Cell]:

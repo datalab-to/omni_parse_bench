@@ -595,6 +595,11 @@ class Marked(NamedTuple):
     char_tok: tuple[int, ...]  # index into the source token list for each character of `text`
 
 
+def fold_text(s: str) -> str:
+    """The one fold (`fold_gap`), case-folded and trimmed."""
+    return fold_case(fold_gap(s, line_start=False, bullet_start=False)).strip()
+
+
 def fold_chars(s: str) -> str:
     """The one fold (`reading/fold.py:fold_gap`), case-folded, with no whitespace."""
     return "".join(fold_case(fold_gap(s, line_start=False, bullet_start=False)).split())

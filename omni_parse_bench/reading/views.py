@@ -198,6 +198,19 @@ def blocks(raw: list) -> tuple[Block, ...]:
     return tuple(out)
 
 
+def html_text(s: str, *, alt: bool = False) -> str:
+    """Return the scorer's visible text for HTML `s` (`html(s).text`, stripping hidden elements).
+    Returns `""` when `s` exceeds a size or depth cap (`reading.caps`). With `alt=True`, includes
+    image `alt` text where each image stands, falling back to `html(s).text` if expanding `alt`
+    exceeds a cap. Unlike `views.text`, which keeps hidden elements, applies no caps, and defaults
+    to `alt=True`."""
+    v = html(s)
+    if not alt or v.over_cap is not None or not v.alt_page:
+        return v.text
+    alt_view = html(v.alt_page)
+    return v.text if alt_view.over_cap is not None else alt_view.text
+
+
 def text(s: str, *, alt: bool = True) -> str:
     """Return the visible text of HTML `s` via the one parse (`htmltext`)."""
     from .reader import htmltext
